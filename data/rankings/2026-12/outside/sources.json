@@ -1,0 +1,326 @@
+{
+ "note": "Each input of data/rankings/2026-12/outside/: the outside file it was copied from (under /Users/bilguutei/dev/548-top20/external/), its URL and fetch time from manifest.json. Raw pages are kept outside Git.",
+ "ids.json": {
+  "crosswalk": "crosswalk.json, crosswalk-unmatched.json",
+  "file": "../crosswalk.json",
+  "url": null,
+  "fetchedAt": null,
+  "status": "ok"
+ },
+ "bios.json": {
+  "file": "espn_bios.json",
+  "url": "https://site.web.api.espn.com/apis/common/v3/sports/basketball/nba/athletes/{id}",
+  "fetchedAt": null,
+  "status": "ok",
+  "extra": "23 reference-pool players fetched by scripts/rankings/fetch-espn-bios.ts into raw/espn_athlete_{id}.json (fetch times in raw/_fetchlog.jsonl)"
+ },
+ "bbref.json": {
+  "bbref_advanced_rs_2024": {
+   "file": "bbref_advanced_rs_2024.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2024_advanced.html",
+   "fetchedAt": "2026-12-01T23:15:54+00:00",
+   "status": "ok"
+  },
+  "bbref_advanced_po_2024": {
+   "file": "bbref_advanced_po_2024.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2024_advanced.html",
+   "fetchedAt": "2026-12-01T23:17:36+00:00",
+   "status": "ok"
+  },
+  "bbref_advanced_rs_2025": {
+   "file": "bbref_advanced_rs_2025.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2025_advanced.html",
+   "fetchedAt": "2026-12-01T23:16:16+00:00",
+   "status": "ok"
+  },
+  "bbref_advanced_po_2025": {
+   "file": "bbref_advanced_po_2025.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2025_advanced.html",
+   "fetchedAt": "2026-12-01T23:17:57+00:00",
+   "status": "ok"
+  },
+  "bbref_advanced_rs_2026": {
+   "file": "bbref_advanced_rs_2026.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2026_advanced.html",
+   "fetchedAt": "2026-12-01T23:16:37+00:00",
+   "status": "ok"
+  },
+  "bbref_advanced_po_2026": {
+   "file": "bbref_advanced_po_2026.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2026_advanced.html",
+   "fetchedAt": "2026-12-01T23:18:18+00:00",
+   "status": "ok"
+  },
+  "bbref_advanced_rs_2027": {
+   "file": "bbref_advanced_rs_2027.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2027_advanced.html",
+   "fetchedAt": "2026-12-01T23:16:59+00:00",
+   "status": "ok"
+  },
+  "bbref_per100_rs_2024": {
+   "file": "bbref_per100_rs_2024.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2024_per_poss.html",
+   "fetchedAt": "2026-12-01T23:16:00+00:00",
+   "status": "ok"
+  },
+  "bbref_per100_po_2024": {
+   "file": "bbref_per100_po_2024.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2024_per_poss.html",
+   "fetchedAt": "2026-12-01T23:17:41+00:00",
+   "status": "ok"
+  },
+  "bbref_per100_rs_2025": {
+   "file": "bbref_per100_rs_2025.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2025_per_poss.html",
+   "fetchedAt": "2026-12-01T23:16:21+00:00",
+   "status": "ok"
+  },
+  "bbref_per100_po_2025": {
+   "file": "bbref_per100_po_2025.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2025_per_poss.html",
+   "fetchedAt": "2026-12-01T23:18:02+00:00",
+   "status": "ok"
+  },
+  "bbref_per100_rs_2026": {
+   "file": "bbref_per100_rs_2026.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2026_per_poss.html",
+   "fetchedAt": "2026-12-01T23:16:43+00:00",
+   "status": "ok"
+  },
+  "bbref_per100_po_2026": {
+   "file": "bbref_per100_po_2026.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2026_per_poss.html",
+   "fetchedAt": "2026-12-01T23:18:23+00:00",
+   "status": "ok"
+  },
+  "bbref_per100_rs_2027": {
+   "file": "bbref_per100_rs_2027.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2027_per_poss.html",
+   "fetchedAt": "2026-12-01T23:17:04+00:00",
+   "status": "ok"
+  },
+  "bbref_pbp_rs_2024": {
+   "file": "bbref_pbp_rs_2024.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2024_play-by-play.html",
+   "fetchedAt": "2026-12-01T23:16:05+00:00",
+   "status": "ok"
+  },
+  "bbref_pbp_po_2024": {
+   "file": "bbref_pbp_po_2024.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2024_play-by-play.html",
+   "fetchedAt": "2026-12-01T23:17:46+00:00",
+   "status": "ok"
+  },
+  "bbref_pbp_rs_2025": {
+   "file": "bbref_pbp_rs_2025.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2025_play-by-play.html",
+   "fetchedAt": "2026-12-01T23:16:27+00:00",
+   "status": "ok"
+  },
+  "bbref_pbp_po_2025": {
+   "file": "bbref_pbp_po_2025.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2025_play-by-play.html",
+   "fetchedAt": "2026-12-01T23:18:07+00:00",
+   "status": "ok"
+  },
+  "bbref_pbp_rs_2026": {
+   "file": "bbref_pbp_rs_2026.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2026_play-by-play.html",
+   "fetchedAt": "2026-12-01T23:16:48+00:00",
+   "status": "ok"
+  },
+  "bbref_pbp_po_2026": {
+   "file": "bbref_pbp_po_2026.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2026_play-by-play.html",
+   "fetchedAt": "2026-12-01T23:18:28+00:00",
+   "status": "ok"
+  },
+  "bbref_pbp_rs_2027": {
+   "file": "bbref_pbp_rs_2027.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2027_play-by-play.html",
+   "fetchedAt": "2026-12-01T23:17:09+00:00",
+   "status": "ok"
+  },
+  "bbref_shooting_rs_2025": {
+   "file": "bbref_shooting_rs_2025.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2025_shooting.html",
+   "fetchedAt": "2026-12-01T23:17:19+00:00",
+   "status": "ok"
+  },
+  "bbref_shooting_rs_2026": {
+   "file": "bbref_shooting_rs_2026.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2026_shooting.html",
+   "fetchedAt": "2026-12-01T23:17:25+00:00",
+   "status": "ok"
+  },
+  "bbref_shooting_rs_2027": {
+   "file": "bbref_shooting_rs_2027.json",
+   "url": "https://www.basketball-reference.com/leagues/NBA_2027_shooting.html",
+   "fetchedAt": "2026-12-01T23:17:30+00:00",
+   "status": "ok"
+  }
+ },
+ "teams.json": "the per-team rows of the bbref advanced tables above",
+ "metrics.json": {
+  "epm": {
+   "file": "epm_expected.json",
+   "url": "https://dunksandthrees.com/epm",
+   "fetchedAt": "2026-12-01T23:16:02+00:00",
+   "status": "ok",
+   "column": "seasons.2027 tot (expected EPM as of 2026-12-01)"
+  },
+  "epmBySeason": {
+   "2027": {
+    "file": "epm_actual_2027.json",
+    "url": "https://dunksandthrees.com/epm/actual",
+    "fetchedAt": "2026-12-01T23:16:22+00:00",
+    "status": "ok"
+   },
+   "2024-2026": "epm_expected end-of-season snapshots (tot)"
+  },
+  "darko": {
+   "file": "darko_2024_2027.json",
+   "url": "https://www.nbarapm.com/load/DARKO",
+   "fetchedAt": "2026-12-01T23:17:26+00:00",
+   "status": "ok",
+   "column": "2027 row dpm"
+  },
+  "xrapm": {
+   "file": "xrapm.json",
+   "url": "https://xrapm.com/",
+   "fetchedAt": "2026-12-01T23:16:03+00:00",
+   "status": "ok",
+   "column": "2027_current total",
+   "updated": "metrics updated 2026-11-29 per site header"
+  },
+  "rapmTimeDecay": {
+   "file": "nbarapm_timedecay_vpm_current.json",
+   "url": "https://www.nbarapm.com/load/timedecay-vpm",
+   "fetchedAt": "2026-12-01T23:17:27+00:00",
+   "status": "ok",
+   "column": "vpm_net",
+   "asOf": "2026-11-27"
+  },
+  "rapm3y": {
+   "file": "xrapm_pure_rapm.json",
+   "url": "https://xrapm.com/table_pages/RAPM_3y.html",
+   "fetchedAt": "2026-12-01T23:18:02+00:00",
+   "status": "ok",
+   "column": "RAPM_3y total"
+  },
+  "lebron": {
+   "file": "lebron_2024_2027.json",
+   "url": "https://www.nbarapm.com/load/lebron",
+   "fetchedAt": "2026-12-01T23:17:25+00:00",
+   "status": "ok",
+   "columns": "[year, LEBRON, Minutes]"
+  }
+ },
+ "awards.json": {
+  "2025": {
+   "file": "bbref_awards_2025.json",
+   "url": "https://www.basketball-reference.com/awards/awards_2025.html",
+   "fetchedAt": "2026-12-01T23:18:39+00:00",
+   "status": "ok"
+  },
+  "2026": {
+   "file": "bbref_awards_2026.json",
+   "url": "https://www.basketball-reference.com/awards/awards_2026.html",
+   "fetchedAt": "2026-12-01T23:18:44+00:00",
+   "status": "ok"
+  }
+ },
+ "media.json": {
+  "file": "media_rankings_2026_27.json",
+  "lists": [
+   {
+    "id": "espn",
+    "file": "media_rankings_2026_27.json",
+    "url": "https://www.espn.com/nba/story/_/id/50015167 (10-1), /49965238 (100-51), /50006617 (50-11)",
+    "fetchedAt": null,
+    "status": "ok"
+   },
+   {
+    "id": "cbs",
+    "file": "media_rankings_2026_27.json",
+    "url": "https://www.cbssports.com/nba/news/ranking-nba-top-100-players-2026-27-season/",
+    "fetchedAt": null,
+    "status": "ok"
+   },
+   {
+    "id": "hoopshype",
+    "file": "media_rankings_2026_27.json",
+    "url": "https://www.galvnews.com/news_reuters/nation/nba-ranking-the-top-100-players-for-2026-27/article_71440920-d9d3-5b51-8bc1-7892548dadaf.html",
+    "fetchedAt": null,
+    "status": "ok"
+   },
+   {
+    "id": "ringer",
+    "file": "media_rankings_2026_27.json",
+    "url": "https://www.theringer.com/nba-ranked/top-100",
+    "fetchedAt": null,
+    "status": "ok"
+   },
+   {
+    "id": "bleacher",
+    "file": "media_rankings_2026_27.json",
+    "url": "https://bleacherreport.com/articles/25507731-ranking-99-best-nba-players-ahead-2026-27",
+    "fetchedAt": null,
+    "status": "partial"
+   },
+   {
+    "id": "usatoday",
+    "file": "media_rankings_2026_27.json",
+    "url": "https://sports.yahoo.com/articles/best-nba-players-ranked-top-110205879.html",
+    "fetchedAt": null,
+    "status": "partial"
+   }
+  ]
+ },
+ "series.json": {
+  "2024": {
+   "file": "bbref_playoff_series_2024.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2024.html",
+   "fetchedAt": "2026-12-01T23:17:51+00:00",
+   "status": "ok"
+  },
+  "2025": {
+   "file": "bbref_playoff_series_2025.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2025.html",
+   "fetchedAt": "2026-12-01T23:18:12+00:00",
+   "status": "ok"
+  },
+  "2026": {
+   "file": "bbref_playoff_series_2026.json",
+   "url": "https://www.basketball-reference.com/playoffs/NBA_2026.html",
+   "fetchedAt": "2026-12-01T23:18:33+00:00",
+   "status": "ok"
+  }
+ },
+ "tracking.json": {
+  "file": "nbarapm_player_stats_2024_2027.json",
+  "url": "https://www.nbarapm.com/load/player_stats_export",
+  "fetchedAt": "2026-12-01T23:17:31+00:00",
+  "status": "ok",
+  "columns": {
+   "cs3pa": "cs_3pa",
+   "cs3pct": "cs_3pct",
+   "pu3pa": "pu_3pa",
+   "pu3pct": "pu_3pct",
+   "onBallPct": "PASSING_on-ball-time%",
+   "potentialAssists100": "PASSING_Potential Assists/100",
+   "dfga100": "dfga/100",
+   "difPct": "dif%",
+   "rimDifPct": "rim_dif%",
+   "rimDfga100": "rimdfga/100",
+   "lateFgaShare": "late_fga_perc",
+   "lateEfg": "late_efg"
+  }
+ },
+ "league.json": {
+  "file": "bbref_league_averages.json",
+  "url": "https://www.basketball-reference.com/leagues/NBA_{Y}.html",
+  "fetchedAt": null,
+  "status": "ok"
+ }
+}
