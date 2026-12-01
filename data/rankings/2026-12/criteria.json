@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "name": "548 Top 20 criteria v1 (agreed 2026-12-01)",
+  "currentSeason": 2027,
+  "recency": { "2027": 2.0, "2026": 1.0, "2025": 0.55, "2024": 0.3 },
+  "playoffMinuteFactor": 1.5,
+  "ageCurve": {
+    "strength": 1.0,
+    "bands": [
+      { "maxAge": 22, "adjustment": 1.0 },
+      { "maxAge": 24, "adjustment": 0.5 },
+      { "maxAge": 30, "adjustment": 0.0 },
+      { "maxAge": 33, "adjustment": -0.5 },
+      { "maxAge": null, "adjustment": -1.0 }
+    ],
+    "ageDate": "02-01"
+  },
+  "shrinkK": 1500,
+  "pool": { "perTeam": 8 },
+  "scale": { "base": 50, "c": 1.0 },
+  "missingPillar": "rescale",
+  "impact": {
+    "weight": 37,
+    "families": {
+      "box": { "weight": 1, "metrics": ["box548", "bpm"] },
+      "plusMinus": { "weight": 1, "metrics": ["onCourt548", "rapm", "onOff"] },
+      "hybrid": { "weight": 1, "metrics": ["epm", "lebron", "dpm"] }
+    }
+  },
+  "metrics": {
+    "box548": { "source": "inhouse", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "548 box rating" },
+    "onCourt548": { "source": "inhouse", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "548 on-court part" },
+    "onOff": { "source": "inhouse", "ageAdjust": true, "playoffFactor": true, "shrinkK": 6000, "label": "On/off net per 100 (shrunk hard)" },
+    "bpm": { "source": "external", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "BPM" },
+    "rapm": { "source": "external", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "xRAPM or another RAPM" },
+    "epm": { "source": "external", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "EPM" },
+    "lebron": { "source": "external", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "LEBRON" },
+    "dpm": { "source": "external", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "DARKO DPM" }
+  },
+  "production": {
+    "weight": 10,
+    "components": { "scoring": 6, "playmaking": 4 },
+    "phases": ["regular", "playoff"],
+    "turnoverWeight": 1.0
+  },
+  "winning": {
+    "weight": 28,
+    "components": { "teamSuccess": 14, "playoffResume": 6, "playoffLift": 8 },
+    "teamSuccess": { "netOffset": 10, "creditOffset": 2, "creditTopN": 8 },
+    "playoffResume": {
+      "roundValues": { "first-round": 1.0, "conference-semifinal": 1.25, "conference-final": 1.5, "finals": 2.0 },
+      "recency": { "2026": 1.0, "2025": 0.55, "2024": 0.3 },
+      "scale": 1.0,
+      "cap": 4.0
+    },
+    "playoffLift": { "shrinkK": 500, "metric": "bpm" }
+  },
+  "eyeTest": {
+    "weight": 25,
+    "components": { "awards": 7, "media": 6, "panel": 12 },
+    "awards": { "seasons": { "2026": 0.65, "2025": 0.35 }, "allNbaWeight": 0.5, "mvpWeight": 0.5, "scale": 0.1, "cap": 4.0 },
+    "media": { "minLists": 3, "unrankedRank": 101, "fallbackSplit": { "awards": 0.5, "panel": 0.5 }, "scale": 25, "cap": 4.0 },
+    "panel": { "center": 6, "pointsPerGrade": 2, "bound": 4, "scale": 1.0 }
+  },
+  "availability": {
+    "base": 0.75,
+    "slope": 0.25,
+    "absenceCap": 30,
+    "seasons": { "2027": 2.0, "2026": 1.0, "2025": 0.55 },
+    "outLongFactor": 0.95
+  }
+}
