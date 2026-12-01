@@ -28,6 +28,9 @@ Every look at data that bears on this candidate, before this registration:
 
 - **The lead, 2026-11-30, live 2026-27 games.** v2's sealed expected margins at a 13-point scale would have scored
   0.2101 against v2's 0.2125 on 204 games, and v2's live calibration slope after those games was 0.74 (SE 0.14).
+  On the same 204 games the lead also scored, the same day: a grid of spreads from 10.5 to 14 points on v2's sealed
+  margins (Brier 0.2135 down to 0.2096); a grid of logit shrinks from 0.6 to 1.1 (0.7 scored 0.2094); and a logistic
+  recalibration fitted and scored on those games (0.2089). None of these chose k.
   That look motivated the candidate. All 204 games are on ET dates before 2026-12-02, so none of them can count
   toward the live readout. The look is not repeated or extended.
 - **The lead, 2026-11-30, development seasons**, from the residual study's per-game table
@@ -66,6 +69,8 @@ For any sealed v2 home win probability `p`:
   bounded as `clampProbability` bounds them.
 - **Constants.** `src/lib/season/params-v2c.ts` holds the version, k, the first counted ET date and the 500-game
   count. They are pinned by `tests/v2c-params.test.ts` to protocol A's research record.
+- **Scope.** k was estimated on regular-season games, and the live readout counts regular-season games. Nothing here
+  says anything about postseason games.
 - **What is not in the candidate.** The simulator's game spread is unchanged (see the season-level finding), so v2c
   covers single-game probabilities only. An intercept, a k that varies by month or by the size of the favourite,
   and a logit-scale version were diagnostics only.
@@ -193,7 +198,10 @@ separate decision, as for v4.
   The brief lists "contradicted" last. It is a special case of "not supported" and is read before it, so that the more
   specific word is used.
 - **Why 500.** At 500 games the reading falls in early February, beside v4's own 500-game reading, so the owner can
-  weigh both. Waiting for 900 buys little (table) and costs two months.
+  weigh both. Waiting for 900 games would be a sharper reading and would cost two months: if the development
+  estimate is right, 900 games read "confirmed" or "supported, not established" 79% of the time against 69% at 500;
+  if no correction is needed, 15% against 21% (tables below). The lead chose the earlier reading. The descriptive
+  line at the end of the regular season gives the same two differences on every counted game and decides nothing.
 
 **Operating characteristics.** This is the share of simulated seasons that land on each word, at k = 0.85, when the
 right probability is `Phi(kappa * z)`. The simulation draws z from v2's 3,690 development forecasts, uses days of

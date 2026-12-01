@@ -3,12 +3,13 @@
 // no seal, and its prospective record is computed from v2's sealed rows. Frozen at registration;
 // tests/v2c-params.test.ts pins every constant here.
 
-import { LIVE_MODEL_VERSION } from "@/lib/season/params";
-
 export const V2C_MODEL_VERSION = "live-2026.27-v2c";
 
-/** The sealed rows v2c is computed from. */
-export const V2C_BASE_MODEL_VERSION = LIVE_MODEL_VERSION;
+/**
+ * The sealed rows v2c is computed from: v2's, by name. A literal on purpose, so that publishing another
+ * version later can never move v2c onto that version's rows.
+ */
+export const V2C_BASE_MODEL_VERSION = "live-2026.27-v2";
 
 /** Protocol A's rule: the primary estimate 0.8528 rounded to two decimals. */
 export const V2C_K = 0.85;

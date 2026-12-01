@@ -9,7 +9,7 @@ import { v2cCountedGames, v2cRunning } from "@/lib/season/v2c-readout";
 import { formatShortDay } from "@/lib/utils/dates";
 import { SMALL_SAMPLE_GAMES, SMALL_SAMPLE_LABEL } from "@/lib/view/record";
 
-export const V2C_HEADING = "In testing: v2c (v2's forecast on a calibrated scale)";
+export const V2C_HEADING = "In testing: v2c (v2's forecast, moved toward 50%)";
 
 export const V2C_WHAT =
   "v2c is v2's own forecast for each game, moved part of the way toward 50%, because v2's game forecasts have been mildly overconfident. It writes no seal of its own: it is computed from v2's sealed forecasts and changes no published number.";

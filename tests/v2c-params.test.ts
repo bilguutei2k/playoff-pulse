@@ -4,7 +4,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { LIVE_MODEL_VERSION } from "@/lib/season/params";
 import {
   V2C_BASE_MODEL_VERSION,
   V2C_FIRST_ET_DATE,
@@ -20,8 +19,8 @@ const research = JSON.parse(
 describe("v2c constants", () => {
   it("are the registered values", () => {
     expect(V2C_MODEL_VERSION).toBe("live-2026.27-v2c");
+    // v2 by name, never "whichever version is published": see params-v2c.ts.
     expect(V2C_BASE_MODEL_VERSION).toBe("live-2026.27-v2");
-    expect(V2C_BASE_MODEL_VERSION).toBe(LIVE_MODEL_VERSION);
     expect(V2C_K).toBe(0.85);
     expect(V2C_FIRST_ET_DATE).toBe("2026-12-02");
     expect(V2C_READING_GAMES).toBe(500);
