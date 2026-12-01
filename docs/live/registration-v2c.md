@@ -379,3 +379,27 @@ on or after 2026-12-02 had been played. One defect of the lead's own was found a
 dropped when `--archive` was absent).
 
 The hashes above are those of the frozen head.
+
+## 2026-12-01, registered development check: passed
+
+The registration was frozen by its push to GitHub at 2026-12-01 06:43 UTC (head 75a114c0), before any game of
+2026-12-02 was played, so the first counted ET date stands. The gate was then run once, at 06:43 UTC, in a fresh
+clone of that head, with the commands above. Output: `docs/live/evaluation-v2c-stage-a.json` (sha256
+`2e52996a436cf9950e43b384d8e67cb933960e5e987962d4cf184a1235fb4c94`), committed unchanged. Every number equals protocol
+A's research and the disclosed smoke run, as a reproduction should.
+
+| Gate | Result | Limit | |
+|---|---|---|---|
+| Reproduction | 3,690 games, v2 Brier 0.213927; k 0.8528 (0.7792, 0.9304), rounds to 0.85 | registered values; upper end below 1 | holds |
+| C1 | logit slope 0.9956 on the three held-out seasons (0.8384 before) | 0.90 to 1.10 | passed |
+| C2 | Brier difference −0.000560, interval −0.001304 to +0.000170, 489 dates | at or below 0; upper end at or below +0.0005 | passed |
+| C3 | log-loss difference −0.001840 (−0.004066, +0.000380) | at or below 0 | passed |
+| C4 | 28 tests in the four v2c test files | all pass | passed |
+
+By season the Brier difference is −0.000345, −0.000871 and −0.000464 (3 of 3 negative). Differences are calibrated
+minus raw, so negative means a lower score.
+
+**What this result is.** A reproduction, at the registered head, of a retrospective cross-validation that had already
+been seen. It shows the registered code returns those numbers. It is not a prospective test of k = 0.85 and supports
+no claim that v2c is more accurate than v2. The live readout is the test; publication is the owner's decision.
+
