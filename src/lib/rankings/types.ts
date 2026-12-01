@@ -192,34 +192,33 @@ export type InhouseDataset = {
 };
 
 // ---------------------------------------------------------------------------
-// Optional outside inputs (Stage 2), keyed by ESPN athlete ID
+// Outside inputs (Stage 2), keyed by ESPN athlete ID
 // ---------------------------------------------------------------------------
 
-/** One season-phase value of an outside metric with the minutes behind it. */
+/** One season-phase value of a seasonal metric with the minutes behind it. */
 export type MetricEntry = { season: number; phase: Phase; value: number; minutes: number };
 
-export type AwardsSeason = { allNbaShare: number; mvpShare: number; eligible: boolean };
+/** One awards season: voting shares and whether he received any vote in any award table. */
+export type AwardsSeason = { allNba: number; mvp: number; anyVotes: boolean; games: number };
 
-export type PanelGrades = {
-  /** Grader name to the three traits, each 0-10. */
-  graders: Record<string, { scalability: number; playoffTranslatability: number; defensiveVersatility: number }>;
-};
+/** Grader name to the three traits, each 0-10. */
+export type PanelGrades = Record<string, { scalability: number; playoffTranslatability: number; defensiveVersatility: number }>;
 
 export type ExternalInputs = {
-  /** Metric ID (bpm, xrapm, epm, lebron, dpm, ...) → athlete ID → entries. */
-  metrics?: Record<string, Record<string, MetricEntry[]>>;
-  /** Athlete ID → his credit share from BPM per team-season phase (averaged with the 548 one). */
-  creditShareBpm?: Record<string, Array<{ season: number; phase: Phase; teamId: string; value: number }>>;
+  /** Running metric ID → athlete ID → today's value. */
+  running?: Record<string, Record<string, number>>;
+  /** Seasonal metric ID (bpm, lebron) → athlete ID → entries. BPM playoff entries also feed the playoff lift. */
+  seasonal?: Record<string, Record<string, MetricEntry[]>>;
   /** Athlete ID → ISO birth date. */
   birthDates?: Record<string, string>;
-  /** Athlete ID → season (ending year) → awards. */
+  /** Athlete ID → season (ending year) → awards. A player absent here has no awards input. */
   awards?: Record<string, Record<string, AwardsSeason>>;
-  /** List name → athlete ID → rank (1 = best); unranked players are absent. */
+  /** List ID → athlete ID → rank (1 = best); unranked players are absent. */
   mediaLists?: Record<string, Record<string, number>>;
-  /** Athlete ID → panel grades. */
+  /** Athlete ID → panel grades (optional; absent = 0 points). */
   panel?: Record<string, PanelGrades>;
   /** Athlete IDs ruled out for the whole season (left off, listed separately). */
   outForSeason?: string[];
-  /** Athlete IDs currently out for more than six weeks. */
+  /** Athlete IDs the lead rules currently out for more than six weeks (× outLongFactor). */
   outLong?: string[];
 };

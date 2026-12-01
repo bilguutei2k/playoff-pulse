@@ -1,24 +1,22 @@
 // The criteria file's shape (data/rankings/{month}/criteria.json) and a strict reader. Every
-// weight and parameter of criteria v1 is named here; the engine hard-codes none of them.
+// weight and parameter of criteria v1, as the Stage 2 brief pins them down, is named here;
+// the engine hard-codes none of them.
 
 import type { Phase } from "@/lib/rankings/types";
 
-export type MetricSpec = {
-  /** "inhouse" metrics come from the dataset; "external" ones from `ExternalInputs.metrics[id]`. */
-  source: "inhouse" | "external";
-  /** Move older seasons to today's age with the age curve (Impact metrics in points per 100). */
-  ageAdjust: boolean;
-  /** Count a playoff minute as `playoffMinuteFactor` regular-season minutes of its season. */
-  playoffFactor: boolean;
-  /** Shrinkage k in weighted minutes. */
-  shrinkK: number;
-  label: string;
-};
+/**
+ * Seasonal metrics describe one season: weighted across seasons by recency × minutes
+ * (playoff minutes × playoffMinuteFactor), moved to today's age, then shrunk. Running
+ * metrics are a system's own current estimate: today's value as it is.
+ */
+export type MetricSpec =
+  | { kind: "seasonal"; phases: Phase[]; shrinkK: number; label: string }
+  | { kind: "running"; label: string };
 
 export type AgeBand = { maxAge: number | null; adjustment: number };
 
 export type Criteria = {
-  version: 1;
+  version: 2;
   name: string;
   /** The live season by ending year. */
   currentSeason: number;
@@ -34,38 +32,38 @@ export type Criteria = {
   };
   shrinkK: number;
   pool: { perTeam: number };
-  scale: { base: number; c: number };
-  /**
-   * A pillar with no available component for anyone: "rescale" spreads its weight over the
-   * other pillars in proportion; "neutral" leaves it at 0 points.
-   */
-  missingPillar: "rescale" | "neutral";
+  /** score = base + c × Σ weight × z (+ panel points); c is frozen so the top pre-panel score is targetTopPrePanel. */
+  scale: { base: number; c: number; targetTopPrePanel: number };
+  /** The anchored scale's top: value = top × raw / pool max − pool mean of that. */
+  anchoredTop: number;
   impact: {
     weight: number;
-    families: Record<string, { weight: number; metrics: string[] }>;
+    /** Family → its weight and its metrics' weights inside it. */
+    families: Record<string, { weight: number; metrics: Record<string, number> }>;
   };
   metrics: Record<string, MetricSpec>;
   production: {
     weight: number;
     components: { scoring: number; playmaking: number };
-    /** Phases counted, each at its plain minutes. */
     phases: Phase[];
     /** Playmaking = assists per 75 − this × turnovers per 75. */
     turnoverWeight: number;
+    shrinkK: number;
   };
   winning: {
     weight: number;
     components: { teamSuccess: number; playoffResume: number; playoffLift: number };
-    teamSuccess: { netOffset: number; creditOffset: number; creditTopN: number };
-    playoffResume: { roundValues: Record<string, number>; recency: Record<string, number>; scale: number; cap: number };
-    playoffLift: { shrinkK: number; metric: string };
+    teamSuccess: { netOffset: number; creditOffset: number; creditTopN: number; shrinkGames: number };
+    playoffResume: { roundValues: Record<string, number>; recency: Record<string, number> };
+    playoffLift: { shrinkMinutes: number };
   };
   eyeTest: {
     weight: number;
-    components: { awards: number; media: number; panel: number };
-    awards: { seasons: Record<string, number>; allNbaWeight: number; mvpWeight: number; scale: number; cap: number };
-    media: { minLists: number; unrankedRank: number; fallbackSplit: { awards: number; panel: number }; scale: number; cap: number };
-    panel: { center: number; pointsPerGrade: number; bound: number; scale: number };
+    /** Weights of the z-scored parts; the panel is added in points. */
+    components: { awards: number; media: number };
+    awards: { seasons: Record<string, number>; allNbaWeight: number; mvpWeight: number; minGames: number; cap: number };
+    media: { lists: string[]; unrankedRank: number };
+    panel: { weight: number; center: number; pointsPerGrade: number; bound: number };
   };
   availability: {
     base: number;
@@ -74,13 +72,14 @@ export type Criteria = {
     seasons: Record<string, number>;
     outLongFactor: number;
   };
+  variants: Record<string, { impactWeight: number; playoffResumeWeight: number }>;
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** Checks the parsed file's top-level shape and numbers; throws with the first problem. */
+/** Checks the parsed file's shape and numbers; throws with the first problem. */
 export function readCriteria(raw: unknown): Criteria {
-  if (!isRecord(raw) || raw.version !== 1) throw new Error("criteria file is malformed");
+  if (!isRecord(raw) || raw.version !== 2) throw new Error("criteria file is malformed or not version 2");
   const criteria = raw as unknown as Criteria;
   const numbers: Array<[string, unknown]> = [
     ["currentSeason", criteria.currentSeason],
@@ -88,6 +87,7 @@ export function readCriteria(raw: unknown): Criteria {
     ["shrinkK", criteria.shrinkK],
     ["scale.c", criteria.scale?.c],
     ["scale.base", criteria.scale?.base],
+    ["anchoredTop", criteria.anchoredTop],
     ["impact.weight", criteria.impact?.weight],
     ["production.weight", criteria.production?.weight],
     ["winning.weight", criteria.winning?.weight],
@@ -98,8 +98,29 @@ export function readCriteria(raw: unknown): Criteria {
     if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`criteria ${name} is not a number`);
   }
   for (const family of Object.values(criteria.impact.families)) {
-    for (const metric of family.metrics) if (!criteria.metrics[metric]) throw new Error(`criteria metric ${metric} is not defined`);
+    for (const metric of Object.keys(family.metrics)) if (!criteria.metrics[metric]) throw new Error(`criteria metric ${metric} is not defined`);
   }
-  if (!criteria.metrics[criteria.winning.playoffLift.metric]) throw new Error("criteria playoff lift metric is not defined");
+  const winning = criteria.winning.components;
+  if (Math.abs(winning.teamSuccess + winning.playoffResume + winning.playoffLift - criteria.winning.weight) > 1e-9) throw new Error("winning components do not add up to its weight");
+  const production = criteria.production.components;
+  if (Math.abs(production.scoring + production.playmaking - criteria.production.weight) > 1e-9) throw new Error("production components do not add up to its weight");
+  const eye = criteria.eyeTest;
+  if (Math.abs(eye.components.awards + eye.components.media + eye.panel.weight - eye.weight) > 1e-9) throw new Error("eye-test parts do not add up to its weight");
   return criteria;
+}
+
+/** The criteria with a named variant's Impact and playoff-resume weights (Winning's weight follows). */
+export function withVariant(criteria: Criteria, name: string): Criteria {
+  const variant = criteria.variants[name];
+  if (!variant) throw new Error(`criteria has no variant ${name}`);
+  const resumeChange = variant.playoffResumeWeight - criteria.winning.components.playoffResume;
+  return {
+    ...criteria,
+    impact: { ...criteria.impact, weight: variant.impactWeight },
+    winning: {
+      ...criteria.winning,
+      weight: criteria.winning.weight + resumeChange,
+      components: { ...criteria.winning.components, playoffResume: variant.playoffResumeWeight },
+    },
+  };
 }

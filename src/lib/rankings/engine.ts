@@ -1,13 +1,14 @@
-// The 548 Top 20 scoring engine (criteria v1). Pure: takes the in-house dataset, the
-// criteria and optional outside inputs (metrics, birth dates, awards, media lists, panel
-// grades, injury flags, all keyed by ESPN athlete ID) and returns every player's card:
-// each component's raw value, its weighted, age-adjusted, shrunk value, its z or bounded
-// score, each pillar's points, the availability factor and the final score, such that
+// The 548 Top 20 scoring engine (criteria v1 as the Stage 2 brief pins it down). Pure: takes
+// the in-house dataset, the criteria and the outside inputs (keyed by ESPN athlete ID) and
+// returns every player's card: each component's raw value, its weighted, age-adjusted,
+// shrunk value, its z or anchored score and its points, family detail, each pillar's points,
+// the availability factor and the final score, such that
 //
 //   score = base + Σ pillar points − availability cost
 //
-// holds exactly in hundredths (each pillar's points and the cost are rounded to 0.01 first
-// and the score is computed from the rounded parts).
+// holds exactly in hundredths (each part is rounded to 0.01 first and the score is computed
+// from the rounded parts). Pillar points = c × Σ weight × z, plus the panel's points in the
+// eye test; the availability factor applies to the part above the base only.
 
 import type { Criteria, MetricSpec } from "@/lib/rankings/criteria";
 import {
@@ -15,7 +16,6 @@ import {
   ageInSeason,
   availabilityFactor,
   availabilityShare,
-  boundedScore,
   evidenceWeight,
   poolStats,
   recencyFactor,
@@ -31,164 +31,138 @@ import type { ExternalInputs, InhouseDataset, InhousePlayer, MetricEntry, PanelG
 export type PillarId = "impact" | "production" | "winning" | "eyeTest";
 export const PILLARS: readonly PillarId[] = ["impact", "production", "winning", "eyeTest"];
 
-export type ComponentId =
-  | `impact.${string}`
-  | "production.scoring"
-  | "production.playmaking"
-  | "winning.teamSuccess"
-  | "winning.playoffResume"
-  | "winning.playoffLift"
-  | "eyeTest.awards"
-  | "eyeTest.media"
-  | "eyeTest.panel";
-
 export type ComponentResult = {
-  /** The recency-weighted, age-adjusted value before shrinkage (bounded components: the raw value). */
+  /** Before shrinkage: the recency-weighted, age-adjusted value (seasonal), today's value (running) or the raw quantity. */
   raw: number | null;
-  /** Evidence weight behind it (weighted minutes, or the component's own unit). */
+  /** Evidence behind it: weighted minutes, weighted games or playoff minutes; 0 for running metrics. */
   weight: number;
-  /** After shrinkage toward the pool mean (z components); equal to raw for bounded ones. */
+  /** After shrinkage (equal to raw when nothing is shrunk). */
   shrunk: number | null;
-  /** z against the pool, or the bounded direct score. Null when missing for him. */
+  /** z against the pool, or the anchored score. Null when missing for him. */
   score: number | null;
-  kind: "z" | "bounded";
-  /** Why it is missing for him, when it is. */
+  kind: "z" | "anchored" | "points";
   missing?: string;
 };
 
-export type FamilyResult = { score: number | null; metrics: string[]; weight: number };
+export type FamilyResult = {
+  /** Weighted mean of its metrics' z; null with none. */
+  z: number | null;
+  /** Metrics that had a value for him, and how many the family has. */
+  available: string[];
+  total: number;
+  /** The family's share of the Impact weight for him after any missing family's split. */
+  weight: number;
+};
 
 export type PillarResult = {
-  /** Points after rounding to 0.01. */
+  /** Points, rounded to 0.01. */
   points: number;
-  /** The pillar's weight after any rescaling for missing pillars. */
-  weight: number;
-  /** Component (or impact family) to its effective weight within the pillar's weight for him. */
+  /** Part (component, impact family, or "panel") → its weight for him after redistribution. */
   weights: Record<string, number>;
-  /** Component (or impact family) to its points, unrounded. */
+  /** Part → its points, unrounded. */
   parts: Record<string, number>;
-  missing: boolean;
 };
 
 export type PlayerCard = {
   athleteId: string;
   name: string;
   teamId: string;
-  age: number | null;
+  ageToday: number | null;
   weightedMinutes: number;
   inPool: boolean;
+  gamesThisSeason: number;
   components: Record<string, ComponentResult>;
   families: Record<string, FamilyResult>;
+  /** Impact z: the weighted mean of the family scores. */
+  impactZ: number | null;
   pillars: Record<PillarId, PillarResult>;
+  /** Panel points included in the eye test (0 without grades). */
+  panelPoints: number;
   /** base + Σ pillar points (rounded parts). */
   rawTotal: number;
   availability: { share: number | null; outLong: boolean; factor: number; cost: number };
   score: number;
+  /** The score without the panel's points (and its availability effect). */
+  scorePrePanel: number;
   rank: number;
 };
 
-export type DistributionRow = { component: string; n: number; mean: number; sd: number; top: Array<{ athleteId: string; name: string; value: number }> };
+/** A component's pool distribution: its score (z or anchored) and the value behind it (after shrinkage). */
+export type DistributionRow = {
+  component: string;
+  n: number;
+  mean: number;
+  sd: number;
+  max: number;
+  inputMean: number;
+  inputSd: number;
+  top: Array<{ athleteId: string; name: string; value: number }>;
+};
 
 export type RankingResult = {
-  complete: boolean;
-  /** What is absent for everyone and where its weight went. */
   missing: string[];
-  pillarWeights: Record<PillarId, number>;
   c: number;
   poolSize: number;
-  /** Pool distribution of each component's input to its score (shrunk value for z components, raw for bounded). */
+  /** Pool distribution of each component's score (z or anchored) and of the value behind it. */
   distribution: DistributionRow[];
   cards: PlayerCard[];
-  /** Players ruled out for the whole season: scored but left off the ranking. */
   outForSeason: PlayerCard[];
 };
 
-const PHASES: readonly Phase[] = ["regular", "playoff"];
 const cents = (value: number) => Math.round(value * 100);
+const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 // ---------------------------------------------------------------------------
-// Entries of each recency-weighted input
+// Building blocks
 // ---------------------------------------------------------------------------
 
-/** In-house impact metric entries (season-phase values with minutes). */
-export function inhouseMetricEntries(player: InhousePlayer, metric: string): MetricEntry[] {
+/** In-house seasonal entries: the 548 box rating (by season) and on/off (by season phase). */
+export function inhouseEntries(player: InhousePlayer, metric: string): MetricEntry[] {
   const entries: MetricEntry[] = [];
   if (metric === "box548") {
-    for (const [seasonText, value] of Object.entries(player.score.box)) {
-      for (const phase of PHASES) {
-        const line = player.seasons[seasonText]?.[phase];
-        if (line) entries.push({ season: Number(seasonText), phase, value, minutes: line.minutes });
-      }
-    }
-  } else if (metric === "onCourt548") {
-    // A running estimate, not a season value: today's published part, carried by all his
-    // minutes in the window (criteria.json gives it no age adjustment: it is today's value).
-    const value = player.score.published?.scoreOnCourt;
-    if (value !== null && value !== undefined) {
-      for (const [seasonText, phases] of Object.entries(player.seasons)) {
-        for (const phase of PHASES) {
-          const line = phases[phase];
-          if (line) entries.push({ season: Number(seasonText), phase, value, minutes: line.minutes });
-        }
-      }
+    for (const [season, value] of Object.entries(player.score.box)) {
+      const line = player.seasons[season]?.regular;
+      if (line) entries.push({ season: Number(season), phase: "regular", value, minutes: line.minutes });
     }
   } else if (metric === "onOff") {
-    for (const [seasonText, phases] of Object.entries(player.onOff)) {
-      for (const phase of PHASES) {
+    for (const [season, phases] of Object.entries(player.onOff)) {
+      for (const phase of ["regular", "playoff"] as const) {
         const onOff = phases[phase];
-        const line = player.seasons[seasonText]?.[phase];
+        const line = player.seasons[season]?.[phase];
         if (!onOff || onOff.offNet === null || !line || line.games === 0) continue;
-        entries.push({ season: Number(seasonText), phase, value: onOff.onNet - onOff.offNet, minutes: (line.minutes * onOff.games) / line.games });
+        entries.push({ season: Number(season), phase, value: onOff.onNet - onOff.offNet, minutes: (line.minutes * onOff.games) / line.games });
       }
     }
   }
   return entries;
 }
 
-/** Recency × minutes weighted, age-adjusted mean of entries. */
-export function weightedEntries(
+/** Recency × minutes weighted mean of the entries in the given phases, older seasons moved to today's age. */
+export function seasonalValue(
   entries: readonly MetricEntry[],
-  options: { criteria: Criteria; playoffFactor: boolean; ageAdjust: boolean; birthDate: string | null },
+  options: { criteria: Criteria; phases: readonly Phase[]; ageAdjust: boolean; birthDate: string | null },
 ): Weighted | null {
   const { criteria } = options;
-  const rows = entries.map((entry) => {
-    const gap = criteria.currentSeason - entry.season;
-    const age = options.ageAdjust ? ageInSeason(options.birthDate, entry.season, criteria.ageCurve.ageDate) : null;
-    return {
-      value: options.ageAdjust ? ageAdjusted(entry.value, age, gap, criteria.ageCurve) : entry.value,
-      weight: evidenceWeight({
-        recency: criteria.recency,
-        season: entry.season,
-        phase: entry.phase,
-        minutes: entry.minutes,
-        playoffFactor: options.playoffFactor ? criteria.playoffMinuteFactor : 1,
-      }),
-    };
-  });
+  const rows = entries
+    .filter((entry) => options.phases.includes(entry.phase))
+    .map((entry) => {
+      const age = options.ageAdjust ? ageInSeason(options.birthDate, entry.season, criteria.ageCurve.ageDate) : null;
+      return {
+        value: options.ageAdjust ? ageAdjusted(entry.value, age, criteria.currentSeason - entry.season, criteria.ageCurve) : entry.value,
+        weight: evidenceWeight({ recency: criteria.recency, season: entry.season, phase: entry.phase, minutes: entry.minutes, playoffFactor: criteria.playoffMinuteFactor }),
+      };
+    });
   return weightedMean(rows);
 }
 
-// ---------------------------------------------------------------------------
-// Standardising across the pool
-// ---------------------------------------------------------------------------
-
 type Raw = { value: number; weight: number } | null;
 
-/** Shrinks each raw value toward the pool mean and scores it as a z against the pool's shrunk values. */
-export function standardize(
-  raws: ReadonlyMap<string, Raw>,
-  pool: ReadonlySet<string>,
-  k: number,
-  neutral?: (athleteId: string) => boolean,
-): { results: Map<string, ComponentResult>; rawStats: PoolStats; shrunkStats: PoolStats } {
-  const poolRaw = [...raws].filter(([id, raw]) => pool.has(id) && raw !== null && !neutral?.(id)).map(([, raw]) => (raw as { value: number }).value);
-  const rawStats = poolStats(poolRaw);
+/** z against the pool, after shrinking toward the pool mean of the raw values when k is given. */
+export function standardize(raws: ReadonlyMap<string, Raw>, pool: ReadonlySet<string>, k: number | null): Map<string, ComponentResult> {
+  const rawStats = poolStats([...raws].filter(([id, raw]) => pool.has(id) && raw !== null).map(([, raw]) => (raw as { value: number }).value));
   const shrunk = new Map<string, number>();
-  for (const [id, raw] of raws) {
-    if (neutral?.(id)) shrunk.set(id, rawStats.mean);
-    else if (raw !== null) shrunk.set(id, shrink(raw.value, raw.weight, rawStats.mean, k));
-  }
-  const shrunkStats = poolStats([...shrunk].filter(([id]) => pool.has(id)).map(([, value]) => value));
+  for (const [id, raw] of raws) if (raw !== null) shrunk.set(id, k === null ? raw.value : shrink(raw.value, raw.weight, rawStats.mean, k));
+  const stats = poolStats([...shrunk].filter(([id]) => pool.has(id)).map(([, value]) => value));
   const results = new Map<string, ComponentResult>();
   for (const [id, raw] of raws) {
     const value = shrunk.get(id);
@@ -196,356 +170,342 @@ export function standardize(
       raw: raw?.value ?? null,
       weight: raw?.weight ?? 0,
       shrunk: value ?? null,
-      score: value === undefined ? null : zScore(value, shrunkStats),
+      score: value === undefined ? null : zScore(value, stats),
       kind: "z",
-      ...(value === undefined ? { missing: "no data" } : {}),
+      ...(value === undefined ? { missing: "no value" } : {}),
     });
   }
-  return { results, rawStats, shrunkStats };
+  return results;
 }
 
-// ---------------------------------------------------------------------------
-// Weight redistribution
-// ---------------------------------------------------------------------------
-
 /**
- * Spreads the weights of unavailable keys over the available ones in proportion to their
- * own weights. Returns all-zero weights when nothing is available.
+ * The anchored scale (zero-inflated components): a = top × raw / (largest raw in the pool),
+ * score = a − pool mean of a, then capped at `cap` when given. Missing values stay missing.
  */
+export function anchored(raws: ReadonlyMap<string, number | null>, pool: ReadonlySet<string>, top: number, cap: number | null = null): Map<string, ComponentResult> {
+  const poolValues = [...raws].filter(([id, value]) => pool.has(id) && value !== null).map(([, value]) => value as number);
+  const max = poolValues.length ? Math.max(...poolValues) : 0;
+  const scaled = (value: number) => (max > 0 ? (top * value) / max : 0);
+  const center = poolValues.length ? mean(poolValues.map(scaled)) : 0;
+  const results = new Map<string, ComponentResult>();
+  for (const [id, value] of raws) {
+    const score = value === null ? null : cap === null ? scaled(value) - center : Math.min(cap, scaled(value) - center);
+    results.set(id, { raw: value, weight: 0, shrunk: value, score, kind: "anchored", ...(value === null ? { missing: "no value" } : {}) });
+  }
+  return results;
+}
+
+/** Spreads unavailable keys' weights over the available ones in proportion; zeros when none is available. */
 export function redistribute(weights: Readonly<Record<string, number>>, available: ReadonlySet<string>): Record<string, number> {
   const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0);
-  const kept = Object.entries(weights).filter(([key]) => available.has(key));
-  const keptTotal = kept.reduce((sum, [, weight]) => sum + weight, 0);
+  const keptTotal = Object.entries(weights)
+    .filter(([key]) => available.has(key))
+    .reduce((sum, [, weight]) => sum + weight, 0);
   const output: Record<string, number> = {};
-  for (const key of Object.keys(weights)) output[key] = 0;
-  if (keptTotal <= 0) return output;
-  for (const [key, weight] of kept) output[key] = (weight * total) / keptTotal;
+  for (const [key, weight] of Object.entries(weights)) output[key] = keptTotal > 0 && available.has(key) ? (weight * total) / keptTotal : 0;
   return output;
+}
+
+/** Playoff lift: recency × playoff-minute weighted (playoff BPM − regular BPM) × M / (M + k); 0 without playoff minutes. */
+export function playoffLift(entries: readonly MetricEntry[], recency: Readonly<Record<string, number>>, k: number): { value: number; minutes: number } {
+  const rows: Weighted[] = [];
+  let minutes = 0;
+  for (const po of entries) {
+    if (po.phase !== "playoff" || !(po.minutes > 0) || recencyFactor(recency, po.season) <= 0) continue;
+    const regular = entries.find((entry) => entry.season === po.season && entry.phase === "regular");
+    if (!regular) continue;
+    rows.push({ value: po.value - regular.value, weight: recencyFactor(recency, po.season) * po.minutes });
+    minutes += po.minutes;
+  }
+  const value = weightedMean(rows);
+  return { value: value ? (value.value * minutes) / (minutes + k) : 0, minutes };
+}
+
+/** Awards: per season 0.6 × All-NBA share + 0.4 × MVP share, seasons weighted; a season with < minGames and no votes is skipped. */
+export function awardsValue(seasons: Readonly<Record<string, { allNba: number; mvp: number; anyVotes: boolean; games: number }>> | undefined, params: Criteria["eyeTest"]["awards"]): number | null {
+  if (!seasons) return null;
+  let sum = 0;
+  let weight = 0;
+  for (const [season, w] of Object.entries(params.seasons)) {
+    const row = seasons[season];
+    if (!row || (row.games < params.minGames && !row.anyVotes)) continue;
+    sum += w * (params.allNbaWeight * row.allNba + params.mvpWeight * row.mvp);
+    weight += w;
+  }
+  return weight > 0 ? sum / weight : null;
+}
+
+/** Media: 1 − ln(mean rank) / ln(unranked rank), a player absent from a list taking the unranked rank. */
+export function mediaValue(ranks: readonly (number | undefined)[], unrankedRank: number): number {
+  const meanRank = mean(ranks.map((rank) => rank ?? unrankedRank));
+  return 1 - Math.log(meanRank) / Math.log(unrankedRank);
+}
+
+/** Panel points: (mean over traits of the graders' mean − center) × pointsPerGrade, bounded at ± bound. Null without grades. */
+export function panelPoints(grades: PanelGrades | undefined, params: Criteria["eyeTest"]["panel"]): number | null {
+  const graders = Object.values(grades ?? {});
+  if (graders.length === 0) return null;
+  const trait = (key: "scalability" | "playoffTranslatability" | "defensiveVersatility") => mean(graders.map((grade) => grade[key]));
+  const traitMean = (trait("scalability") + trait("playoffTranslatability") + trait("defensiveVersatility")) / 3;
+  return Math.max(-params.bound, Math.min(params.bound, (traitMean - params.center) * params.pointsPerGrade));
 }
 
 // ---------------------------------------------------------------------------
 // The ranking
 // ---------------------------------------------------------------------------
 
-export type RankingInput = {
-  dataset: InhouseDataset;
-  criteria: Criteria;
-  external?: ExternalInputs;
-  /** Panel grades; overrides `external.panel` when given. */
-  panel?: Record<string, PanelGrades>;
-};
-
-const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
+export type RankingInput = { dataset: InhouseDataset; criteria: Criteria; external?: ExternalInputs };
 
 export function rankPlayers(input: RankingInput): RankingResult {
   const { dataset, criteria } = input;
   const external = input.external ?? {};
-  const panel = input.panel ?? external.panel;
   const players = dataset.players;
   const pool = referencePool(players, criteria);
   const birth = (id: string) => external.birthDates?.[id] ?? null;
-  const missingNotes: string[] = [];
-  const distribution: DistributionRow[] = [];
   const nameOf = new Map(players.map((player) => [player.athleteId, player.name]));
+  const missingNotes: string[] = [];
   const components = new Map<string, Map<string, ComponentResult>>();
 
-  const record = (component: string, results: Map<string, ComponentResult>, statsFrom: "shrunk" | "raw") => {
-    components.set(component, results);
-    const rows = [...results]
-      .filter(([id, result]) => pool.has(id) && (statsFrom === "shrunk" ? result.shrunk : result.raw) !== null)
-      .map(([id, result]) => ({ athleteId: id, name: nameOf.get(id) ?? id, value: (statsFrom === "shrunk" ? result.shrunk : result.raw) as number }));
-    const stats = poolStats(rows.map((row) => row.value));
-    rows.sort((a, b) => b.value - a.value);
-    distribution.push({ component, n: stats.n, mean: stats.mean, sd: stats.sd, top: rows.slice(0, 5) });
-  };
-
   // Impact metrics.
-  const metricAvailable = new Set<string>();
   for (const [metric, spec] of Object.entries(criteria.metrics) as Array<[string, MetricSpec]>) {
     const raws = new Map<string, Raw>();
     for (const player of players) {
-      const entries = spec.source === "inhouse" ? inhouseMetricEntries(player, metric) : (external.metrics?.[metric]?.[player.athleteId] ?? []);
-      raws.set(
-        player.athleteId,
-        weightedEntries(entries, { criteria, playoffFactor: spec.playoffFactor, ageAdjust: spec.ageAdjust, birthDate: birth(player.athleteId) }),
-      );
+      if (spec.kind === "running") {
+        const value = metric === "onCourt548" ? player.score.published?.scoreOnCourt : external.running?.[metric]?.[player.athleteId];
+        raws.set(player.athleteId, value === null || value === undefined ? null : { value, weight: 0 });
+      } else {
+        const entries = metric === "box548" || metric === "onOff" ? inhouseEntries(player, metric) : (external.seasonal?.[metric]?.[player.athleteId] ?? []);
+        raws.set(player.athleteId, seasonalValue(entries, { criteria, phases: spec.phases, ageAdjust: true, birthDate: birth(player.athleteId) }));
+      }
     }
-    if ([...raws.values()].every((raw) => raw === null)) {
-      missingNotes.push(`impact metric ${metric} (${spec.label}): no input`);
-      continue;
-    }
-    metricAvailable.add(metric);
-    record(`impact.${metric}`, standardize(raws, pool, spec.shrinkK).results, "shrunk");
+    if ([...raws.values()].every((raw) => raw === null)) missingNotes.push(`impact metric ${metric}: no input`);
+    components.set(`impact.${metric}`, standardize(raws, pool, spec.kind === "seasonal" ? spec.shrinkK : null));
   }
 
   // Production.
-  const productionRaws = (value: (line: NonNullable<InhousePlayer["seasons"][string][Phase]>) => number | null) => {
+  const production = (value: (line: NonNullable<InhousePlayer["seasons"][string][Phase]>) => number | null) => {
     const raws = new Map<string, Raw>();
     for (const player of players) {
       const rows: Weighted[] = [];
-      for (const [seasonText, phases] of Object.entries(player.seasons)) {
+      for (const [season, phases] of Object.entries(player.seasons)) {
         for (const phase of criteria.production.phases) {
           const line = phases[phase];
           if (!line || line.possessions <= 0) continue;
           const v = value(line);
           if (v === null) continue;
-          rows.push({ value: v, weight: recencyFactor(criteria.recency, Number(seasonText)) * line.minutes });
+          rows.push({ value: v, weight: evidenceWeight({ recency: criteria.recency, season: Number(season), phase, minutes: line.minutes, playoffFactor: criteria.playoffMinuteFactor }) });
         }
       }
       raws.set(player.athleteId, weightedMean(rows));
     }
-    return raws;
+    return standardize(raws, pool, criteria.production.shrinkK);
   };
-  record("production.scoring", standardize(productionRaws((line) => (line.rts === null ? null : line.per75.points * line.rts)), pool, criteria.shrinkK).results, "shrunk");
-  record(
-    "production.playmaking",
-    standardize(productionRaws((line) => line.per75.assists - criteria.production.turnoverWeight * line.per75.turnovers), pool, criteria.shrinkK).results,
-    "shrunk",
-  );
+  components.set("production.scoring", production((line) => (line.rts === null ? null : line.per75.points * line.rts)));
+  components.set("production.playmaking", production((line) => line.per75.assists - criteria.production.turnoverWeight * line.per75.turnovers));
 
-  // Winning: credited team success.
-  const ts = criteria.winning.teamSuccess;
-  const bpmShare = external.creditShareBpm ?? {};
-  const shareOf = (player: InhousePlayer, season: number, phase: Phase, teamId: string, share548: number | null): number | null => {
-    const values = [
-      share548,
-      ...(bpmShare[player.athleteId] ?? []).filter((row) => row.season === season && row.phase === phase && row.teamId === teamId).map((row) => row.value),
-    ].filter(
-      (value): value is number => value !== null,
-    );
+  // Winning: credited team success, shrunk with k weighted games.
+  const share = (a: number | null, b: number | null) => {
+    const values = [a, b].filter((value): value is number => value !== null);
     return values.length ? mean(values) : null;
   };
   {
+    const ts = criteria.winning.teamSuccess;
     const raws = new Map<string, Raw>();
     for (const player of players) {
       const rows: Weighted[] = [];
-      let minutesWeight = 0;
       for (const team of player.teamSeasons) {
-        if (team.phase !== "regular") continue;
         const r = recencyFactor(criteria.recency, team.season);
-        const share = shareOf(player, team.season, "regular", team.teamId, team.creditShare548);
-        if (r <= 0 || share === null) continue;
-        rows.push({ value: (team.adjustedNet + ts.netOffset) * share, weight: r * team.gamesPlayed });
-        minutesWeight += r * team.minutes;
+        const s = share(team.creditShare548, team.creditShareBpm);
+        if (team.phase !== "regular" || r <= 0 || s === null || team.adjustedNet === null) continue;
+        rows.push({ value: (team.adjustedNet + ts.netOffset) * s, weight: r * team.gamesPlayed });
       }
-      const value = weightedMean(rows);
-      raws.set(player.athleteId, value ? { value: value.value, weight: minutesWeight } : null);
+      raws.set(player.athleteId, weightedMean(rows));
     }
-    record("winning.teamSuccess", standardize(raws, pool, criteria.shrinkK).results, "shrunk");
+    components.set("winning.teamSuccess", standardize(raws, pool, ts.shrinkGames));
   }
 
-  // Winning: playoff resume (bounded).
+  // Winning: playoff resume (anchored).
   {
     const pr = criteria.winning.playoffResume;
-    const results = new Map<string, ComponentResult>();
+    const raws = new Map<string, number | null>();
     for (const player of players) {
       let value = 0;
       for (const series of player.series) {
-        if (series.won !== true) continue;
+        if (series.won !== true || !series.played) continue;
         const run = player.teamSeasons.find((team) => team.season === series.season && team.phase === "playoff" && team.teamId === series.teamId);
-        const share = run ? shareOf(player, series.season, "playoff", run.teamId, run.creditShare548) : null;
-        value += (share ?? 0) * (pr.roundValues[series.round] ?? 0) * (pr.recency[String(series.season)] ?? 0);
+        const s = run ? share(run.creditShare548, run.creditShareBpm) : null;
+        value += (pr.roundValues[series.round] ?? 0) * (s ?? 0) * (pr.recency[String(series.season)] ?? 0);
       }
-      results.set(player.athleteId, { raw: value, weight: 0, shrunk: value, score: boundedScore(value, pr.scale, pr.cap), kind: "bounded" });
+      raws.set(player.athleteId, value);
     }
-    record("winning.playoffResume", results, "raw");
+    components.set("winning.playoffResume", anchored(raws, pool, criteria.anchoredTop));
   }
 
-  // Winning: playoff lift.
+  // Winning: playoff lift, centred on 0, scaled by the pool SD of the non-zero values.
   {
-    const metric = criteria.winning.playoffLift.metric;
-    const source = external.metrics?.[metric];
-    if (!source) {
-      missingNotes.push(`winning.playoffLift: no ${metric} input`);
-    } else {
-      const raws = new Map<string, Raw>();
-      const noPlayoffs = new Set<string>();
-      for (const player of players) {
-        const entries = source[player.athleteId] ?? [];
-        const rows: Weighted[] = [];
-        for (const po of entries.filter((entry) => entry.phase === "playoff" && entry.minutes > 0 && recencyFactor(criteria.recency, entry.season) > 0)) {
-          const reg = entries.find((entry) => entry.season === po.season && entry.phase === "regular");
-          if (reg) rows.push({ value: po.value - reg.value, weight: po.minutes });
-        }
-        const value = weightedMean(rows);
-        raws.set(player.athleteId, value);
-        if (!value) noPlayoffs.add(player.athleteId);
-      }
-      record("winning.playoffLift", standardize(raws, pool, criteria.winning.playoffLift.shrinkK, (id) => noPlayoffs.has(id)).results, "shrunk");
-    }
-  }
-
-  // Eye test: awards (bounded).
-  const awardsInput = external.awards;
-  if (!awardsInput) missingNotes.push("eyeTest.awards: no awards input");
-  else {
-    const aw = criteria.eyeTest.awards;
+    const bpm = external.seasonal?.bpm;
+    if (!bpm) missingNotes.push("winning.playoffLift: no BPM input");
+    const values = new Map<string, { value: number; minutes: number }>();
+    for (const player of players) values.set(player.athleteId, bpm ? playoffLift(bpm[player.athleteId] ?? [], criteria.recency, criteria.winning.playoffLift.shrinkMinutes) : { value: 0, minutes: 0 });
+    const nonZero = [...values].filter(([id, entry]) => pool.has(id) && entry.value !== 0).map(([, entry]) => entry.value);
+    const sd = poolStats(nonZero).sd;
     const results = new Map<string, ComponentResult>();
-    for (const player of players) {
-      const seasons = awardsInput[player.athleteId] ?? {};
-      const eligible = Object.keys(aw.seasons).filter((season) => seasons[season]?.eligible !== false);
-      const total = eligible.reduce((sum, season) => sum + aw.seasons[season], 0);
-      let value = 0;
-      for (const season of eligible) {
-        const row = seasons[season];
-        if (!row) continue;
-        value += (aw.seasons[season] / total) * (aw.allNbaWeight * row.allNbaShare + aw.mvpWeight * row.mvpShare);
-      }
-      results.set(player.athleteId, { raw: value, weight: 0, shrunk: value, score: boundedScore(value, aw.scale, aw.cap), kind: "bounded" });
-    }
-    record("eyeTest.awards", results, "raw");
+    for (const [id, entry] of values) results.set(id, { raw: entry.value, weight: entry.minutes, shrunk: entry.value, score: bpm && sd > 0 ? entry.value / sd : bpm ? 0 : null, kind: "z" });
+    components.set("winning.playoffLift", results);
   }
 
-  // Eye test: media rankings (bounded), only with enough lists.
-  const lists = Object.values(external.mediaLists ?? {});
-  const mediaAvailable = lists.length >= criteria.eyeTest.media.minLists;
-  if (!mediaAvailable) missingNotes.push(`eyeTest.media: ${lists.length} lists (< ${criteria.eyeTest.media.minLists}); its weight goes to awards and panel`);
-  else {
-    const md = criteria.eyeTest.media;
-    const results = new Map<string, ComponentResult>();
-    for (const player of players) {
-      const meanRank = mean(lists.map((list) => list[player.athleteId] ?? md.unrankedRank));
-      const value = md.unrankedRank - meanRank;
-      results.set(player.athleteId, { raw: value, weight: lists.length, shrunk: value, score: boundedScore(value, md.scale, md.cap), kind: "bounded" });
-    }
-    record("eyeTest.media", results, "raw");
+  // Eye test: awards (anchored, capped) and media (anchored).
+  {
+    if (!external.awards) missingNotes.push("eyeTest.awards: no awards input");
+    const raws = new Map<string, number | null>();
+    for (const player of players) raws.set(player.athleteId, awardsValue(external.awards?.[player.athleteId], criteria.eyeTest.awards));
+    components.set("eyeTest.awards", anchored(raws, pool, criteria.anchoredTop, criteria.eyeTest.awards.cap));
   }
-
-  // Eye test: trait panel (bounded).
-  if (!panel) missingNotes.push("eyeTest.panel: no panel grades");
-  else {
-    const pn = criteria.eyeTest.panel;
-    const results = new Map<string, ComponentResult>();
-    for (const player of players) {
-      const grades = Object.values(panel[player.athleteId]?.graders ?? {});
-      if (grades.length === 0) {
-        results.set(player.athleteId, { raw: null, weight: 0, shrunk: null, score: 0, kind: "bounded" });
-        continue;
-      }
-      const traitMean = mean(grades.map((grade) => (grade.scalability + grade.playoffTranslatability + grade.defensiveVersatility) / 3));
-      const points = Math.max(-pn.bound, Math.min(pn.bound, (traitMean - pn.center) * pn.pointsPerGrade));
-      results.set(player.athleteId, { raw: traitMean, weight: grades.length, shrunk: points, score: points / pn.scale, kind: "bounded" });
-    }
-    record("eyeTest.panel", results, "raw");
+  {
+    const lists = criteria.eyeTest.media.lists.map((id) => external.mediaLists?.[id]);
+    if (lists.some((list) => !list)) missingNotes.push("eyeTest.media: a list is missing");
+    const raws = new Map<string, number | null>();
+    for (const player of players) raws.set(player.athleteId, lists.every(Boolean) ? mediaValue(lists.map((list) => list?.[player.athleteId]), criteria.eyeTest.media.unrankedRank) : null);
+    components.set("eyeTest.media", anchored(raws, pool, criteria.anchoredTop));
   }
+  if (!external.panel) missingNotes.push("eyeTest.panel: no panel.json (0 points for everyone)");
 
-  // Pillar component weights (nominal), with media's fallback when it is unavailable.
-  const eyeWeights: Record<string, number> = { ...criteria.eyeTest.components };
-  if (!mediaAvailable) {
-    const split = criteria.eyeTest.media.fallbackSplit;
-    eyeWeights.awards += eyeWeights.media * split.awards;
-    eyeWeights.panel += eyeWeights.media * split.panel;
-    eyeWeights.media = 0;
-  }
-  const nominal: Record<PillarId, Record<string, number>> = {
-    impact: Object.fromEntries(Object.entries(criteria.impact.families).map(([family, spec]) => [family, spec.weight])),
-    production: { ...criteria.production.components },
-    winning: { ...criteria.winning.components },
-    eyeTest: eyeWeights,
-  };
-  const pillarNominal: Record<PillarId, number> = {
-    impact: criteria.impact.weight,
-    production: criteria.production.weight,
-    winning: criteria.winning.weight,
-    eyeTest: criteria.eyeTest.weight,
-  };
-  const componentKey = (pillar: PillarId, part: string) => `${pillar}.${part}`;
-  const familyAvailable = (family: string) => criteria.impact.families[family].metrics.some((metric) => metricAvailable.has(metric));
-  const pillarAvailable: Record<PillarId, boolean> = {
-    impact: Object.keys(criteria.impact.families).some(familyAvailable),
-    production: true,
-    winning: Object.keys(nominal.winning).some((part) => components.has(componentKey("winning", part))),
-    eyeTest: Object.keys(nominal.eyeTest).some((part) => nominal.eyeTest[part] > 0 && components.has(componentKey("eyeTest", part))),
-  };
-  for (const family of Object.keys(criteria.impact.families)) if (!familyAvailable(family)) missingNotes.push(`impact family ${family}: no metric; its third goes to the other families`);
-  const availableTotal = PILLARS.filter((pillar) => pillarAvailable[pillar]).reduce((sum, pillar) => sum + pillarNominal[pillar], 0);
-  const allTotal = PILLARS.reduce((sum, pillar) => sum + pillarNominal[pillar], 0);
-  const pillarWeights = Object.fromEntries(
-    PILLARS.map((pillar) => [
-      pillar,
-      !pillarAvailable[pillar] ? 0 : criteria.missingPillar === "rescale" ? (pillarNominal[pillar] * allTotal) / availableTotal : pillarNominal[pillar],
-    ]),
-  ) as Record<PillarId, number>;
-  for (const pillar of PILLARS) if (!pillarAvailable[pillar]) missingNotes.push(`pillar ${pillar}: no input (${criteria.missingPillar})`);
-
-  const c = criteria.scale.c;
-  const base = criteria.scale.base;
-  const share = availabilityShareFor(criteria);
-  const outLong = new Set(external.outLong ?? []);
-  const outForSeason = new Set(external.outForSeason ?? []);
-
-  const cards: PlayerCard[] = players.map((player) => {
-    const own: Record<string, ComponentResult> = {};
-    for (const [key, results] of components) own[key] = results.get(player.athleteId) as ComponentResult;
-    const families: Record<string, FamilyResult> = {};
-    for (const [family, spec] of Object.entries(criteria.impact.families)) {
-      const scores = spec.metrics.map((metric) => own[`impact.${metric}`]?.score).filter((score): score is number => score !== null && score !== undefined);
-      families[family] = { score: scores.length ? mean(scores) : null, metrics: spec.metrics.filter((metric) => own[`impact.${metric}`]?.score != null), weight: 0 };
-    }
-    const pillars = {} as Record<PillarId, PillarResult>;
-    for (const pillar of PILLARS) {
-      const scoreOf = (part: string): number | null =>
-        pillar === "impact" ? families[part].score : (own[componentKey(pillar, part)]?.score ?? null);
-      const available = new Set(Object.keys(nominal[pillar]).filter((part) => nominal[pillar][part] > 0 && scoreOf(part) !== null));
-      const parts = redistribute(nominal[pillar], available);
-      const nominalTotal = Object.values(nominal[pillar]).reduce((sum, weight) => sum + weight, 0);
-      const weights: Record<string, number> = {};
-      const points: Record<string, number> = {};
-      let sum = 0;
-      for (const [part, weight] of Object.entries(parts)) {
-        const effective = nominalTotal > 0 ? (weight / nominalTotal) * pillarWeights[pillar] : 0;
-        weights[part] = effective;
-        const value = effective > 0 ? c * effective * (scoreOf(part) as number) : 0;
-        points[part] = value;
-        sum += value;
-        if (pillar === "impact") families[part].weight = effective;
-      }
-      pillars[pillar] = { points: cents(sum) / 100, weight: pillarWeights[pillar], weights, parts: points, missing: !pillarAvailable[pillar] };
-    }
-    const totalCents = cents(base) + PILLARS.reduce((sum, pillar) => sum + cents(pillars[pillar].points), 0);
-    const a = share(player);
-    const factor = availabilityFactor(a, outLong.has(player.athleteId), criteria.availability);
-    const above = totalCents - cents(base);
-    const costCents = above > 0 ? Math.round(above * (1 - factor)) : 0;
+  // Distribution in the pool.
+  const distribution: DistributionRow[] = [...components].map(([component, results]) => {
+    const rows = [...results]
+      .filter(([id, result]) => pool.has(id) && result.score !== null)
+      .map(([id, result]) => ({ athleteId: id, name: nameOf.get(id) ?? id, value: result.score as number, input: result.shrunk ?? 0 }));
+    const stats: PoolStats = poolStats(rows.map((row) => row.value));
+    const inputs = poolStats(rows.map((row) => row.input));
+    rows.sort((a, b) => b.input - a.input);
     return {
-      athleteId: player.athleteId,
-      name: player.name,
-      teamId: player.teamId,
-      age: ageInSeason(birth(player.athleteId), criteria.currentSeason, criteria.ageCurve.ageDate),
-      weightedMinutes: weightedMinutes(player, criteria),
-      inPool: pool.has(player.athleteId),
-      components: own,
-      families,
-      pillars,
-      rawTotal: totalCents / 100,
-      availability: { share: a, outLong: outLong.has(player.athleteId), factor, cost: costCents / 100 },
-      score: (totalCents - costCents) / 100,
-      rank: 0,
+      component,
+      n: stats.n,
+      mean: stats.mean,
+      sd: stats.sd,
+      max: rows.length ? Math.max(...rows.map((row) => row.value)) : 0,
+      inputMean: inputs.mean,
+      inputSd: inputs.sd,
+      top: rows.slice(0, 5).map((row) => ({ athleteId: row.athleteId, name: row.name, value: row.input })),
     };
   });
 
-  const ranked = cards.filter((card) => !outForSeason.has(card.athleteId)).sort((a, b) => b.score - a.score || (a.athleteId < b.athleteId ? -1 : 1));
-  ranked.forEach((card, i) => (card.rank = i + 1));
-  return {
-    complete: missingNotes.length === 0,
-    missing: missingNotes,
-    pillarWeights,
-    c,
-    poolSize: pool.size,
-    distribution,
-    cards: ranked,
-    outForSeason: cards.filter((card) => outForSeason.has(card.athleteId)),
-  };
-}
+  // Cards.
+  const c = criteria.scale.c;
+  const base = criteria.scale.base;
+  const outLong = new Set(external.outLong ?? []);
+  const outForSeason = new Set(external.outForSeason ?? []);
+  const asOf = dataset.throughEtDate;
+  const cards: PlayerCard[] = players.map((player) => {
+    const own: Record<string, ComponentResult> = {};
+    for (const [key, results] of components) own[key] = results.get(player.athleteId) as ComponentResult;
+    const scoreOf = (key: string) => own[key]?.score ?? null;
 
-/** A per player from his availability records and the criteria's season weights. */
-function availabilityShareFor(criteria: Criteria): (player: InhousePlayer) => number | null {
-  return (player) =>
-    availabilityShare(
+    // Impact: families, then their weighted mean.
+    const families: Record<string, FamilyResult> = {};
+    for (const [family, spec] of Object.entries(criteria.impact.families)) {
+      const available = Object.keys(spec.metrics).filter((metric) => scoreOf(`impact.${metric}`) !== null);
+      const weightSum = available.reduce((sum, metric) => sum + spec.metrics[metric], 0);
+      const z = weightSum > 0 ? available.reduce((sum, metric) => sum + spec.metrics[metric] * (scoreOf(`impact.${metric}`) as number), 0) / weightSum : null;
+      families[family] = { z, available, total: Object.keys(spec.metrics).length, weight: 0 };
+    }
+    const familyWeights = redistribute(
+      Object.fromEntries(Object.entries(criteria.impact.families).map(([family, spec]) => [family, spec.weight])),
+      new Set(Object.keys(families).filter((family) => families[family].z !== null)),
+    );
+    const familyTotal = Object.values(criteria.impact.families).reduce((sum, spec) => sum + spec.weight, 0);
+    const impactWeights: Record<string, number> = {};
+    const impactParts: Record<string, number> = {};
+    for (const [family, weight] of Object.entries(familyWeights)) {
+      const effective = (weight / familyTotal) * criteria.impact.weight;
+      families[family].weight = effective;
+      impactWeights[family] = effective;
+      impactParts[family] = effective > 0 ? c * effective * (families[family].z as number) : 0;
+    }
+    const impactZ = Object.values(families).some((family) => family.z !== null)
+      ? Object.entries(familyWeights).reduce((sum, [family, weight]) => sum + (weight / familyTotal) * (families[family].z ?? 0), 0)
+      : null;
+
+    const pillar = (nominal: Record<string, number>, prefix: string): { weights: Record<string, number>; parts: Record<string, number> } => {
+      const available = new Set(Object.keys(nominal).filter((part) => scoreOf(`${prefix}.${part}`) !== null));
+      const weights = redistribute(nominal, available);
+      const parts: Record<string, number> = {};
+      for (const [part, weight] of Object.entries(weights)) parts[part] = weight > 0 ? c * weight * (scoreOf(`${prefix}.${part}`) as number) : 0;
+      return { weights, parts };
+    };
+    const productionPillar = pillar({ ...criteria.production.components }, "production");
+    const winningPillar = pillar({ ...criteria.winning.components }, "winning");
+    // Awards missing for him: its weight moves to the media rankings (redistribution within the pair).
+    const eyePillar = pillar({ ...criteria.eyeTest.components }, "eyeTest");
+    const panel = panelPoints(external.panel?.[player.athleteId], criteria.eyeTest.panel);
+    own["eyeTest.panel"] = { raw: panel, weight: 0, shrunk: panel, score: panel, kind: "points", ...(panel === null ? { missing: "no grades" } : {}) };
+    eyePillar.weights.panel = criteria.eyeTest.panel.weight;
+    eyePillar.parts.panel = panel ?? 0;
+
+    const sumParts = (parts: Record<string, number>) => Object.values(parts).reduce((sum, value) => sum + value, 0);
+    const pillars: Record<PillarId, PillarResult> = {
+      impact: { points: cents(sumParts(impactParts)) / 100, weights: impactWeights, parts: impactParts },
+      production: { points: cents(sumParts(productionPillar.parts)) / 100, ...productionPillar },
+      winning: { points: cents(sumParts(winningPillar.parts)) / 100, ...winningPillar },
+      eyeTest: { points: cents(sumParts(eyePillar.parts)) / 100, ...eyePillar },
+    };
+    const share = availabilityShare(
       Object.entries(player.availability)
         .filter(([season]) => criteria.availability.seasons[season] !== undefined)
         .map(([season, value]) => ({ season: Number(season), gamesPlayed: value.gamesPlayed, absences: value.absences, teamGames: value.teamGames })),
       criteria.availability.seasons,
       criteria.availability.absenceCap,
     ).share;
+    const factor = availabilityFactor(share, outLong.has(player.athleteId), criteria.availability);
+    const scoreFrom = (pillarCents: number) => {
+      const total = cents(base) + pillarCents;
+      const above = total - cents(base);
+      const cost = above > 0 ? Math.round(above * (1 - factor)) : 0;
+      return { total, cost };
+    };
+    const allCents = PILLARS.reduce((sum, id) => sum + cents(pillars[id].points), 0);
+    const { total, cost } = scoreFrom(allCents);
+    const eyeWithoutPanel = cents(sumParts(eyePillar.parts) - (panel ?? 0));
+    const prePanel = scoreFrom(allCents - cents(pillars.eyeTest.points) + eyeWithoutPanel);
+    return {
+      athleteId: player.athleteId,
+      name: player.name,
+      teamId: player.teamId,
+      ageToday: ageOn(birth(player.athleteId), asOf),
+      weightedMinutes: weightedMinutes(player, criteria),
+      inPool: pool.has(player.athleteId),
+      gamesThisSeason: player.seasons[String(criteria.currentSeason)]?.regular?.games ?? 0,
+      components: own,
+      families,
+      impactZ,
+      pillars,
+      panelPoints: panel ?? 0,
+      rawTotal: total / 100,
+      availability: { share, outLong: outLong.has(player.athleteId), factor, cost: cost / 100 },
+      score: (total - cost) / 100,
+      scorePrePanel: (prePanel.total - prePanel.cost) / 100,
+      rank: 0,
+    };
+  });
+
+  const ranked = cards.filter((card) => !outForSeason.has(card.athleteId)).sort((a, b) => b.score - a.score || b.scorePrePanel - a.scorePrePanel || (a.athleteId < b.athleteId ? -1 : 1));
+  ranked.forEach((card, i) => (card.rank = i + 1));
+  return { missing: missingNotes, c, poolSize: pool.size, distribution, cards: ranked, outForSeason: cards.filter((card) => outForSeason.has(card.athleteId)) };
+}
+
+/** Whole-year age on an ISO date; null without a birth date. */
+export function ageOn(birthDate: string | null, date: string): number | null {
+  if (!birthDate || !/^\d{4}-\d{2}-\d{2}/.test(birthDate) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const [by, bm, bd] = birthDate.slice(0, 10).split("-").map(Number);
+  const [y, m, d] = date.split("-").map(Number);
+  return y - by - (m < bm || (m === bm && d < bd) ? 1 : 0);
+}
+
+/**
+ * The c that puts the top pre-panel score at `target`: scores are base + c × S × f above the
+ * base (f the availability factor), so the order does not depend on c. Computed from a run at c = 1.
+ */
+export function cForTopScore(atUnitC: RankingResult, base: number, target: number): number {
+  const top = [...atUnitC.cards].sort((a, b) => b.scorePrePanel - a.scorePrePanel)[0];
+  return (target - base) / (top.scorePrePanel - base);
 }

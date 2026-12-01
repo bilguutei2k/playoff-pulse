@@ -1,12 +1,26 @@
 // The 548 Top 20's engine (src/lib/rankings/): evidence weights, the age curve, shrinkage,
-// family averaging with a missing family, credit share, the availability factor with the
-// 30-game cap, the exact additivity of the score, and the folder's isolation.
+// seasonal and running metrics, weighted families, credit share over the top 8 by product,
+// the anchored scale, playoff lift, awards eligibility, the media formula, panel points, the
+// availability factor with the 30-game cap, the exact additivity of the score, c, the Opus
+// variant and the folder's isolation.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { readCriteria, type Criteria } from "@/lib/rankings/criteria";
-import { rankPlayers, redistribute, standardize } from "@/lib/rankings/engine";
+import { readCriteria, withVariant, type Criteria } from "@/lib/rankings/criteria";
+import {
+  ageOn,
+  anchored,
+  awardsValue,
+  cForTopScore,
+  mediaValue,
+  panelPoints,
+  playoffLift,
+  rankPlayers,
+  redistribute,
+  seasonalValue,
+  standardize,
+} from "@/lib/rankings/engine";
 import {
   ageAdjusted,
   ageBandAdjustment,
@@ -19,7 +33,7 @@ import {
 } from "@/lib/rankings/evidence";
 import { absences, adjustedGameNet, cappedMissed, creditShares, deriveSeries, trueShooting } from "@/lib/rankings/inhouse";
 import { referencePool, weightedMinutes } from "@/lib/rankings/pool";
-import type { InhouseDataset, InhousePlayer, SeasonLine } from "@/lib/rankings/types";
+import type { ExternalInputs, InhouseDataset, InhousePlayer, SeasonLine } from "@/lib/rankings/types";
 
 const ROOT = path.join(__dirname, "..");
 const criteria: Criteria = readCriteria(JSON.parse(fs.readFileSync(path.join(ROOT, "data/rankings/2026-12/criteria.json"), "utf-8")));
@@ -85,8 +99,7 @@ describe("shrinkage", () => {
       ["c", { value: 100, weight: 1500 }],
       ["d", null],
     ]);
-    const { results, rawStats } = standardize(raws, new Set(["a", "b"]), 1500);
-    expect(rawStats.mean).toBe(2);
+    const results = standardize(raws, new Set(["a", "b"]), 1500);
     expect(results.get("a")?.shrunk).toBe(3);
     expect(results.get("b")?.shrunk).toBe(1);
     expect(results.get("a")?.score).toBeCloseTo(1, 10);
@@ -94,10 +107,40 @@ describe("shrinkage", () => {
     expect(results.get("c")?.shrunk).toBe(51);
     expect(results.get("d")?.score).toBeNull();
   });
+
+  it("does not shrink running metrics (k null): today's value as it is", () => {
+    const results = standardize(
+      new Map([
+        ["a", { value: 4, weight: 0 }],
+        ["b", { value: 0, weight: 0 }],
+      ]),
+      new Set(["a", "b"]),
+      null,
+    );
+    expect(results.get("a")?.shrunk).toBe(4);
+    expect(results.get("a")?.score).toBeCloseTo(1, 10);
+  });
+});
+
+describe("seasonal metrics", () => {
+  it("weight by recency × minutes (playoff × 1.5) and move older seasons to today's age", () => {
+    const entries = [
+      { season: 2027, phase: "regular" as const, value: 4, minutes: 500 },
+      { season: 2026, phase: "regular" as const, value: 2, minutes: 2000 },
+      { season: 2026, phase: "playoff" as const, value: 6, minutes: 400 },
+      { season: 2023, phase: "regular" as const, value: 100, minutes: 3000 },
+    ];
+    // Born 2004-06-01: 21 on 1 Feb 2026 (+1 per season of gap).
+    const value = seasonalValue(entries, { criteria, phases: ["regular", "playoff"], ageAdjust: true, birthDate: "2004-06-01" });
+    expect(value?.weight).toBeCloseTo(1000 + 2000 + 600, 10);
+    expect(value?.value).toBeCloseTo((4 * 1000 + 3 * 2000 + 7 * 600) / 3600, 10);
+    const regularOnly = seasonalValue(entries, { criteria, phases: ["regular"], ageAdjust: false, birthDate: null });
+    expect(regularOnly?.value).toBeCloseTo((4 * 1000 + 2 * 2000) / 3000, 10);
+  });
 });
 
 describe("credit share", () => {
-  it("is (rating + 2) × minutes over the team's top 8, positives only", () => {
+  it("is (rating + 2) × minutes over the team's top 8 by that product, positives only", () => {
     const players = [
       { athleteId: "1", minutes: 2000, rating: 8 },
       { athleteId: "2", minutes: 1900, rating: 0 },
@@ -107,13 +150,21 @@ describe("credit share", () => {
       { athleteId: "98", minutes: 50, rating: null },
     ];
     const shares = creditShares(players, 8, 2);
-    const top = 10 * 2000 + 2 * 1900;
+    // The low-minute, high-rating player is in the top 8 by product.
+    const top = 10 * 2000 + 2 * 1900 + 12 * 100;
     expect(shares.get("1")).toBeCloseTo(20000 / top, 12);
     expect(shares.get("2")).toBeCloseTo(3800 / top, 12);
+    expect(shares.get("99")).toBeCloseTo(1200 / top, 12);
     expect(shares.get("3")).toBe(0);
-    // Ninth by minutes: added to his own denominator.
-    expect(shares.get("99")).toBeCloseTo(1200 / (top + 1200), 12);
     expect(shares.get("98")).toBeNull();
+  });
+
+  it("adds a player outside the top 8 by product to his own denominator", () => {
+    const players = Array.from({ length: 9 }, (_, i) => ({ athleteId: String(i), minutes: 1000, rating: 9 - i }));
+    const shares = creditShares(players, 8, 2);
+    const top = [11, 10, 9, 8, 7, 6, 5, 4].reduce((sum, value) => sum + value * 1000, 0);
+    expect(shares.get("0")).toBeCloseTo(11000 / top, 12);
+    expect(shares.get("8")).toBeCloseTo(3000 / (top + 3000), 12);
   });
 });
 
@@ -169,7 +220,7 @@ describe("availability factor", () => {
     expect(result.share).toBeCloseTo(67 / 102, 12);
   });
 
-  it("is 0.75 + 0.25 A, times 0.95 when out for more than six weeks", () => {
+  it("is 0.75 + 0.25 A, times 0.95 only when the lead lists him as out for more than six weeks", () => {
     expect(availabilityFactor(1, false, criteria.availability)).toBe(1);
     expect(availabilityFactor(0.6, false, criteria.availability)).toBeCloseTo(0.9, 12);
     expect(availabilityFactor(0.6, true, criteria.availability)).toBeCloseTo(0.855, 12);
@@ -180,6 +231,83 @@ describe("weight redistribution", () => {
   it("splits a missing key's weight in proportion between the others", () => {
     expect(redistribute({ a: 14, b: 6, c: 8 }, new Set(["a", "b"]))).toEqual({ a: 19.6, b: 8.4, c: 0 });
     expect(redistribute({ a: 1, b: 1, c: 1 }, new Set(["b"]))).toEqual({ a: 0, b: 3, c: 0 });
+  });
+});
+
+describe("the anchored scale", () => {
+  it("is top × raw / pool max minus the pool mean of that, capped when asked", () => {
+    const raws = new Map<string, number | null>([
+      ["a", 2],
+      ["b", 1],
+      ["c", 0],
+      ["d", 0],
+      ["x", 4],
+      ["m", null],
+    ]);
+    const results = anchored(raws, new Set(["a", "b", "c", "d"]), 4);
+    // Scaled: 4, 2, 0, 0; mean 1.5.
+    expect(results.get("a")?.score).toBeCloseTo(2.5, 12);
+    expect(results.get("c")?.score).toBeCloseTo(-1.5, 12);
+    // Outside the pool, above its max: not capped by default, capped with a cap.
+    expect(results.get("x")?.score).toBeCloseTo(6.5, 12);
+    expect(anchored(raws, new Set(["a", "b", "c", "d"]), 4, 4).get("x")?.score).toBe(4);
+    expect(results.get("m")?.score).toBeNull();
+  });
+});
+
+describe("playoff lift", () => {
+  it("is the recency × playoff-minute weighted (playoff BPM − regular BPM) × M / (M + 500)", () => {
+    const entries = [
+      { season: 2026, phase: "regular" as const, value: 5, minutes: 2500 },
+      { season: 2026, phase: "playoff" as const, value: 8, minutes: 300 },
+      { season: 2025, phase: "regular" as const, value: 4, minutes: 2400 },
+      { season: 2025, phase: "playoff" as const, value: 2, minutes: 200 },
+      { season: 2024, phase: "playoff" as const, value: 9, minutes: 0 },
+    ];
+    const lift = playoffLift(entries, criteria.recency, 500);
+    const mean = (3 * 300 + -2 * 0.55 * 200) / (300 + 0.55 * 200);
+    expect(lift.minutes).toBe(500);
+    expect(lift.value).toBeCloseTo((mean * 500) / 1000, 12);
+    expect(playoffLift(entries.filter((entry) => entry.phase === "regular"), criteria.recency, 500)).toEqual({ value: 0, minutes: 0 });
+  });
+});
+
+describe("awards and media", () => {
+  const params = criteria.eyeTest.awards;
+  it("weights 2025-26 at 0.65 and 2024-25 at 0.35, 0.6 All-NBA + 0.4 MVP", () => {
+    const seasons = { "2026": { allNba: 1, mvp: 0.5, anyVotes: true, games: 70 }, "2025": { allNba: 0.5, mvp: 0, anyVotes: true, games: 70 } };
+    expect(awardsValue(seasons, params)).toBeCloseTo(0.65 * 0.8 + 0.35 * 0.3, 12);
+  });
+
+  it("skips a season with under 65 games and no votes, moving its weight; both skipped is missing", () => {
+    const skipped = { "2026": { allNba: 0, mvp: 0, anyVotes: false, games: 40 }, "2025": { allNba: 0.5, mvp: 0, anyVotes: true, games: 70 } };
+    expect(awardsValue(skipped, params)).toBeCloseTo(0.3, 12);
+    // 64 games with a vote counts.
+    const voted = { "2026": { allNba: 0.1, mvp: 0, anyVotes: true, games: 64 }, "2025": { allNba: 0, mvp: 0, anyVotes: false, games: 10 } };
+    expect(awardsValue(voted, params)).toBeCloseTo(0.06, 12);
+    const none = { "2026": { allNba: 0, mvp: 0, anyVotes: false, games: 40 }, "2025": { allNba: 0, mvp: 0, anyVotes: false, games: 30 } };
+    expect(awardsValue(none, params)).toBeNull();
+    expect(awardsValue(undefined, params)).toBeNull();
+  });
+
+  it("media score is 1 − ln(mean rank) / ln(101), absent = 101", () => {
+    expect(mediaValue([1, 1, 1, 1, 1, 1], 101)).toBe(1);
+    expect(mediaValue([undefined, undefined, undefined, undefined, undefined, undefined], 101)).toBeCloseTo(0, 12);
+    expect(mediaValue([5, 7, undefined, 9, 3, 6], 101)).toBeCloseTo(1 - Math.log(131 / 6) / Math.log(101), 12);
+  });
+
+  it("panel points are (mean of the three trait means − 6) × 2, bounded at ±4", () => {
+    const panel = criteria.eyeTest.panel;
+    expect(panelPoints({ a: { scalability: 7, playoffTranslatability: 7, defensiveVersatility: 7 }, b: { scalability: 8, playoffTranslatability: 6, defensiveVersatility: 7 } }, panel)).toBeCloseTo(2, 12);
+    expect(panelPoints({ a: { scalability: 10, playoffTranslatability: 10, defensiveVersatility: 10 } }, panel)).toBe(4);
+    expect(panelPoints({ a: { scalability: 0, playoffTranslatability: 0, defensiveVersatility: 0 } }, panel)).toBe(-4);
+    expect(panelPoints(undefined, panel)).toBeNull();
+  });
+
+  it("age today in whole years", () => {
+    expect(ageOn("1995-02-26", "2026-11-30")).toBe(31);
+    expect(ageOn("1995-12-01", "2026-11-30")).toBe(30);
+    expect(ageOn(null, "2026-11-30")).toBeNull();
   });
 });
 
@@ -225,23 +353,49 @@ function syntheticPlayer(i: number, teamId: string): InhousePlayer {
   const minutes = 600 + 37 * i;
   const rating = ((i * 7) % 13) - 4;
   const absencesList = i % 5 === 0 ? [{ start: "2026-01-01", end: "2026-02-20", games: 40 }] : [];
+  const playoffs = i % 3 === 0;
+  const team = (season: number, phase: "regular" | "playoff", games: number, played: number, mins: number, net: number, s548: number, sBpm: number) => ({
+    season,
+    phase,
+    teamId,
+    teamGames: games,
+    gamesPlayed: played,
+    minutes: mins,
+    minutesSource: "in-house" as const,
+    adjustedNet: net,
+    rating548: rating,
+    bpm: rating,
+    creditShare548: s548,
+    creditShareBpm: sBpm,
+    minutesRank: 1,
+  });
   return {
     athleteId: String(1000 + i),
     name: `Player ${i}`,
     position: null,
     teamId,
     seasons: {
-      "2026": { regular: line(minutes * 3, minutes * 1.5 + i, minutes / 5 + i, minutes / 15), ...(i % 3 === 0 ? { playoff: line(200) } : {}) },
+      "2026": { regular: line(minutes * 3, minutes * 1.5 + i, minutes / 5 + i, minutes / 15), ...(playoffs ? { playoff: line(200) } : {}) },
       "2027": { regular: line(minutes, minutes / 2 + i, minutes / 8, minutes / 25) },
     },
     onOff: { "2026": { regular: { games: 50, onPossessions: 4000, onNet: (i % 9) - 3, offPossessions: 1500, offNet: (i % 4) - 2 } } },
     teamSeasons: [
-      { season: 2026, phase: "regular", teamId, teamGames: 82, gamesPlayed: 60, minutes: minutes * 3, adjustedNet: (i % 11) - 5, rating548: rating, creditShare548: 0.05 + (i % 10) / 40, minutesRank: 1 },
-      { season: 2027, phase: "regular", teamId, teamGames: 20, gamesPlayed: 18, minutes, adjustedNet: (i % 7) - 3, rating548: rating, creditShare548: 0.04 + (i % 8) / 40, minutesRank: 1 },
-      ...(i % 3 === 0 ? [{ season: 2026, phase: "playoff" as const, teamId, teamGames: 10, gamesPlayed: 10, minutes: 200, adjustedNet: 1, rating548: rating, creditShare548: 0.2, minutesRank: 1 }] : []),
+      team(2026, "regular", 82, 60, minutes * 3, (i % 11) - 5, 0.05 + (i % 10) / 40, 0.06 + (i % 9) / 40),
+      team(2027, "regular", 20, 18, minutes, (i % 7) - 3, 0.04 + (i % 8) / 40, 0.05 + (i % 6) / 40),
+      ...(playoffs ? [team(2026, "playoff", 10, 10, 200, 1, 0.2, 0.3)] : []),
     ],
-    availability: { "2026": { teamGames: 82, gamesPlayed: 82 - (absencesList[0]?.games ?? 0), absences: absencesList }, "2027": { teamGames: 20, gamesPlayed: 18, absences: [{ start: "2026-11-01", end: "2026-11-03", games: 2 }] } },
-    series: i % 3 === 0 ? [{ season: 2026, teamId, round: "first-round", opponentId: "9", won: true, wins: 4, losses: 2, minutes: 200, runMinutesRank: 1 }] : [],
+    playoffMinutes: playoffs ? { "2026": 200 } : {},
+    availability: {
+      "2026": { teamGames: 82, gamesPlayed: 82 - (absencesList[0]?.games ?? 0), absences: absencesList },
+      "2027": { teamGames: 20, gamesPlayed: 18, absences: [{ start: "2026-11-01", end: "2026-11-03", games: 2 }] },
+    },
+    series: playoffs
+      ? [
+          { season: 2026, teamId, round: "first-round", opponentId: "9", won: true, wins: 4, losses: 2, minutes: 120, played: true, missingGames: 0, runMinutesRank: 1 },
+          { season: 2026, teamId, round: "conference-semifinal", opponentId: "8", won: true, wins: 4, losses: 3, minutes: 0, played: i % 2 === 0, missingGames: 1, runMinutesRank: 1 },
+          { season: 2026, teamId, round: "conference-final", opponentId: "7", won: false, wins: 1, losses: 4, minutes: 80, played: true, missingGames: 0, runMinutesRank: 1 },
+        ]
+      : [],
     score: {
       box: { "2026": rating, "2027": rating + ((i % 3) - 1) },
       pieces: [],
@@ -262,77 +416,177 @@ function syntheticDataset(): InhouseDataset {
   return { version: 1, throughEtDate: "2026-11-30", sources: {}, notes: [], league: {}, players };
 }
 
+function syntheticExternal(dataset: InhouseDataset): ExternalInputs {
+  const external: ExternalInputs = { running: {}, seasonal: { bpm: {}, lebron: {} }, birthDates: {}, awards: {}, mediaLists: {} };
+  for (const id of ["epm", "darko", "xrapm", "rapmTimeDecay", "rapm3y"]) external.running![id] = {};
+  for (const list of criteria.eyeTest.media.lists) external.mediaLists![list] = {};
+  dataset.players.forEach((player, i) => {
+    const id = player.athleteId;
+    external.running!.epm[id] = (i % 7) - 2;
+    external.running!.darko[id] = (i % 5) - 1;
+    if (id !== "1002") external.running!.xrapm[id] = (i % 6) - 2;
+    external.running!.rapmTimeDecay[id] = (i % 8) - 3;
+    external.running!.rapm3y[id] = (i % 9) - 3;
+    external.seasonal!.lebron[id] = [{ season: 2026, phase: "regular", value: (i % 4) - 1, minutes: 2000 }];
+    external.seasonal!.bpm[id] = [
+      { season: 2026, phase: "regular", value: (i % 10) - 3, minutes: 2000 },
+      { season: 2027, phase: "regular", value: (i % 6) - 2, minutes: 500 },
+      ...(i % 3 === 0 ? [{ season: 2026, phase: "playoff" as const, value: (i % 10) - 3 + ((i % 4) - 1.5), minutes: 200 }] : []),
+    ];
+    external.birthDates![id] = `${1995 + (i % 10)}-03-15`;
+    // Player 1001: both award seasons skipped (missing); others eligible.
+    external.awards![id] =
+      id === "1001"
+        ? { "2026": { allNba: 0, mvp: 0, anyVotes: false, games: 30 }, "2025": { allNba: 0, mvp: 0, anyVotes: false, games: 20 } }
+        : { "2026": { allNba: i % 4 === 0 ? i / 40 : 0, mvp: i === 36 ? 0.8 : 0, anyVotes: i % 4 === 0, games: 70 }, "2025": { allNba: 0, mvp: 0, anyVotes: false, games: 70 } };
+    criteria.eyeTest.media.lists.forEach((list, k) => {
+      if (i >= 20) external.mediaLists![list][id] = 1 + ((i + k) % 30);
+    });
+  });
+  return external;
+}
+
 describe("the engine", () => {
   const dataset = syntheticDataset();
-  const result = rankPlayers({ dataset, criteria });
+  const external = syntheticExternal(dataset);
+  const result = rankPlayers({ dataset, criteria, external });
+  const card = (id: string) => result.cards.find((entry) => entry.athleteId === id) as (typeof result.cards)[number];
 
   it("pools each team's top 8 by weighted minutes", () => {
     expect(referencePool(dataset.players, criteria).size).toBe(32);
     expect(result.poolSize).toBe(32);
+    expect(result.missing).toEqual(["eyeTest.panel: no panel.json (0 points for everyone)"]);
   });
 
   it("adds up exactly: score = 50 + Σ pillar points − availability cost, in hundredths", () => {
-    for (const card of result.cards) {
-      const sum = 5000 + Object.values(card.pillars).reduce((total, pillar) => total + Math.round(pillar.points * 100), 0) - Math.round(card.availability.cost * 100);
-      expect(Math.round(card.score * 100)).toBe(sum);
-      expect(Math.round(card.rawTotal * 100) - Math.round(card.availability.cost * 100)).toBe(Math.round(card.score * 100));
-      for (const pillar of Object.values(card.pillars)) expect(Number.isInteger(Math.round(pillar.points * 100))).toBe(true);
+    for (const entry of result.cards) {
+      const sum = 5000 + Object.values(entry.pillars).reduce((total, pillar) => total + Math.round(pillar.points * 100), 0) - Math.round(entry.availability.cost * 100);
+      expect(Math.round(entry.score * 100)).toBe(sum);
+      expect(Math.round(entry.rawTotal * 100) - Math.round(entry.availability.cost * 100)).toBe(Math.round(entry.score * 100));
+      expect(entry.scorePrePanel).toBe(entry.score);
     }
   });
 
-  it("charges availability only on the part above 50", () => {
-    for (const card of result.cards) {
-      if (card.rawTotal <= 50) expect(card.availability.cost).toBe(0);
-      else expect(card.availability.cost).toBeCloseTo((card.rawTotal - 50) * (1 - card.availability.factor), 1);
+  it("charges availability only on the part above 50, with no six-week rule unless listed", () => {
+    for (const entry of result.cards) {
+      if (entry.rawTotal <= 50) expect(entry.availability.cost).toBe(0);
+      else expect(entry.availability.cost).toBeCloseTo((entry.rawTotal - 50) * (1 - entry.availability.factor), 1);
+      expect(entry.availability.factor).toBeCloseTo(0.75 + 0.25 * (entry.availability.share as number), 12);
     }
-    const capped = result.cards.find((card) => card.athleteId === "1005");
     // 2026: 42 played, one 40-game absence counted as 30; 2027: 18 played, 2 missed.
-    expect(capped?.availability.share).toBeCloseTo((1 * 42 + 2 * 18) / (1 * (42 + 30) + 2 * 20), 12);
+    expect(card("1005").availability.share).toBeCloseTo((1 * 42 + 2 * 18) / (1 * (42 + 30) + 2 * 20), 12);
   });
 
-  it("splits a missing family's third between the others, per player", () => {
-    // No hybrid metric anywhere: box and plus-minus take half of Impact each.
-    const card = result.cards[0];
-    const impact = result.pillarWeights.impact;
-    expect(card.families.hybrid.score).toBeNull();
-    expect(card.pillars.impact.weights.hybrid).toBe(0);
-    expect(card.pillars.impact.weights.box).toBeCloseTo(impact / 2, 10);
-    expect(card.pillars.impact.weights.plusMinus).toBeCloseTo(impact / 2, 10);
-    // The plus-minus family is the mean z of its available metrics.
-    const z = [card.components["impact.onCourt548"].score, card.components["impact.onOff"].score] as number[];
-    expect(card.families.plusMinus.score).toBeCloseTo((z[0] + z[1]) / 2, 12);
-    expect(card.pillars.impact.parts.box).toBeCloseTo(result.c * (impact / 2) * (card.families.box.score as number), 10);
+  it("averages the plus-minus family with on/off at half weight, and Impact as the mean of the families", () => {
+    const entry = card("1004");
+    const z = (metric: string) => entry.components[`impact.${metric}`].score as number;
+    expect(entry.families.plusMinus.z).toBeCloseTo((z("onCourt548") + z("rapmTimeDecay") + z("rapm3y") + 0.5 * z("onOff")) / 3.5, 12);
+    expect(entry.families.box.z).toBeCloseTo((z("box548") + z("bpm")) / 2, 12);
+    expect(entry.impactZ).toBeCloseTo(((entry.families.box.z as number) + (entry.families.plusMinus.z as number) + (entry.families.hybrid.z as number)) / 3, 12);
+    expect(entry.pillars.impact.points).toBeCloseTo(result.c * criteria.impact.weight * (entry.impactZ as number), 1);
+    // A metric missing for him: the family averages the rest.
+    const missing = card("1002");
+    expect(missing.families.hybrid.available).toEqual(["epm", "darko", "lebron"]);
+    expect(missing.families.hybrid.z).toBeCloseTo(
+      ((missing.components["impact.epm"].score as number) + (missing.components["impact.darko"].score as number) + (missing.components["impact.lebron"].score as number)) / 3,
+      12,
+    );
   });
 
-  it("redistributes a missing component within its pillar and rescales a missing pillar", () => {
-    const card = result.cards[0];
-    // Playoff lift (8) has no input: team success 14 and resume 6 take it in proportion.
-    expect(card.pillars.winning.weights.playoffLift).toBe(0);
-    expect(card.pillars.winning.weights.teamSuccess / card.pillars.winning.weights.playoffResume).toBeCloseTo(14 / 6, 10);
-    expect(card.pillars.eyeTest.missing).toBe(true);
-    expect(result.pillarWeights.eyeTest).toBe(0);
-    expect(result.pillarWeights.impact + result.pillarWeights.production + result.pillarWeights.winning).toBeCloseTo(100, 10);
-    expect(result.complete).toBe(false);
+  it("running metrics are not shrunk; seasonal ones are", () => {
+    const entry = card("1004");
+    expect(entry.components["impact.epm"].shrunk).toBe(entry.components["impact.epm"].raw);
+    expect(entry.components["impact.bpm"].shrunk).not.toBe(entry.components["impact.bpm"].raw);
   });
 
-  it("uses the panel and outside metrics when given, and lists players out for the season separately", () => {
+  it("splits a missing family's weight between the others", () => {
+    const inhouseOnly = rankPlayers({ dataset, criteria });
+    const entry = inhouseOnly.cards[0];
+    expect(entry.families.hybrid.z).toBeNull();
+    expect(entry.families.box.available).toEqual(["box548"]);
+    expect(entry.pillars.impact.weights.hybrid).toBe(0);
+    expect(entry.pillars.impact.weights.box).toBeCloseTo(criteria.impact.weight / 2, 10);
+    expect(entry.pillars.impact.weights.plusMinus).toBeCloseTo(criteria.impact.weight / 2, 10);
+  });
+
+  it("team success credits the mean of the two credit shares, shrunk with k = 40 weighted games", () => {
+    const entry = card("1004");
+    const player = dataset.players.find((candidate) => candidate.athleteId === "1004") as InhousePlayer;
+    const rows = player.teamSeasons.filter((team) => team.phase === "regular");
+    const weight = rows.reduce((sum, team) => sum + criteria.recency[String(team.season)] * team.gamesPlayed, 0);
+    const raw =
+      rows.reduce((sum, team) => sum + criteria.recency[String(team.season)] * team.gamesPlayed * ((team.adjustedNet as number) + 10) * (((team.creditShare548 as number) + (team.creditShareBpm as number)) / 2), 0) /
+      weight;
+    expect(entry.components["winning.teamSuccess"].raw).toBeCloseTo(raw, 12);
+    expect(entry.components["winning.teamSuccess"].weight).toBeCloseTo(weight, 12);
+    const poolRaws = result.cards.filter((candidate) => candidate.inPool).map((candidate) => candidate.components["winning.teamSuccess"].raw as number);
+    const mean = poolRaws.reduce((sum, value) => sum + value, 0) / poolRaws.length;
+    expect(entry.components["winning.teamSuccess"].shrunk).toBeCloseTo(shrink(raw, weight, mean, 40), 12);
+  });
+
+  it("playoff resume counts series won and played, by round value × playoff credit share × recency, anchored", () => {
+    // i = 6 (even): played both won series; i = 3 (odd): not the second.
+    const even = card("1006").components["winning.playoffResume"].raw as number;
+    const odd = card("1003").components["winning.playoffResume"].raw as number;
+    expect(even).toBeCloseTo((1 + 1.25) * 0.25, 12);
+    expect(odd).toBeCloseTo(1 * 0.25, 12);
+    expect(card("1001").components["winning.playoffResume"].raw).toBe(0);
+    const scores = result.cards.filter((entry) => entry.inPool).map((entry) => entry.components["winning.playoffResume"].score as number);
+    expect(Math.max(...scores) - Math.min(...scores)).toBeCloseTo(4, 10);
+  });
+
+  it("playoff lift is 0 without playoff minutes and centred there", () => {
+    expect(card("1001").components["winning.playoffLift"].score).toBe(0);
+    expect(card("1003").components["winning.playoffLift"].score).not.toBe(0);
+  });
+
+  it("moves the awards weight to media when both award seasons are skipped", () => {
+    const entry = card("1001");
+    expect(entry.components["eyeTest.awards"].score).toBeNull();
+    expect(entry.pillars.eyeTest.weights.awards).toBe(0);
+    expect(entry.pillars.eyeTest.weights.media).toBe(13);
+    expect(card("1004").pillars.eyeTest.weights.awards).toBe(7);
+    expect(card("1004").components["eyeTest.awards"].score).toBeLessThanOrEqual(4);
+  });
+
+  it("adds panel points directly and leaves the pre-panel score alone; lists out-for-season players separately", () => {
     const top = result.cards[0].athleteId;
     const withPanel = rankPlayers({
       dataset,
       criteria,
-      panel: { [top]: { graders: { a: { scalability: 9, playoffTranslatability: 8, defensiveVersatility: 7 }, b: { scalability: 10, playoffTranslatability: 10, defensiveVersatility: 10 } } } },
-      external: { outForSeason: ["1001"], metrics: { epm: { [top]: [{ season: 2027, phase: "regular", value: 5, minutes: 500 }] } } },
+      external: {
+        ...external,
+        outForSeason: ["1001"],
+        panel: { [top]: { a: { scalability: 9, playoffTranslatability: 8, defensiveVersatility: 7 }, b: { scalability: 10, playoffTranslatability: 10, defensiveVersatility: 10 } } },
+      },
     });
-    const card = withPanel.cards.find((entry) => entry.athleteId === top);
+    const entry = withPanel.cards.find((candidate) => candidate.athleteId === top) as (typeof result.cards)[number];
     // Mean trait 9: (9 − 6) × 2 = 6, bounded at 4.
-    expect(card?.components["eyeTest.panel"].shrunk).toBe(4);
-    expect(card?.families.hybrid.score).not.toBeNull();
-    expect(withPanel.outForSeason.map((entry) => entry.athleteId)).toEqual(["1001"]);
-    expect(withPanel.cards.some((entry) => entry.athleteId === "1001")).toBe(false);
+    expect(entry.panelPoints).toBe(4);
+    expect(entry.pillars.eyeTest.points).toBeCloseTo(result.cards[0].pillars.eyeTest.points + 4, 10);
+    expect(entry.scorePrePanel).toBe(result.cards[0].score);
+    expect(withPanel.outForSeason.map((candidate) => candidate.athleteId)).toEqual(["1001"]);
+    expect(withPanel.cards.some((candidate) => candidate.athleteId === "1001")).toBe(false);
+  });
+
+  it("c puts the top pre-panel score at the target", () => {
+    const atUnit = rankPlayers({ dataset, criteria: { ...criteria, scale: { ...criteria.scale, c: 1 } }, external });
+    const c = cForTopScore(atUnit, 50, 96);
+    const frozen = rankPlayers({ dataset, criteria: { ...criteria, scale: { ...criteria.scale, c } }, external });
+    expect(Math.max(...frozen.cards.map((entry) => entry.scorePrePanel))).toBeCloseTo(96, 1);
+  });
+
+  it("the Opus variant sets Impact 39 and playoff resume 4, Winning following", () => {
+    const opus = withVariant(criteria, "opus");
+    expect(opus.impact.weight).toBe(39);
+    expect(opus.winning.components.playoffResume).toBe(4);
+    expect(opus.winning.weight).toBe(26);
+    expect(opus.impact.weight + opus.production.weight + opus.winning.weight + opus.eyeTest.weight).toBe(100);
+    expect(opus.scale.c).toBe(criteria.scale.c);
   });
 
   it("is deterministic", () => {
-    expect(JSON.stringify(rankPlayers({ dataset: syntheticDataset(), criteria }))).toBe(JSON.stringify(result));
+    expect(JSON.stringify(rankPlayers({ dataset: syntheticDataset(), criteria, external: syntheticExternal(syntheticDataset()) }))).toBe(JSON.stringify(result));
   });
 });
 
