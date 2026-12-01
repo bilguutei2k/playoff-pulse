@@ -196,6 +196,8 @@ export type PanelGrades = {
 export type ExternalInputs = {
   /** Metric ID (bpm, xrapm, epm, lebron, dpm, ...) → athlete ID → entries. */
   metrics?: Record<string, Record<string, MetricEntry[]>>;
+  /** Athlete ID → his credit share from BPM per team-season phase (averaged with the 548 one). */
+  creditShareBpm?: Record<string, Array<{ season: number; phase: Phase; teamId: string; value: number }>>;
   /** Athlete ID → ISO birth date. */
   birthDates?: Record<string, string>;
   /** Athlete ID → season (ending year) → awards. */

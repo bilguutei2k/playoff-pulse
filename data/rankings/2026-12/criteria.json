@@ -17,7 +17,7 @@
   },
   "shrinkK": 1500,
   "pool": { "perTeam": 8 },
-  "scale": { "base": 50, "c": 1.0 },
+  "scale": { "base": 50, "c": 0.144 },
   "missingPillar": "rescale",
   "impact": {
     "weight": 37,
@@ -29,7 +29,7 @@
   },
   "metrics": {
     "box548": { "source": "inhouse", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "548 box rating" },
-    "onCourt548": { "source": "inhouse", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "548 on-court part" },
+    "onCourt548": { "source": "inhouse", "ageAdjust": false, "playoffFactor": true, "shrinkK": 1500, "label": "548 on-court part" },
     "onOff": { "source": "inhouse", "ageAdjust": true, "playoffFactor": true, "shrinkK": 6000, "label": "On/off net per 100 (shrunk hard)" },
     "bpm": { "source": "external", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "BPM" },
     "rapm": { "source": "external", "ageAdjust": true, "playoffFactor": true, "shrinkK": 1500, "label": "xRAPM or another RAPM" },
@@ -50,7 +50,7 @@
     "playoffResume": {
       "roundValues": { "first-round": 1.0, "conference-semifinal": 1.25, "conference-final": 1.5, "finals": 2.0 },
       "recency": { "2026": 1.0, "2025": 0.55, "2024": 0.3 },
-      "scale": 1.0,
+      "scale": 0.32,
       "cap": 4.0
     },
     "playoffLift": { "shrinkK": 500, "metric": "bpm" }
