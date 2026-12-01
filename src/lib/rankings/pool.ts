@@ -6,14 +6,21 @@ import type { InhousePlayer, Phase } from "@/lib/rankings/types";
 
 const PHASES: readonly Phase[] = ["regular", "playoff"];
 
-/** Σ recency × minutes over his season phases, a playoff minute counted `playoffMinuteFactor` times. */
-export function weightedMinutes(player: Pick<InhousePlayer, "seasons">, criteria: Pick<Criteria, "recency" | "playoffMinuteFactor">): number {
+/**
+ * Σ recency × minutes over his season phases, a playoff minute counted `playoffMinuteFactor`
+ * times. Playoff minutes come from `playoffMinutes` (Basketball Reference) when given.
+ */
+export function weightedMinutes(
+  player: Pick<InhousePlayer, "seasons"> & Partial<Pick<InhousePlayer, "playoffMinutes">>,
+  criteria: Pick<Criteria, "recency" | "playoffMinuteFactor">,
+): number {
   let total = 0;
-  for (const [season, phases] of Object.entries(player.seasons)) {
+  const seasons = new Set([...Object.keys(player.seasons), ...Object.keys(player.playoffMinutes ?? {})]);
+  for (const season of seasons) {
     for (const phase of PHASES) {
-      const line = phases[phase];
-      if (!line) continue;
-      total += evidenceWeight({ recency: criteria.recency, season: Number(season), phase, minutes: line.minutes, playoffFactor: criteria.playoffMinuteFactor });
+      const minutes = phase === "playoff" && player.playoffMinutes?.[season] !== undefined ? player.playoffMinutes[season] : player.seasons[season]?.[phase]?.minutes;
+      if (!minutes) continue;
+      total += evidenceWeight({ recency: criteria.recency, season: Number(season), phase, minutes, playoffFactor: criteria.playoffMinuteFactor });
     }
   }
   return total;
@@ -24,7 +31,7 @@ export function weightedMinutes(player: Pick<InhousePlayer, "seasons">, criteria
  * break by athlete ID). Returns the pooled athlete IDs.
  */
 export function referencePool(
-  players: ReadonlyArray<Pick<InhousePlayer, "athleteId" | "teamId" | "seasons">>,
+  players: ReadonlyArray<Pick<InhousePlayer, "athleteId" | "teamId" | "seasons"> & Partial<Pick<InhousePlayer, "playoffMinutes">>>,
   criteria: Pick<Criteria, "recency" | "playoffMinuteFactor" | "pool">,
 ): Set<string> {
   const byTeam = new Map<string, Array<{ athleteId: string; minutes: number }>>();

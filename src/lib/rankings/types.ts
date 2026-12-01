@@ -76,12 +76,18 @@ export type TeamSeason = {
   teamGames: number;
   gamesPlayed: number;
   minutes: number;
-  /** Mean opponent- and home-adjusted team margin per 100 possessions in the games he played. */
-  adjustedNet: number;
+  /** "in-house" box lines, or "bbref" (playoffs 2023-24 to 2025-26: Basketball Reference's complete tables). */
+  minutesSource: "in-house" | "bbref";
+  /** Mean opponent- and home-adjusted team margin per 100 possessions in the in-house games he played; null with none. */
+  adjustedNet: number | null;
   /** 548 box rating used for credit share: his piece on that team (regular season), or his season value (playoffs). Null without one. */
   rating548: number | null;
-  /** (rating + 2) × minutes, positives only, over the same summed over the team's top 8 by minutes and him; null without a rating. */
+  /** His BPM on that team (Basketball Reference per-team row); null without one. */
+  bpm: number | null;
+  /** (rating + 2) × minutes, positives only, over the same summed over the team's top 8 by that product; null without a rating. */
   creditShare548: number | null;
+  /** The same with BPM. */
+  creditShareBpm: number | null;
   /** His rank on the team by minutes in that phase (1 = most). */
   minutesRank: number;
 };
@@ -107,8 +113,12 @@ export type Series = {
   won: boolean | null;
   wins: number;
   losses: number;
-  /** His minutes in the series (0 when he did not play). */
+  /** His minutes in the series' built games (0 when he did not play). */
   minutes: number;
+  /** He played in the series: minutes > 0, or a game is missing and bbref shows more playoff games than the built ones. */
+  played: boolean;
+  /** Games of the series with no ESPN summary (2026: eight games). */
+  missingGames: number;
   /** His rank on the team by minutes over the whole playoff run (null when he played none). */
   runMinutesRank: number | null;
 };
@@ -146,6 +156,8 @@ export type InhousePlayer = {
   seasons: Record<string, Partial<Record<Phase, SeasonLine>>>;
   onOff: Record<string, Partial<Record<Phase, OnOff>>>;
   teamSeasons: TeamSeason[];
+  /** Playoff minutes per season (Basketball Reference for 2023-24 to 2025-26). */
+  playoffMinutes: Record<string, number>;
   availability: Record<string, SeasonAvailability>;
   series: Series[];
   score: ScoreRecord;

@@ -48,6 +48,7 @@ import {
   trueShooting,
   type OnOffSums,
 } from "../../src/lib/rankings/inhouse";
+import { normalizeName } from "../../src/lib/rankings/names";
 import { referencePool, weightedMinutes } from "../../src/lib/rankings/pool";
 import type {
   InhouseDataset,
@@ -334,21 +335,143 @@ history.length = 0;
 // Credit shares and minutes ranks per team-season phase
 // ---------------------------------------------------------------------------
 
-const credit = new Map<string, Map<string, number | null>>();
-const ranks = new Map<string, Map<string, number>>();
-const ratingUsed = new Map<string, Map<string, number | null>>();
+// Basketball Reference per-team rows and IDs (scripts/rankings/build-outside.ts).
+const OUTSIDE = path.join(root, "data", "rankings", MONTH, "outside");
+const outsideIds = readJson<{ players: Record<string, { bbrefId: string | null; nbaId: string | null }> }>(path.join(OUTSIDE, "ids.json")).players;
+const bbrefTeams = readJson<Record<string, Record<string, Array<[string, string, number, number | null, number]>>>>(path.join(OUTSIDE, "teams.json"));
+const bbrefToAthlete = new Map<string, string>();
+for (const [athleteId, value] of Object.entries(outsideIds)) if (value.bbrefId) bbrefToAthlete.set(value.bbrefId, athleteId);
+
+/** season|team → normalised name → athlete IDs who played for that team that season (either phase). */
+const rosterNames = new Map<string, Map<string, Set<string>>>();
 for (const [teamKey, team] of teamSums) {
+  const [season, , teamId] = teamKey.split("|");
+  const key = `${season}|${teamId}`;
+  const byName = rosterNames.get(key) ?? new Map<string, Set<string>>();
+  for (const athleteId of team.keys()) {
+    const name = normalizeName(names.get(athleteId)?.name);
+    if (!byName.has(name)) byName.set(name, new Set());
+    byName.get(name)?.add(athleteId);
+  }
+  rosterNames.set(key, byName);
+}
+const nameMatches: Record<string, number> = { byId: 0, byName: 0, unmatched: 0 };
+const unmatchedRows: string[] = [];
+/** The ESPN athlete of a bbref team row: his bbref ID in the crosswalk, else one same-name player of that team-season. */
+function espnForRow(bbrefId: string, name: string, season: number, teamId: string): string | null {
+  const viaId = bbrefToAthlete.get(bbrefId);
+  if (viaId) {
+    nameMatches.byId += 1;
+    return viaId;
+  }
+  const candidates = rosterNames.get(`${season}|${teamId}`)?.get(normalizeName(name));
+  if (candidates && candidates.size === 1) {
+    nameMatches.byName += 1;
+    return [...candidates][0];
+  }
+  nameMatches.unmatched += 1;
+  unmatchedRows.push(`${season} ${teamId} ${name}`);
+  return null;
+}
+
+type TeamEntry = {
+  gamesPlayed: number;
+  minutes: number;
+  adjustedNet: number | null;
+  rating548: number | null;
+  bpm: number | null;
+  share548: number | null;
+  shareBpm: number | null;
+  minutesRank: number;
+  minutesSource: "in-house" | "bbref";
+};
+const teamEntries = new Map<string, Map<string, TeamEntry>>(); // season|phase|team → athlete → entry
+const { creditTopN: TOP_N, creditOffset: OFFSET } = criteria.winning.teamSuccess;
+const teamKeys = new Set<string>([...teamSums.keys()]);
+for (const season of PAST) for (const teamId of Object.keys(bbrefTeams[`${season}|playoff`] ?? {})) teamKeys.add(`${season}|playoff|${teamId}`);
+for (const teamKey of [...teamKeys].sort()) {
   const [seasonText, phase, teamId] = teamKey.split("|");
   const season = Number(seasonText);
-  const players = [...team].map(([athleteId, sums]) => ({
-    athleteId,
-    minutes: sums.minutes,
-    rating: phase === "regular" ? pieceRating(athleteId, season, teamId) : seasonRating(athleteId, season),
-  }));
-  credit.set(teamKey, creditShares(players, criteria.winning.teamSuccess.creditTopN, criteria.winning.teamSuccess.creditOffset));
-  ranks.set(teamKey, minutesRanks(players));
-  ratingUsed.set(teamKey, new Map(players.map((player) => [player.athleteId, player.rating])));
+  const inhouse = teamSums.get(teamKey) ?? new Map<string, TeamSums>();
+  const rows = bbrefTeams[`${season}|${phase}`]?.[teamId] ?? [];
+  const entries = new Map<string, TeamEntry>();
+  if (phase === "regular") {
+    const players = [...inhouse].map(([athleteId, sums]) => ({ athleteId, minutes: sums.minutes, rating: pieceRating(athleteId, season, teamId) }));
+    const shares548 = creditShares(players, TOP_N, OFFSET);
+    const sharesBpm = creditShares(rows.map(([bbrefId, , minutes, bpm]) => ({ athleteId: bbrefId, minutes, rating: bpm })), TOP_N, OFFSET);
+    const ranksByMinutes = minutesRanks(players);
+    const rowOf = new Map<string, [string, string, number, number | null, number]>();
+    for (const row of rows) {
+      const athleteId = bbrefToAthlete.get(row[0]) ?? null;
+      if (athleteId && inhouse.has(athleteId)) rowOf.set(athleteId, row);
+    }
+    for (const row of rows) {
+      if ([...rowOf.values()].includes(row)) continue;
+      const candidates = [...inhouse.keys()].filter((athleteId) => !rowOf.has(athleteId) && normalizeName(names.get(athleteId)?.name) === normalizeName(row[1]));
+      if (candidates.length === 1) rowOf.set(candidates[0], row);
+    }
+    for (const player of players) {
+      const sums = inhouse.get(player.athleteId) as TeamSums;
+      const row = rowOf.get(player.athleteId);
+      entries.set(player.athleteId, {
+        gamesPlayed: sums.gamesPlayed,
+        minutes: sums.minutes,
+        adjustedNet: sums.adjusted / sums.gamesPlayed,
+        rating548: player.rating,
+        bpm: row?.[3] ?? null,
+        share548: shares548.get(player.athleteId) ?? null,
+        shareBpm: row ? (sharesBpm.get(row[0]) ?? null) : null,
+        minutesRank: ranksByMinutes.get(player.athleteId) ?? 0,
+        minutesSource: "in-house",
+      });
+    }
+  } else if (rows.length > 0) {
+    // Playoffs 2023-24 to 2025-26: minutes, games and BPM from Basketball Reference (complete).
+    const mapped = rows.map(([bbrefId, name, minutes, bpm, games]) => ({ bbrefId, athleteId: espnForRow(bbrefId, name, season, teamId), minutes, bpm, games }));
+    const shares548 = creditShares(
+      mapped.map((row) => ({ athleteId: row.athleteId ?? `bbref:${row.bbrefId}`, minutes: row.minutes, rating: row.athleteId ? seasonRating(row.athleteId, season) : null })),
+      TOP_N,
+      OFFSET,
+    );
+    const sharesBpm = creditShares(mapped.map((row) => ({ athleteId: row.bbrefId, minutes: row.minutes, rating: row.bpm })), TOP_N, OFFSET);
+    const ranksByMinutes = minutesRanks(mapped.map((row) => ({ athleteId: row.bbrefId, minutes: row.minutes })));
+    for (const row of mapped) {
+      if (!row.athleteId || row.minutes <= 0) continue;
+      const sums = inhouse.get(row.athleteId);
+      entries.set(row.athleteId, {
+        gamesPlayed: row.games,
+        minutes: row.minutes,
+        adjustedNet: sums ? sums.adjusted / sums.gamesPlayed : null,
+        rating548: seasonRating(row.athleteId, season),
+        bpm: row.bpm,
+        share548: shares548.get(row.athleteId) ?? null,
+        shareBpm: sharesBpm.get(row.bbrefId) ?? null,
+        minutesRank: ranksByMinutes.get(row.bbrefId) ?? 0,
+        minutesSource: "bbref",
+      });
+    }
+  } else {
+    const players = [...inhouse].map(([athleteId, sums]) => ({ athleteId, minutes: sums.minutes, rating: seasonRating(athleteId, season) }));
+    const shares548 = creditShares(players, TOP_N, OFFSET);
+    const ranksByMinutes = minutesRanks(players);
+    for (const player of players) {
+      const sums = inhouse.get(player.athleteId) as TeamSums;
+      entries.set(player.athleteId, {
+        gamesPlayed: sums.gamesPlayed,
+        minutes: sums.minutes,
+        adjustedNet: sums.adjusted / sums.gamesPlayed,
+        rating548: player.rating,
+        bpm: null,
+        share548: shares548.get(player.athleteId) ?? null,
+        shareBpm: null,
+        minutesRank: ranksByMinutes.get(player.athleteId) ?? 0,
+        minutesSource: "in-house",
+      });
+    }
+  }
+  teamEntries.set(teamKey, entries);
 }
+console.log(`[inhouse] bbref playoff rows to ESPN ids: ${nameMatches.byId} by crosswalk id, ${nameMatches.byName} by name within the team-season, ${nameMatches.unmatched} unmatched${unmatchedRows.length ? ` (${unmatchedRows.join("; ")})` : ""}`);
 
 // ---------------------------------------------------------------------------
 // Availability (regular season, 2024-25 to today)
@@ -422,6 +545,26 @@ for (const season of PAST) {
     .map((game) => ({ id: game.id, etDate: game.etDate, round: String(game.round), homeId: game.homeId, awayId: game.awayId, homeScore: game.homeScore as number, awayScore: game.awayScore as number }));
   seriesBySeason.set(season, deriveSeries(games));
 }
+
+// Cross-check against Basketball Reference's series results (outside/series.json).
+const builtPlayoffIds = new Set(PAST.flatMap((season) => (playoffs.get(season) ?? []).map((game) => game.gameId)));
+const bbrefSeries = readJson<Record<string, Array<{ round: string; winnerId: string; loserId: string; winnerWins: number; loserWins: number }>>>(path.join(OUTSIDE, "series.json"));
+const seriesDisagreements: string[] = [];
+for (const season of PAST) {
+  const ours = seriesBySeason.get(season) ?? [];
+  const theirs = bbrefSeries[season] ?? [];
+  if (ours.length !== theirs.length) seriesDisagreements.push(`${season}: ${ours.length} series in-house, ${theirs.length} at bbref`);
+  for (const row of theirs) {
+    const match = ours.find((entry) => entry.teams.includes(row.winnerId) && entry.teams.includes(row.loserId));
+    if (!match) seriesDisagreements.push(`${season}: bbref ${row.winnerId} over ${row.loserId} not found in-house`);
+    else if (match.winner !== row.winnerId || match.wins[row.winnerId] !== row.winnerWins || match.wins[row.loserId] !== row.loserWins) {
+      seriesDisagreements.push(`${season} ${match.round}: in-house ${JSON.stringify(match.wins)}, bbref ${row.winnerId} ${row.winnerWins}-${row.loserWins}`);
+    }
+  }
+}
+console.log(`[inhouse] playoff series vs bbref: ${seriesDisagreements.length ? seriesDisagreements.join("; ") : "all agree"}`);
+const schedulePlayoffGames = (season: number, teamId: string) =>
+  [...schedule.values()].filter((game) => game.season === season && game.kind === "playoff" && game.status === "final" && (game.homeId === teamId || game.awayId === teamId)).length;
 
 // ---------------------------------------------------------------------------
 // Players
@@ -501,28 +644,25 @@ for (const athleteId of athleteIds) {
   }
 
   const teamSeasons: TeamSeason[] = [];
-  for (const season of SEASONS) {
-    for (const phase of PHASES) {
-      for (const [teamKey, team] of teamSums) {
-        if (!teamKey.startsWith(`${season}|${phase}|`)) continue;
-        const sums = team.get(athleteId);
-        if (!sums) continue;
-        const rating = ratingUsed.get(teamKey)?.get(athleteId) ?? null;
-        const share = credit.get(teamKey)?.get(athleteId) ?? null;
-        teamSeasons.push({
-          season,
-          phase,
-          teamId: teamKey.split("|")[2],
-          teamGames: teamGameCounts.get(teamKey) ?? 0,
-          gamesPlayed: sums.gamesPlayed,
-          minutes: round(sums.minutes, 1),
-          adjustedNet: round(sums.adjusted / sums.gamesPlayed, 3),
-          rating548: rating === null ? null : round(rating, 4),
-          creditShare548: share === null ? null : round(share, 4),
-          minutesRank: ranks.get(teamKey)?.get(athleteId) ?? 0,
-        });
-      }
-    }
+  for (const [teamKey, team] of teamEntries) {
+    const entry = team.get(athleteId);
+    if (!entry) continue;
+    const [seasonText, phase, teamIdOfRow] = teamKey.split("|");
+    teamSeasons.push({
+      season: Number(seasonText),
+      phase: phase as Phase,
+      teamId: teamIdOfRow,
+      teamGames: phase === "playoff" ? schedulePlayoffGames(Number(seasonText), teamIdOfRow) : (teamGameCounts.get(teamKey) ?? 0),
+      gamesPlayed: entry.gamesPlayed,
+      minutes: round(entry.minutes, 1),
+      minutesSource: entry.minutesSource,
+      adjustedNet: entry.adjustedNet === null ? null : round(entry.adjustedNet, 3),
+      rating548: entry.rating548 === null ? null : round(entry.rating548, 4),
+      bpm: entry.bpm,
+      creditShare548: entry.share548 === null ? null : round(entry.share548, 4),
+      creditShareBpm: entry.shareBpm === null ? null : round(entry.shareBpm, 4),
+      minutesRank: entry.minutesRank,
+    });
   }
   teamSeasons.sort((a, b) => a.season - b.season || (a.phase < b.phase ? 1 : a.phase > b.phase ? -1 : 0) || byId(a.teamId, b.teamId));
 
@@ -539,11 +679,15 @@ for (const athleteId of athleteIds) {
     if (last) teams.add(last.teamId);
     for (const ts of teamSeasons) if (ts.season === season && ts.phase === "playoff") teams.add(ts.teamId);
     for (const team of [...teams].sort(byId)) {
-      const runRank = ranks.get(`${season}|playoff|${team}`)?.get(athleteId) ?? null;
+      const run = teamEntries.get(`${season}|playoff|${team}`)?.get(athleteId) ?? null;
+      const inhouseGames = teamSums.get(`${season}|playoff|${team}`)?.get(athleteId)?.gamesPlayed ?? 0;
       for (const derived of seriesBySeason.get(season) ?? []) {
         if (!derived.teams.includes(team)) continue;
         const opponentId = derived.teams[0] === team ? derived.teams[1] : derived.teams[0];
         const minutes = derived.gameIds.reduce((sum, gameId) => sum + (seriesMinutes.get(`${athleteId}|${gameId}`) ?? 0), 0);
+        const hasMissingGame = derived.gameIds.some((gameId) => !builtPlayoffIds.has(gameId));
+        // Played: minutes in the built games, or (a game of the series is missing) more bbref playoff games than built ones.
+        const played = minutes > 0 || (hasMissingGame && run !== null && run.gamesPlayed > inhouseGames);
         series.push({
           season,
           teamId: team,
@@ -553,11 +697,16 @@ for (const athleteId of athleteIds) {
           wins: derived.wins[team],
           losses: derived.wins[opponentId],
           minutes: round(minutes, 1),
-          runMinutesRank: runRank,
+          played,
+          missingGames: derived.gameIds.filter((gameId) => !builtPlayoffIds.has(gameId)).length,
+          runMinutesRank: run ? run.minutesRank : null,
         });
       }
     }
   }
+
+  const playoffMinutes: Record<string, number> = {};
+  for (const ts of teamSeasons) if (ts.phase === "playoff") playoffMinutes[ts.season] = round((playoffMinutes[ts.season] ?? 0) + ts.minutes, 1);
 
   const pieces = piecesOf(athleteId);
   const box: Record<string, number> = {};
@@ -582,6 +731,7 @@ for (const athleteId of athleteIds) {
     seasons,
     onOff,
     teamSeasons,
+    playoffMinutes,
     availability,
     series,
     score: {

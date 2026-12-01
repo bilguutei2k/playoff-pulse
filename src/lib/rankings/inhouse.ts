@@ -126,17 +126,17 @@ export function adjustedGameNet(input: {
 export type CreditInput = { athleteId: string; minutes: number; rating: number | null };
 
 /**
- * Credit share on one team-season (criteria v1, Winning): (rating + offset) × minutes,
- * positives only, over the same summed over the team's top `topN` players by minutes. A
- * player outside the top `topN` is added to his own denominator. Players without a rating
- * get null and add nothing to anyone's denominator; when a top-`topN` player lacks one, the
- * top group is the top `topN` of those with a rating. Ties in minutes break by athlete ID.
+ * Credit share on one team-season (criteria v1, Winning; Stage 2 brief): (rating + offset) ×
+ * minutes, positives only, over the same summed over the team's top `topN` players by that
+ * product. A player outside the top `topN` is added to his own denominator (his product is
+ * then at most the eighth's). Players without a rating get null and add nothing to anyone's
+ * denominator. Ties in the product break by ID.
  */
 export function creditShares(players: readonly CreditInput[], topN: number, offset: number): Map<string, number | null> {
   const value = (player: CreditInput) => (player.rating === null ? 0 : Math.max(0, (player.rating + offset) * player.minutes));
   const rated = players
     .filter((player) => player.rating !== null)
-    .sort((a, b) => b.minutes - a.minutes || (a.athleteId < b.athleteId ? -1 : 1));
+    .sort((a, b) => value(b) - value(a) || (a.athleteId < b.athleteId ? -1 : 1));
   const top = rated.slice(0, topN);
   const topIds = new Set(top.map((player) => player.athleteId));
   const topSum = top.reduce((sum, player) => sum + value(player), 0);
