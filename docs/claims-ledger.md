@@ -364,6 +364,35 @@ changes no published number. No other page mentions it.
   "548 impact".
 - That any single player's v5 strength, plus/minus reading or points are validated.
 
+## Calibrated v2, v2c (`live-2026.27-v2c`; in testing, not published)
+
+Sources: `docs/live/registration-v2c.md` (and, once run, `docs/live/evaluation-v2c-stage-a.json`). These claims
+appear on `/record` (the "In testing" section after v5's) and nowhere else. v2c writes no seal: it is v2's sealed
+home win probability moved toward 50% by a fixed rule, computed from v2's ledger rows from `V2C_FIRST_ET_DATE`
+(`src/lib/season/params-v2c.ts`). It is not the published forecast and changes no published number.
+
+**May be stated:**
+
+- What it is: v2's own forecast for each game, moved part of the way toward 50% by one fixed number, because v2's
+  game forecasts have been mildly overconfident (the limitation already stated in the live section).
+- That it writes no seal of its own and is computed from v2's sealed forecasts.
+- That it is unproven and is not the published forecast.
+- Its running record from its first counted date: counted games, progress toward 500, and the Brier score and log
+  loss of v2c and v2 on the same counted games as plain numbers in that fixed order, with no difference column,
+  colour or market line; always labelled "Running numbers, not a reading" and small-sample below 500 games.
+- The registered development check, if one is ever shown, only as a development check on seasons already studied
+  that reproduced numbers seen before registration (not an untouched test).
+
+**Never claim:**
+
+- That v2c is better or more accurate than v2, v1, v4, v5 or the market, or that it beats, matches or narrows a gap
+  to any of them, from the development check or from its running record.
+- The live reading's word ("confirmed", "supported, not established", "not supported", "contradicted") on any page.
+  Whether and how the reading is published is the owner's decision and needs its own ledger entry.
+- That the development check is an untouched or out-of-sample test.
+- That v2c is the published forecast, or feeds any published forecast, seal, season odds or injury number.
+- That v2c's season odds exist: the candidate covers single-game probabilities only.
+
 ## 548 score (Stage 1, `score-2026.27-s1`; display only)
 
 Since Stage 2 shipped, the published score is Stage 1's box-score value plus Stage 2's on-court
