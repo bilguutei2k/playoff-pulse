@@ -1,0 +1,1916 @@
+{
+  "protocol": "A (calibrated probability scale for v2, candidate live-2026.27-v2c), research phase A0-A4, Stop 1",
+  "repositoryCommit": "7b4aa3e0 (origin/main)",
+  "departures": "departures.md",
+  "A0": {
+    "commit": "7b4aa3e0",
+    "reproduction": {
+      "v2": {
+        "games": 3690,
+        "brier": 0.213927,
+        "logLoss": 0.616843,
+        "registeredBrier": 0.213927,
+        "registeredGames": 3690
+      },
+      "v1": {
+        "games": 10749,
+        "registeredGames": 10749,
+        "bySeason": [
+          {
+            "season": 2016,
+            "games": 1230,
+            "registeredGames": 1230,
+            "brier": 0.199003,
+            "registered": 0.199003,
+            "match": true
+          },
+          {
+            "season": 2017,
+            "games": 1230,
+            "registeredGames": 1230,
+            "brier": 0.217403,
+            "registered": 0.217403,
+            "match": true
+          },
+          {
+            "season": 2018,
+            "games": 1230,
+            "registeredGames": 1230,
+            "brier": 0.214173,
+            "registered": 0.214173,
+            "match": true
+          },
+          {
+            "season": 2019,
+            "games": 1230,
+            "registeredGames": 1230,
+            "brier": 0.212692,
+            "registered": 0.212692,
+            "match": true
+          },
+          {
+            "season": 2020,
+            "games": 1059,
+            "registeredGames": 1059,
+            "brier": 0.217842,
+            "registered": 0.217842,
+            "match": true
+          },
+          {
+            "season": 2021,
+            "games": 1080,
+            "registeredGames": 1080,
+            "brier": 0.227818,
+            "registered": 0.227818,
+            "match": true
+          },
+          {
+            "season": 2022,
+            "games": 1230,
+            "registeredGames": 1230,
+            "brier": 0.220062,
+            "registered": 0.220062,
+            "match": true
+          },
+          {
+            "season": 2023,
+            "games": 1230,
+            "registeredGames": 1230,
+            "brier": 0.227772,
+            "registered": 0.227772,
+            "match": true
+          },
+          {
+            "season": 2024,
+            "games": 1230,
+            "registeredGames": 1230,
+            "brier": 0.209852,
+            "registered": 0.209852,
+            "match": true
+          }
+        ]
+      },
+      "v2CopyMaxAbsDiff": 0
+    },
+    "csvCheck": {
+      "csvRows": 10749,
+      "v1": {
+        "matched": 10749,
+        "missing": 0,
+        "maxAbsDiff": 0,
+        "yMismatch": 0,
+        "dateMismatch": 0
+      },
+      "v2": {
+        "matched": 3690,
+        "missing": 0,
+        "maxAbsDiff": 0,
+        "yMismatch": 0,
+        "dateMismatch": 0,
+        "csvNonEmptyPV2": 3690
+      },
+      "csvPV2NotInV2": 0
+    },
+    "problems": [],
+    "passed": true
+  },
+  "A1": {
+    "note": "A1, development seasons. k from y ~ Bernoulli(Phi(k * z)), z = Phi^-1(p), no intercept, maximum likelihood. Intervals: 10,000 bootstrap draws over whole ET dates, seed 20261130, percentile, k refitted on every draw. k < 1 means the forecasts should be pulled toward 50%.",
+    "inverseNormalSelfTest": {
+      "knownMaxAbsError": 3.881339694089547e-12,
+      "roundTripMaxRelError": 3.049318610115481e-15,
+      "symmetryMaxAbs": 6.661338147750939e-16
+    },
+    "consistency": {
+      "v2": {
+        "maxAbsP": 0,
+        "maxAbsZ": 6.661338147750939e-16,
+        "clamped": 0
+      },
+      "v1": {
+        "maxAbsP": 0,
+        "maxAbsZ": 1.3322676295501878e-15,
+        "clamped": 0
+      }
+    },
+    "primary": {
+      "games": 3690,
+      "k": 0.8528,
+      "lower": 0.7792,
+      "upper": 0.9304,
+      "draws": 10000,
+      "dates": 489,
+      "kExact": 0.8527509240280029,
+      "bySeason": [
+        {
+          "season": 2022,
+          "games": 1230,
+          "k": 0.8765,
+          "lower": 0.752,
+          "upper": 1.0196,
+          "draws": 10000,
+          "dates": 165
+        },
+        {
+          "season": 2023,
+          "games": 1230,
+          "k": 0.7873,
+          "lower": 0.6594,
+          "upper": 0.9274,
+          "draws": 10000,
+          "dates": 164
+        },
+        {
+          "season": 2024,
+          "games": 1230,
+          "k": 0.8844,
+          "lower": 0.7649,
+          "upper": 1.0137,
+          "draws": 10000,
+          "dates": 160
+        }
+      ]
+    },
+    "rule": {
+      "kReg": 0.85,
+      "candidateExists": true,
+      "text": "k_reg = primary rounded to two decimals; no candidate if the interval's upper end is 1.00 or more"
+    },
+    "robustness": {
+      "v1All": {
+        "games": 10749,
+        "k": 0.8734,
+        "lower": 0.8277,
+        "upper": 0.92,
+        "draws": 10000,
+        "dates": 1438,
+        "bySeason": [
+          {
+            "season": 2016,
+            "games": 1230,
+            "k": 1.0713,
+            "lower": 0.9363,
+            "upper": 1.2121,
+            "draws": 10000,
+            "dates": 161
+          },
+          {
+            "season": 2017,
+            "games": 1230,
+            "k": 0.8212,
+            "lower": 0.7034,
+            "upper": 0.9435,
+            "draws": 10000,
+            "dates": 162
+          },
+          {
+            "season": 2018,
+            "games": 1230,
+            "k": 0.9302,
+            "lower": 0.7869,
+            "upper": 1.0886,
+            "draws": 10000,
+            "dates": 168
+          },
+          {
+            "season": 2019,
+            "games": 1230,
+            "k": 0.8937,
+            "lower": 0.7614,
+            "upper": 1.0395,
+            "draws": 10000,
+            "dates": 168
+          },
+          {
+            "season": 2020,
+            "games": 1059,
+            "k": 0.8506,
+            "lower": 0.7082,
+            "upper": 1.0008,
+            "draws": 10000,
+            "dates": 150
+          },
+          {
+            "season": 2021,
+            "games": 1080,
+            "k": 0.7377,
+            "lower": 0.6136,
+            "upper": 0.874,
+            "draws": 10000,
+            "dates": 140
+          },
+          {
+            "season": 2022,
+            "games": 1230,
+            "k": 0.8142,
+            "lower": 0.6753,
+            "upper": 0.9682,
+            "draws": 10000,
+            "dates": 165
+          },
+          {
+            "season": 2023,
+            "games": 1230,
+            "k": 0.7973,
+            "lower": 0.6493,
+            "upper": 0.9571,
+            "draws": 10000,
+            "dates": 164
+          },
+          {
+            "season": 2024,
+            "games": 1230,
+            "k": 0.9125,
+            "lower": 0.7911,
+            "upper": 1.043,
+            "draws": 10000,
+            "dates": 160
+          }
+        ]
+      },
+      "v1SameGames": {
+        "games": 3690,
+        "k": 0.8461,
+        "lower": 0.7658,
+        "upper": 0.9299,
+        "draws": 10000,
+        "dates": 489,
+        "bySeason": [
+          {
+            "season": 2022,
+            "games": 1230,
+            "k": 0.8142,
+            "lower": 0.6753,
+            "upper": 0.9682,
+            "draws": 10000,
+            "dates": 165
+          },
+          {
+            "season": 2023,
+            "games": 1230,
+            "k": 0.7973,
+            "lower": 0.6493,
+            "upper": 0.9571,
+            "draws": 10000,
+            "dates": 164
+          },
+          {
+            "season": 2024,
+            "games": 1230,
+            "k": 0.9125,
+            "lower": 0.7911,
+            "upper": 1.043,
+            "draws": 10000,
+            "dates": 160
+          }
+        ]
+      },
+      "v2Intercept": {
+        "games": 3690,
+        "a": 0.0136,
+        "aLower": -0.0305,
+        "aUpper": 0.0573,
+        "k": 0.847,
+        "kLower": 0.7695,
+        "kUpper": 0.9278,
+        "note": "a > 0 means home teams won more often than v2 said"
+      },
+      "v2Months": {
+        "groups": [
+          {
+            "group": "Oct-Nov",
+            "games": 915,
+            "k": 0.84,
+            "lower": 0.6823,
+            "upper": 1.0154,
+            "draws": 10000,
+            "dates": 120
+          },
+          {
+            "group": "Dec",
+            "games": 638,
+            "k": 0.8282,
+            "lower": 0.6626,
+            "upper": 1.0072,
+            "draws": 10000,
+            "dates": 87
+          },
+          {
+            "group": "Jan",
+            "games": 684,
+            "k": 0.8223,
+            "lower": 0.6573,
+            "upper": 1.003,
+            "draws": 10000,
+            "dates": 93
+          },
+          {
+            "group": "Feb",
+            "games": 500,
+            "k": 0.9555,
+            "lower": 0.7442,
+            "upper": 1.2009,
+            "draws": 10000,
+            "dates": 67
+          },
+          {
+            "group": "Mar",
+            "games": 688,
+            "k": 0.9001,
+            "lower": 0.739,
+            "upper": 1.0749,
+            "draws": 10000,
+            "dates": 93
+          },
+          {
+            "group": "Apr",
+            "games": 265,
+            "k": 0.7581,
+            "lower": 0.583,
+            "upper": 0.9966,
+            "draws": 10000,
+            "dates": 29
+          }
+        ],
+        "gamesOutsideGroups": 0
+      },
+      "v2AbsZThirds": {
+        "cuts": [
+          0.2761,
+          0.6214
+        ],
+        "thirds": [
+          {
+            "third": "low |z|",
+            "absZRange": [
+              0.0004,
+              0.2757
+            ],
+            "meanAbsP": 0.0543,
+            "games": 1230,
+            "k": 1.1569,
+            "lower": 0.7193,
+            "upper": 1.6056,
+            "draws": 10000,
+            "dates": 441
+          },
+          {
+            "third": "middle |z|",
+            "absZRange": [
+              0.2761,
+              0.6208
+            ],
+            "meanAbsP": 0.1686,
+            "games": 1230,
+            "k": 0.7823,
+            "lower": 0.6244,
+            "upper": 0.9422,
+            "draws": 10000,
+            "dates": 452
+          },
+          {
+            "third": "high |z|",
+            "absZRange": [
+              0.6214,
+              2.1042
+            ],
+            "meanAbsP": 0.321,
+            "games": 1230,
+            "k": 0.8614,
+            "lower": 0.7802,
+            "upper": 0.9494,
+            "draws": 10000,
+            "dates": 438
+          }
+        ]
+      },
+      "v2Logit": {
+        "games": 3690,
+        "k": 0.8441,
+        "lower": 0.7669,
+        "upper": 0.9266,
+        "note": "logit(p_c) = k * logit(p); not comparable in size to the probit k only through the scale"
+      },
+      "spreadRatio": {
+        "note": "ratio = RMS of v2's stated predictive spread sqrt(sigma^2 + Var(mu)) / RMS of uncapped margin residual (margin - mu). Below 1: stated spread too narrow.",
+        "v2": {
+          "pooled": {
+            "games": 3690,
+            "rmsStatedSpread": 10.9147,
+            "rmsResidual": 13.4306,
+            "meanResidual": 0.2714,
+            "ratio": 0.8127
+          },
+          "bySeason": [
+            {
+              "season": 2022,
+              "games": 1230,
+              "rmsStatedSpread": 10.9142,
+              "rmsResidual": 13.7875,
+              "meanResidual": -0.0346,
+              "ratio": 0.7916
+            },
+            {
+              "season": 2023,
+              "games": 1230,
+              "rmsStatedSpread": 10.9151,
+              "rmsResidual": 12.6685,
+              "meanResidual": 0.4937,
+              "ratio": 0.8616
+            },
+            {
+              "season": 2024,
+              "games": 1230,
+              "rmsStatedSpread": 10.9149,
+              "rmsResidual": 13.8041,
+              "meanResidual": 0.3551,
+              "ratio": 0.7907
+            }
+          ]
+        },
+        "v1ForReference": {
+          "pooled": {
+            "games": 10749,
+            "rmsStatedSpread": 10.9228,
+            "rmsResidual": 13.174,
+            "meanResidual": 0.0754,
+            "ratio": 0.8291
+          },
+          "bySeason": [
+            {
+              "season": 2016,
+              "games": 1230,
+              "rmsStatedSpread": 10.9116,
+              "rmsResidual": 11.7746,
+              "meanResidual": 0.2694,
+              "ratio": 0.9267
+            },
+            {
+              "season": 2017,
+              "games": 1230,
+              "rmsStatedSpread": 10.913,
+              "rmsResidual": 12.7052,
+              "meanResidual": 0.425,
+              "ratio": 0.8589
+            },
+            {
+              "season": 2018,
+              "games": 1230,
+              "rmsStatedSpread": 10.9158,
+              "rmsResidual": 12.5867,
+              "meanResidual": -0.5429,
+              "ratio": 0.8673
+            },
+            {
+              "season": 2019,
+              "games": 1230,
+              "rmsStatedSpread": 10.9149,
+              "rmsResidual": 13.1356,
+              "meanResidual": 0.2867,
+              "ratio": 0.8309
+            },
+            {
+              "season": 2020,
+              "games": 1059,
+              "rmsStatedSpread": 10.9677,
+              "rmsResidual": 12.9296,
+              "meanResidual": 0.1303,
+              "ratio": 0.8483
+            },
+            {
+              "season": 2021,
+              "games": 1080,
+              "rmsStatedSpread": 10.9472,
+              "rmsResidual": 14.1902,
+              "meanResidual": -0.8119,
+              "ratio": 0.7715
+            },
+            {
+              "season": 2022,
+              "games": 1230,
+              "rmsStatedSpread": 10.9141,
+              "rmsResidual": 14.1343,
+              "meanResidual": 0.0406,
+              "ratio": 0.7722
+            },
+            {
+              "season": 2023,
+              "games": 1230,
+              "rmsStatedSpread": 10.9151,
+              "rmsResidual": 12.9419,
+              "meanResidual": 0.5336,
+              "ratio": 0.8434
+            },
+            {
+              "season": 2024,
+              "games": 1230,
+              "rmsStatedSpread": 10.915,
+              "rmsResidual": 14.0589,
+              "meanResidual": 0.2469,
+              "ratio": 0.7764
+            }
+          ]
+        }
+      }
+    }
+  },
+  "A2": {
+    "note": "A2. Differences are calibrated minus raw: negative is better. Intervals: paired, game by game on identical game sets, 10,000 draws over whole ET dates, seed 20261130 (identical to the repository's pairedDateBootstrap for Brier, checked). Slopes: logit calibration fit with intercept (eval-metrics calibrationFit); 1 is ideal.",
+    "v2LeaveOneSeasonOut": {
+      "games": 3690,
+      "pooled": {
+        "brierRaw": 0.213927,
+        "brierCalibrated": 0.213367,
+        "brierDifference": {
+          "estimate": -0.00056,
+          "lower": -0.001304,
+          "upper": 0.00017,
+          "dates": 489
+        },
+        "logLossRaw": 0.616843,
+        "logLossCalibrated": 0.615003,
+        "logLossDifference": {
+          "estimate": -0.00184,
+          "lower": -0.004066,
+          "upper": 0.00038
+        },
+        "slopeBefore": 0.8384,
+        "interceptBefore": 0.0222,
+        "slopeAfter": 0.9956,
+        "interceptAfter": 0.0214
+      },
+      "perSeason": [
+        {
+          "season": 2022,
+          "games": 1230,
+          "kApplied": 0.8413,
+          "brierRaw": 0.21275,
+          "brierCalibrated": 0.212405,
+          "brierDifference": -0.000345,
+          "logLossRaw": 0.614187,
+          "logLossCalibrated": 0.612901,
+          "logLossDifference": -0.001285,
+          "slopeBefore": 0.8767,
+          "interceptBefore": -0.029,
+          "slopeAfter": 1.0536,
+          "interceptAfter": -0.029
+        },
+        {
+          "season": 2023,
+          "games": 1230,
+          "kApplied": 0.8807,
+          "brierRaw": 0.222868,
+          "brierCalibrated": 0.221997,
+          "brierDifference": -0.000871,
+          "logLossRaw": 0.638216,
+          "logLossCalibrated": 0.635108,
+          "logLossDifference": -0.003107,
+          "slopeBefore": 0.7353,
+          "interceptBefore": 0.1339,
+          "slopeAfter": 0.8421,
+          "interceptAfter": 0.1337
+        },
+        {
+          "season": 2024,
+          "games": 1230,
+          "kApplied": 0.8337,
+          "brierRaw": 0.206162,
+          "brierCalibrated": 0.205698,
+          "brierDifference": -0.000464,
+          "logLossRaw": 0.598126,
+          "logLossCalibrated": 0.596998,
+          "logLossDifference": -0.001128,
+          "slopeBefore": 0.8831,
+          "interceptBefore": -0.0356,
+          "slopeAfter": 1.0728,
+          "interceptAfter": -0.0357
+        }
+      ],
+      "seasonsSharingPooledBrierSign": 3,
+      "seasonsSharingPooledLogLossSign": 3,
+      "seasons": 3
+    },
+    "v1ForwardChaining": {
+      "note": "fit on 2015-16 .. S-1, applied to S, S = 2017-18 .. 2023-24",
+      "games": 8289,
+      "pooled": {
+        "brierRaw": 0.21845,
+        "brierCalibrated": 0.217958,
+        "brierDifference": {
+          "estimate": -0.000492,
+          "lower": -0.000804,
+          "upper": -0.000187,
+          "dates": 1115
+        },
+        "logLossRaw": 0.626948,
+        "logLossCalibrated": 0.625365,
+        "logLossDifference": {
+          "estimate": -0.001583,
+          "lower": -0.002496,
+          "upper": -0.000687
+        },
+        "slopeBefore": 0.8366,
+        "interceptBefore": 0.0235,
+        "slopeAfter": 0.9283,
+        "interceptAfter": 0.0228
+      },
+      "perSeason": [
+        {
+          "season": 2018,
+          "games": 1230,
+          "kApplied": 0.9409,
+          "brierRaw": 0.214173,
+          "brierCalibrated": 0.214066,
+          "brierDifference": -0.000107,
+          "logLossRaw": 0.617097,
+          "logLossCalibrated": 0.616723,
+          "logLossDifference": -0.000374,
+          "slopeBefore": 0.9314,
+          "interceptBefore": -0.0078,
+          "slopeAfter": 0.9938,
+          "interceptAfter": -0.0079
+        },
+        {
+          "season": 2019,
+          "games": 1230,
+          "kApplied": 0.9376,
+          "brierRaw": 0.212692,
+          "brierCalibrated": 0.212412,
+          "brierDifference": -0.00028,
+          "logLossRaw": 0.613541,
+          "logLossCalibrated": 0.612708,
+          "logLossDifference": -0.000833,
+          "slopeBefore": 0.848,
+          "interceptBefore": 0.1153,
+          "slopeAfter": 0.9084,
+          "interceptAfter": 0.1154
+        },
+        {
+          "season": 2020,
+          "games": 1059,
+          "kApplied": 0.9263,
+          "brierRaw": 0.217842,
+          "brierCalibrated": 0.217283,
+          "brierDifference": -0.000559,
+          "logLossRaw": 0.624028,
+          "logLossCalibrated": 0.622595,
+          "logLossDifference": -0.001433,
+          "slopeBefore": 0.8451,
+          "interceptBefore": -0.0181,
+          "slopeAfter": 0.9167,
+          "interceptAfter": -0.018
+        },
+        {
+          "season": 2021,
+          "games": 1080,
+          "kApplied": 0.9128,
+          "brierRaw": 0.227818,
+          "brierCalibrated": 0.226808,
+          "brierDifference": -0.001011,
+          "logLossRaw": 0.648883,
+          "logLossCalibrated": 0.645713,
+          "logLossDifference": -0.00317,
+          "slopeBefore": 0.7271,
+          "interceptBefore": -0.0008,
+          "slopeAfter": 0.8012,
+          "interceptAfter": -0.0008
+        },
+        {
+          "season": 2022,
+          "games": 1230,
+          "kApplied": 0.887,
+          "brierRaw": 0.220062,
+          "brierCalibrated": 0.219452,
+          "brierDifference": -0.00061,
+          "logLossRaw": 0.632628,
+          "logLossCalibrated": 0.630102,
+          "logLossDifference": -0.002527,
+          "slopeBefore": 0.8097,
+          "interceptBefore": -0.0083,
+          "slopeAfter": 0.9203,
+          "interceptAfter": -0.0085
+        },
+        {
+          "season": 2023,
+          "games": 1230,
+          "kApplied": 0.8762,
+          "brierRaw": 0.227772,
+          "brierCalibrated": 0.227042,
+          "brierDifference": -0.00073,
+          "logLossRaw": 0.648316,
+          "logLossCalibrated": 0.64591,
+          "logLossDifference": -0.002406,
+          "slopeBefore": 0.7358,
+          "interceptBefore": 0.1318,
+          "slopeAfter": 0.8459,
+          "interceptAfter": 0.1316
+        },
+        {
+          "season": 2024,
+          "games": 1230,
+          "kApplied": 0.8678,
+          "brierRaw": 0.209852,
+          "brierCalibrated": 0.20963,
+          "brierDifference": -0.000221,
+          "logLossRaw": 0.606412,
+          "logLossCalibrated": 0.605903,
+          "logLossDifference": -0.00051,
+          "slopeBefore": 0.9232,
+          "interceptBefore": -0.0617,
+          "slopeAfter": 1.0736,
+          "interceptAfter": -0.0618
+        }
+      ],
+      "seasonsSharingPooledBrierSign": 7,
+      "seasonsSharingPooledLogLossSign": 7,
+      "seasons": 7
+    }
+  },
+  "A3": {
+    "note": "A3. v2 as it is versus v2 with the simulator's game spread sigma/k_reg (filter keeps sigma). 4,000 iterations, v4 A5's seasons (2015-16 to 2018-19 and 2021-22 to 2023-24, 210 team-seasons). On 2015-16 to 2018-19 v2 = v1's ratings (no reports, no box scores): simulated by references.v1SeasonAt. Differences are wide minus as-is; lower is better for both. The inclusion rule is applied to the seven-season pool; the 2021-22 to 2023-24 part is shown beside it.",
+    "kReg": 0.85,
+    "simulatorSigma": 12.352941176470589,
+    "iterations": 4000,
+    "checkpoints": [
+      {
+        "checkpoint": "dec1",
+        "reproduction": {
+          "v1": {
+            "makePlayoffsBrier": 0.13376,
+            "winRmse": 6.109,
+            "registered": {
+              "teamSeasons": 210,
+              "makePlayoffsBrier": 0.13376,
+              "winRmse": 6.109
+            }
+          },
+          "v2On2022to2024": {
+            "makePlayoffsBrier": 0.1429,
+            "winRmse": 6.5,
+            "registered": {
+              "makePlayoffsBrier": 0.1429,
+              "winRmse": 6.5
+            }
+          },
+          "v1CopyMaxAbsDiff": 0
+        },
+        "sevenSeasons": {
+          "teamSeasons": 210,
+          "v2": {
+            "makePlayoffsBrier": 0.130537,
+            "winRmse": 6.081
+          },
+          "v2Wide": {
+            "makePlayoffsBrier": 0.130758,
+            "winRmse": 6.004
+          },
+          "difference": {
+            "makePlayoffsBrier": 0.000221,
+            "winRmse": -0.077
+          },
+          "monteCarloSeOfBrierDifference": 0.000491,
+          "withinLimits": true
+        },
+        "reportSeasons2022to2024": {
+          "teamSeasons": 90,
+          "v2": {
+            "makePlayoffsBrier": 0.142877,
+            "winRmse": 6.497
+          },
+          "v2Wide": {
+            "makePlayoffsBrier": 0.142866,
+            "winRmse": 6.353
+          },
+          "difference": {
+            "makePlayoffsBrier": -1.1e-05,
+            "winRmse": -0.144
+          }
+        },
+        "perSeason": [
+          {
+            "season": 2016,
+            "v2": {
+              "makePlayoffsBrier": 0.125366,
+              "winRmse": 5.78
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.127094,
+              "winRmse": 5.94
+            }
+          },
+          {
+            "season": 2017,
+            "v2": {
+              "makePlayoffsBrier": 0.12922,
+              "winRmse": 5.727
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.129422,
+              "winRmse": 5.525
+            }
+          },
+          {
+            "season": 2018,
+            "v2": {
+              "makePlayoffsBrier": 0.103392,
+              "winRmse": 5.637
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.103883,
+              "winRmse": 5.619
+            }
+          },
+          {
+            "season": 2019,
+            "v2": {
+              "makePlayoffsBrier": 0.127148,
+              "winRmse": 5.849
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.126306,
+              "winRmse": 5.821
+            }
+          },
+          {
+            "season": 2022,
+            "v2": {
+              "makePlayoffsBrier": 0.154597,
+              "winRmse": 7.562
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.15513,
+              "winRmse": 7.316
+            }
+          },
+          {
+            "season": 2023,
+            "v2": {
+              "makePlayoffsBrier": 0.174969,
+              "winRmse": 5.867
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.175065,
+              "winRmse": 5.607
+            }
+          },
+          {
+            "season": 2024,
+            "v2": {
+              "makePlayoffsBrier": 0.099064,
+              "winRmse": 5.919
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.098403,
+              "winRmse": 6.011
+            }
+          }
+        ]
+      },
+      {
+        "checkpoint": "feb1",
+        "reproduction": {
+          "v1": {
+            "makePlayoffsBrier": 0.081216,
+            "winRmse": 3.546,
+            "registered": {
+              "teamSeasons": 210,
+              "makePlayoffsBrier": 0.081216,
+              "winRmse": 3.546
+            }
+          },
+          "v2On2022to2024": {
+            "makePlayoffsBrier": 0.0958,
+            "winRmse": 3.75,
+            "registered": {
+              "makePlayoffsBrier": 0.0958,
+              "winRmse": 3.76
+            }
+          },
+          "v1CopyMaxAbsDiff": 0
+        },
+        "sevenSeasons": {
+          "teamSeasons": 210,
+          "v2": {
+            "makePlayoffsBrier": 0.078531,
+            "winRmse": 3.567
+          },
+          "v2Wide": {
+            "makePlayoffsBrier": 0.078374,
+            "winRmse": 3.576
+          },
+          "difference": {
+            "makePlayoffsBrier": -0.000157,
+            "winRmse": 0.008
+          },
+          "monteCarloSeOfBrierDifference": 0.000386,
+          "withinLimits": true
+        },
+        "reportSeasons2022to2024": {
+          "teamSeasons": 90,
+          "v2": {
+            "makePlayoffsBrier": 0.09584,
+            "winRmse": 3.755
+          },
+          "v2Wide": {
+            "makePlayoffsBrier": 0.095981,
+            "winRmse": 3.719
+          },
+          "difference": {
+            "makePlayoffsBrier": 0.00014,
+            "winRmse": -0.035
+          }
+        },
+        "perSeason": [
+          {
+            "season": 2016,
+            "v2": {
+              "makePlayoffsBrier": 0.072472,
+              "winRmse": 3.163
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.071191,
+              "winRmse": 3.234
+            }
+          },
+          {
+            "season": 2017,
+            "v2": {
+              "makePlayoffsBrier": 0.061579,
+              "winRmse": 2.504
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.058981,
+              "winRmse": 2.534
+            }
+          },
+          {
+            "season": 2018,
+            "v2": {
+              "makePlayoffsBrier": 0.053001,
+              "winRmse": 4.372
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.0542,
+              "winRmse": 4.499
+            }
+          },
+          {
+            "season": 2019,
+            "v2": {
+              "makePlayoffsBrier": 0.075146,
+              "winRmse": 3.377
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.076306,
+              "winRmse": 3.298
+            }
+          },
+          {
+            "season": 2022,
+            "v2": {
+              "makePlayoffsBrier": 0.10624,
+              "winRmse": 3.203
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.108248,
+              "winRmse": 3.272
+            }
+          },
+          {
+            "season": 2023,
+            "v2": {
+              "makePlayoffsBrier": 0.112591,
+              "winRmse": 3.09
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.110801,
+              "winRmse": 3.07
+            }
+          },
+          {
+            "season": 2024,
+            "v2": {
+              "makePlayoffsBrier": 0.068689,
+              "winRmse": 4.742
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.068892,
+              "winRmse": 4.622
+            }
+          }
+        ]
+      },
+      {
+        "checkpoint": "apr1",
+        "reproduction": {
+          "v1": {
+            "makePlayoffsBrier": 0.032983,
+            "winRmse": 1.187,
+            "registered": {
+              "teamSeasons": 210,
+              "makePlayoffsBrier": 0.032983,
+              "winRmse": 1.187
+            }
+          },
+          "v2On2022to2024": {
+            "makePlayoffsBrier": 0.041,
+            "winRmse": 1.07,
+            "registered": {
+              "makePlayoffsBrier": 0.041,
+              "winRmse": 1.07
+            }
+          },
+          "v1CopyMaxAbsDiff": 0
+        },
+        "sevenSeasons": {
+          "teamSeasons": 210,
+          "v2": {
+            "makePlayoffsBrier": 0.029904,
+            "winRmse": 1.181
+          },
+          "v2Wide": {
+            "makePlayoffsBrier": 0.030645,
+            "winRmse": 1.165
+          },
+          "difference": {
+            "makePlayoffsBrier": 0.000741,
+            "winRmse": -0.016
+          },
+          "monteCarloSeOfBrierDifference": 0.000251,
+          "withinLimits": true
+        },
+        "reportSeasons2022to2024": {
+          "teamSeasons": 90,
+          "v2": {
+            "makePlayoffsBrier": 0.04101,
+            "winRmse": 1.072
+          },
+          "v2Wide": {
+            "makePlayoffsBrier": 0.042947,
+            "winRmse": 1.047
+          },
+          "difference": {
+            "makePlayoffsBrier": 0.001937,
+            "winRmse": -0.025
+          }
+        },
+        "perSeason": [
+          {
+            "season": 2016,
+            "v2": {
+              "makePlayoffsBrier": 0.044036,
+              "winRmse": 1.174
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.041859,
+              "winRmse": 1.178
+            }
+          },
+          {
+            "season": 2017,
+            "v2": {
+              "makePlayoffsBrier": 0.024362,
+              "winRmse": 1.455
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.024767,
+              "winRmse": 1.436
+            }
+          },
+          {
+            "season": 2018,
+            "v2": {
+              "makePlayoffsBrier": 0.006492,
+              "winRmse": 1.208
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.006381,
+              "winRmse": 1.193
+            }
+          },
+          {
+            "season": 2019,
+            "v2": {
+              "makePlayoffsBrier": 0.011408,
+              "winRmse": 1.165
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.012667,
+              "winRmse": 1.159
+            }
+          },
+          {
+            "season": 2022,
+            "v2": {
+              "makePlayoffsBrier": 0.047686,
+              "winRmse": 1.007
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.052366,
+              "winRmse": 0.992
+            }
+          },
+          {
+            "season": 2023,
+            "v2": {
+              "makePlayoffsBrier": 0.042792,
+              "winRmse": 0.901
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.043232,
+              "winRmse": 0.881
+            }
+          },
+          {
+            "season": 2024,
+            "v2": {
+              "makePlayoffsBrier": 0.032551,
+              "winRmse": 1.274
+            },
+            "v2Wide": {
+              "makePlayoffsBrier": 0.033242,
+              "winRmse": 1.236
+            }
+          }
+        ]
+      }
+    ],
+    "pooledOverCheckpoints": {
+      "v2": 0.079657,
+      "v2Wide": 0.079926,
+      "difference": 0.000268
+    },
+    "inclusionRule": {
+      "everyCheckpointWithinLimits": true,
+      "pooledBrierLower": false,
+      "includeSimulatorSpread": false
+    },
+    "problems": [
+      "v2 T4 feb1 does not reproduce"
+    ]
+  },
+  "A4": {
+    "note": "Stage B design by simulation; no live result used. Brier differences calibrated minus raw (negative better). R1: interval wholly below zero. R2: estimate < 0 and upper < +0.0005. R3: no-intercept probit k interval excludes 1 (R3Below1: upper < 1).",
+    "kReg": 0.85,
+    "cells": [
+      {
+        "kappa": 1,
+        "N": 300,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 43.35975,
+        "brierDifference": {
+          "mean": 0.0006736474193214457,
+          "sd": 0.0012153387770800226,
+          "p05": -0.0013722254226016207,
+          "p50": 0.0006862546684603647,
+          "p95": 0.0027082382487231146,
+          "shareNegative": 0.285,
+          "meanUpper": 0.002981712196453991
+        },
+        "passRates": {
+          "R1": 0.00425,
+          "R2": 0.014,
+          "R3": 0.06,
+          "R3Below1": 0.01975,
+          "R3Above1": 0.04025,
+          "intervalWhollyBelowZero": 0.00425
+        },
+        "kHat": {
+          "mean": 1.010098784895999
+        },
+        "gridFallbacks": 762
+      },
+      {
+        "kappa": 1,
+        "N": 500,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 71.8695,
+        "brierDifference": {
+          "mean": 0.0006349852802390932,
+          "sd": 0.0009532902883959138,
+          "p05": -0.0009257943334694272,
+          "p50": 0.0006351896443952287,
+          "p95": 0.002175954680408445,
+          "shareNegative": 0.257,
+          "meanUpper": 0.002444716149504707
+        },
+        "passRates": {
+          "R1": 0.004,
+          "R2": 0.01625,
+          "R3": 0.057,
+          "R3Below1": 0.02325,
+          "R3Above1": 0.03375,
+          "intervalWhollyBelowZero": 0.004
+        },
+        "kHat": {
+          "mean": 1.000938518623814
+        },
+        "gridFallbacks": 3
+      },
+      {
+        "kappa": 1,
+        "N": 700,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 100.358,
+        "brierDifference": {
+          "mean": 0.0006583497812679223,
+          "sd": 0.0008076627712276943,
+          "p05": -0.0006874978843669031,
+          "p50": 0.0006740707909413268,
+          "p95": 0.0019504851903352316,
+          "shareNegative": 0.20375,
+          "meanUpper": 0.0021905132600509108
+        },
+        "passRates": {
+          "R1": 0.0025,
+          "R2": 0.0175,
+          "R3": 0.0595,
+          "R3Below1": 0.027,
+          "R3Above1": 0.0325,
+          "intervalWhollyBelowZero": 0.0025
+        },
+        "kHat": {
+          "mean": 1.0032742352086614
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 1,
+        "N": 900,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 128.887,
+        "brierDifference": {
+          "mean": 0.0006483215022857181,
+          "sd": 0.0007055492047336794,
+          "p05": -0.0005073802214596738,
+          "p50": 0.000651773095396762,
+          "p95": 0.001805295105016749,
+          "shareNegative": 0.183,
+          "meanUpper": 0.0020085324225266404
+        },
+        "passRates": {
+          "R1": 0.00175,
+          "R2": 0.0105,
+          "R3": 0.056,
+          "R3Below1": 0.024,
+          "R3Above1": 0.032,
+          "intervalWhollyBelowZero": 0.00175
+        },
+        "kHat": {
+          "mean": 1.0006701215376044
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.95,
+        "N": 300,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 43.3035,
+        "brierDifference": {
+          "mean": 0.000253327547252917,
+          "sd": 0.001263308001545977,
+          "p05": -0.0018896476103195162,
+          "p50": 0.0002505255591720376,
+          "p95": 0.002320487165128334,
+          "shareNegative": 0.40875,
+          "meanUpper": 0.0025993581699987507
+        },
+        "passRates": {
+          "R1": 0.0145,
+          "R2": 0.04525,
+          "R3": 0.078,
+          "R3Below1": 0.059,
+          "R3Above1": 0.019,
+          "intervalWhollyBelowZero": 0.0145
+        },
+        "kHat": {
+          "mean": 0.9582968966068863
+        },
+        "gridFallbacks": 686
+      },
+      {
+        "kappa": 0.95,
+        "N": 500,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 71.94225,
+        "brierDifference": {
+          "mean": 0.0001979448531404113,
+          "sd": 0.000954605340724398,
+          "p05": -0.0013910346689236066,
+          "p50": 0.00021251370092767232,
+          "p95": 0.0017532832298172531,
+          "shareNegative": 0.41625,
+          "meanUpper": 0.0020380153137784696
+        },
+        "passRates": {
+          "R1": 0.0135,
+          "R2": 0.04775,
+          "R3": 0.07725,
+          "R3Below1": 0.06675,
+          "R3Above1": 0.0105,
+          "intervalWhollyBelowZero": 0.0135
+        },
+        "kHat": {
+          "mean": 0.9507724374058375
+        },
+        "gridFallbacks": 1
+      },
+      {
+        "kappa": 0.95,
+        "N": 700,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 100.582,
+        "brierDifference": {
+          "mean": 0.0002121945657479504,
+          "sd": 0.0008222854613871058,
+          "p05": -0.0011483972437089987,
+          "p50": 0.00022490742254640132,
+          "p95": 0.0015541680743972977,
+          "shareNegative": 0.389,
+          "meanUpper": 0.0017720647037421742
+        },
+        "passRates": {
+          "R1": 0.0135,
+          "R2": 0.05525,
+          "R3": 0.08625,
+          "R3Below1": 0.07575,
+          "R3Above1": 0.0105,
+          "intervalWhollyBelowZero": 0.0135
+        },
+        "kHat": {
+          "mean": 0.9510681067559017
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.95,
+        "N": 900,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 128.95525,
+        "brierDifference": {
+          "mean": 0.00024813297338030526,
+          "sd": 0.0007041003693042822,
+          "p05": -0.0009173715806925196,
+          "p50": 0.00024513809387756923,
+          "p95": 0.0014346765473301746,
+          "shareNegative": 0.35875,
+          "meanUpper": 0.0016278356432739656
+        },
+        "passRates": {
+          "R1": 0.008,
+          "R2": 0.04825,
+          "R3": 0.08475,
+          "R3Below1": 0.07725,
+          "R3Above1": 0.0075,
+          "intervalWhollyBelowZero": 0.008
+        },
+        "kHat": {
+          "mean": 0.9537604603667036
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.9,
+        "N": 300,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 43.29025,
+        "brierDifference": {
+          "mean": -0.00021785352313840144,
+          "sd": 0.0012986023663069716,
+          "p05": -0.0023962861875712195,
+          "p50": -0.00019843031273813003,
+          "p95": 0.001844785710961178,
+          "shareNegative": 0.56175,
+          "meanUpper": 0.002171997981157417
+        },
+        "passRates": {
+          "R1": 0.043,
+          "R2": 0.08875,
+          "R3": 0.114,
+          "R3Below1": 0.106,
+          "R3Above1": 0.008,
+          "intervalWhollyBelowZero": 0.043
+        },
+        "kHat": {
+          "mean": 0.906383731784536
+        },
+        "gridFallbacks": 422
+      },
+      {
+        "kappa": 0.9,
+        "N": 500,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 71.8155,
+        "brierDifference": {
+          "mean": -0.00025244398499081285,
+          "sd": 0.000968165456128837,
+          "p05": -0.0018590870964096619,
+          "p50": -0.00024887034001536704,
+          "p95": 0.0013443312061517678,
+          "shareNegative": 0.60225,
+          "meanUpper": 0.0016184922656336158
+        },
+        "passRates": {
+          "R1": 0.03975,
+          "R2": 0.11325,
+          "R3": 0.15475,
+          "R3Below1": 0.15075,
+          "R3Above1": 0.004,
+          "intervalWhollyBelowZero": 0.03975
+        },
+        "kHat": {
+          "mean": 0.9000015345619126
+        },
+        "gridFallbacks": 1
+      },
+      {
+        "kappa": 0.9,
+        "N": 700,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 100.448,
+        "brierDifference": {
+          "mean": -0.00019034897869567768,
+          "sd": 0.0008146335226608073,
+          "p05": -0.001553006754013502,
+          "p50": -0.0001660597559139282,
+          "p95": 0.0011257809885712386,
+          "shareNegative": 0.5895,
+          "meanUpper": 0.0013982235617973396
+        },
+        "passRates": {
+          "R1": 0.037,
+          "R2": 0.1245,
+          "R3": 0.1845,
+          "R3Below1": 0.1825,
+          "R3Above1": 0.002,
+          "intervalWhollyBelowZero": 0.037
+        },
+        "kHat": {
+          "mean": 0.9048440514912022
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.9,
+        "N": 900,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 129.063,
+        "brierDifference": {
+          "mean": -0.00022365849460361157,
+          "sd": 0.0007512646745036863,
+          "p05": -0.0014573738263711194,
+          "p50": -0.00020535897274906968,
+          "p95": 0.0009713030639255921,
+          "shareNegative": 0.6075,
+          "meanUpper": 0.001180166423987032
+        },
+        "passRates": {
+          "R1": 0.051,
+          "R2": 0.171,
+          "R3": 0.2525,
+          "R3Below1": 0.2505,
+          "R3Above1": 0.002,
+          "intervalWhollyBelowZero": 0.051
+        },
+        "kHat": {
+          "mean": 0.9009672578475866
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.85,
+        "N": 300,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 43.2965,
+        "brierDifference": {
+          "mean": -0.0007021129545052128,
+          "sd": 0.0012856887126847956,
+          "p05": -0.002840773578918843,
+          "p50": -0.0006765082120290052,
+          "p95": 0.0013741378108938528,
+          "shareNegative": 0.70425,
+          "meanUpper": 0.0017258279947733677
+        },
+        "passRates": {
+          "R1": 0.07825,
+          "R2": 0.1575,
+          "R3": 0.19625,
+          "R3Below1": 0.193,
+          "R3Above1": 0.00325,
+          "intervalWhollyBelowZero": 0.07825
+        },
+        "kHat": {
+          "mean": 0.8546135435557995
+        },
+        "gridFallbacks": 293
+      },
+      {
+        "kappa": 0.85,
+        "N": 500,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 71.9185,
+        "brierDifference": {
+          "mean": -0.0006246257773757988,
+          "sd": 0.001010703422611355,
+          "p05": -0.0023211366640671677,
+          "p50": -0.000620373389634207,
+          "p95": 0.0010160065637898463,
+          "shareNegative": 0.72375,
+          "meanUpper": 0.0012737541643377164
+        },
+        "passRates": {
+          "R1": 0.0995,
+          "R2": 0.20725,
+          "R3": 0.2755,
+          "R3Below1": 0.275,
+          "R3Above1": 0.0005,
+          "intervalWhollyBelowZero": 0.0995
+        },
+        "kHat": {
+          "mean": 0.8580626019386387
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.85,
+        "N": 700,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 100.35125,
+        "brierDifference": {
+          "mean": -0.0006758211812683268,
+          "sd": 0.0008305700756881827,
+          "p05": -0.0020247789356764422,
+          "p50": -0.0006796205792297181,
+          "p95": 0.0006731430248040199,
+          "shareNegative": 0.7905,
+          "meanUpper": 0.0009398924057221761
+        },
+        "passRates": {
+          "R1": 0.11175,
+          "R2": 0.2855,
+          "R3": 0.38425,
+          "R3Below1": 0.384,
+          "R3Above1": 0.00025,
+          "intervalWhollyBelowZero": 0.11175
+        },
+        "kHat": {
+          "mean": 0.8525257148715399
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.85,
+        "N": 900,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 128.96425,
+        "brierDifference": {
+          "mean": -0.0006769167078756983,
+          "sd": 0.0007565980440570186,
+          "p05": -0.0019234996955078396,
+          "p50": -0.0006757549597042775,
+          "p95": 0.0005471420483630282,
+          "shareNegative": 0.811,
+          "meanUpper": 0.0007514300315305935
+        },
+        "passRates": {
+          "R1": 0.14825,
+          "R2": 0.3585,
+          "R3": 0.47925,
+          "R3Below1": 0.479,
+          "R3Above1": 0.00025,
+          "intervalWhollyBelowZero": 0.14825
+        },
+        "kHat": {
+          "mean": 0.8509081362430259
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.8,
+        "N": 300,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 43.33275,
+        "brierDifference": {
+          "mean": -0.0011276721542982013,
+          "sd": 0.001300782865233596,
+          "p05": -0.003259015185973502,
+          "p50": -0.0011240800825511549,
+          "p95": 0.000995280507670232,
+          "shareNegative": 0.80375,
+          "meanUpper": 0.0013383075836503001
+        },
+        "passRates": {
+          "R1": 0.1355,
+          "R2": 0.24975,
+          "R3": 0.301,
+          "R3Below1": 0.3,
+          "R3Above1": 0.001,
+          "intervalWhollyBelowZero": 0.1355
+        },
+        "kHat": {
+          "mean": 0.8090472009756681
+        },
+        "gridFallbacks": 207
+      },
+      {
+        "kappa": 0.8,
+        "N": 500,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 71.82575,
+        "brierDifference": {
+          "mean": -0.0011410303921668577,
+          "sd": 0.0010155482872682585,
+          "p05": -0.00279819367809362,
+          "p50": -0.0011259352580054612,
+          "p95": 0.0005335939502757378,
+          "shareNegative": 0.867,
+          "meanUpper": 0.000788457368085183
+        },
+        "passRates": {
+          "R1": 0.21025,
+          "R2": 0.37975,
+          "R3": 0.46775,
+          "R3Below1": 0.46725,
+          "R3Above1": 0.0005,
+          "intervalWhollyBelowZero": 0.21025
+        },
+        "kHat": {
+          "mean": 0.8036941718625266
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.8,
+        "N": 700,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 100.3985,
+        "brierDifference": {
+          "mean": -0.0011197165246240334,
+          "sd": 0.0008377013263804277,
+          "p05": -0.002484222585945239,
+          "p50": -0.0011087315632758205,
+          "p95": 0.00023859937644302574,
+          "shareNegative": 0.90625,
+          "meanUpper": 0.0005221798758593327
+        },
+        "passRates": {
+          "R1": 0.2605,
+          "R2": 0.4865,
+          "R3": 0.59725,
+          "R3Below1": 0.59725,
+          "R3Above1": 0,
+          "intervalWhollyBelowZero": 0.2605
+        },
+        "kHat": {
+          "mean": 0.8044166684919194
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.8,
+        "N": 900,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 128.988,
+        "brierDifference": {
+          "mean": -0.0011368219052977683,
+          "sd": 0.0007478469353832325,
+          "p05": -0.0023401891098113457,
+          "p50": -0.0011495668225143796,
+          "p95": 0.00011084810433846379,
+          "shareNegative": 0.93175,
+          "meanUpper": 0.0003185330167608539
+        },
+        "passRates": {
+          "R1": 0.32825,
+          "R2": 0.602,
+          "R3": 0.718,
+          "R3Below1": 0.718,
+          "R3Above1": 0,
+          "intervalWhollyBelowZero": 0.32825
+        },
+        "kHat": {
+          "mean": 0.8028151912328764
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.75,
+        "N": 300,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 43.3165,
+        "brierDifference": {
+          "mean": -0.0016334180219403785,
+          "sd": 0.0013139545302504887,
+          "p05": -0.0037907018412198256,
+          "p50": -0.0016125663849961228,
+          "p95": 0.0004862080037949967,
+          "shareNegative": 0.89625,
+          "meanUpper": 0.0008757940612262735
+        },
+        "passRates": {
+          "R1": 0.243,
+          "R2": 0.36875,
+          "R3": 0.4445,
+          "R3Below1": 0.444,
+          "R3Above1": 0.0005,
+          "intervalWhollyBelowZero": 0.243
+        },
+        "kHat": {
+          "mean": 0.7556339575554822
+        },
+        "gridFallbacks": 119
+      },
+      {
+        "kappa": 0.75,
+        "N": 500,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 71.78125,
+        "brierDifference": {
+          "mean": -0.001650450572852827,
+          "sd": 0.001032171382220622,
+          "p05": -0.0033774798454156503,
+          "p50": -0.0016385948058883697,
+          "p95": 3.8547727108343114e-05,
+          "shareNegative": 0.947,
+          "meanUpper": 0.0003179210827195403
+        },
+        "passRates": {
+          "R1": 0.36625,
+          "R2": 0.569,
+          "R3": 0.669,
+          "R3Below1": 0.669,
+          "R3Above1": 0,
+          "intervalWhollyBelowZero": 0.36625
+        },
+        "kHat": {
+          "mean": 0.7506309206418641
+        },
+        "gridFallbacks": 1
+      },
+      {
+        "kappa": 0.75,
+        "N": 700,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 100.364,
+        "brierDifference": {
+          "mean": -0.0016158792253603265,
+          "sd": 0.0008763031025903072,
+          "p05": -0.003036421293613063,
+          "p50": -0.0016116247442214766,
+          "p95": -0.00018086997182557174,
+          "shareNegative": 0.9685,
+          "meanUpper": 5.3696852429544705e-05
+        },
+        "passRates": {
+          "R1": 0.473,
+          "R2": 0.7005,
+          "R3": 0.79425,
+          "R3Below1": 0.79425,
+          "R3Above1": 0,
+          "intervalWhollyBelowZero": 0.473
+        },
+        "kHat": {
+          "mean": 0.7539962127067538
+        },
+        "gridFallbacks": 0
+      },
+      {
+        "kappa": 0.75,
+        "N": 900,
+        "kReg": 0.85,
+        "seasons": 4000,
+        "draws": 10000,
+        "meanDays": 128.92975,
+        "brierDifference": {
+          "mean": -0.0016064587757682904,
+          "sd": 0.0007644920136932649,
+          "p05": -0.002880121828362875,
+          "p50": -0.0016147959092793244,
+          "p95": -0.0003312845628331914,
+          "shareNegative": 0.981,
+          "meanUpper": -0.00013141605288304994
+        },
+        "passRates": {
+          "R1": 0.57825,
+          "R2": 0.80325,
+          "R3": 0.883,
+          "R3Below1": 0.883,
+          "R3Above1": 0,
+          "intervalWhollyBelowZero": 0.57825
+        },
+        "kHat": {
+          "mean": 0.7537224343144479
+        },
+        "gridFallbacks": 0
+      }
+    ],
+    "kIntervalValidation": {
+      "real": {
+        "kHat": 0.8527509240280029,
+        "oneStep": [
+          0.7781268642612901,
+          0.9290322655095897
+        ],
+        "full": [
+          0.7792072496657307,
+          0.9303637697871526
+        ],
+        "grid": [
+          0.7792072496660463,
+          0.9303637697875125
+        ],
+        "gridMaxAbsDrawDifference": 4.668487818548783e-13,
+        "gridFallbacks": 0
+      },
+      "simulatedSeasons": 90,
+      "gridR3DecisionAgreement": 1,
+      "oneStepMaxAbsEndpointDifference": 0.04636398117616913
+    }
+  }
+}
