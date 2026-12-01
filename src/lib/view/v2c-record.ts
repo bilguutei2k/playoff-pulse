@@ -5,7 +5,7 @@
 
 import { V2C_FIRST_ET_DATE, V2C_READING_GAMES } from "@/lib/season/params-v2c";
 import type { LedgerRow } from "@/lib/season/types";
-import { v2cCountedGames, v2cRunning } from "@/lib/season/v2c-readout";
+import { v2cRunning, v2cStanding } from "@/lib/season/v2c-readout";
 import { formatShortDay } from "@/lib/utils/dates";
 import { SMALL_SAMPLE_GAMES, SMALL_SAMPLE_LABEL } from "@/lib/view/record";
 
@@ -35,7 +35,8 @@ const metric = (value: number) => value.toFixed(3);
 
 export function v2cRecordLines(ledger: readonly LedgerRow[], firstEtDate: string = V2C_FIRST_ET_DATE): V2cLines {
   const since = formatShortDay(firstEtDate);
-  const count = v2cCountedGames(ledger, { firstEtDate });
+  // Frozen at the reading's prefix of the ledger once the counted set is complete, running before.
+  const { count } = v2cStanding(ledger, { firstEtDate });
   const running = v2cRunning(count.games);
   if (!running) {
     return {
@@ -54,7 +55,9 @@ export function v2cRecordLines(ledger: readonly LedgerRow[], firstEtDate: string
       progress: `${running.games} of ${V2C_READING_GAMES} games toward its one registered reading`,
       smallSample: running.games < SMALL_SAMPLE_GAMES ? SMALL_SAMPLE_LABEL(running.games) : null,
       status: count.complete
-        ? `All ${V2C_READING_GAMES} counted games are final. The registered reading is reported with the registration, not on this page.`
+        ? count.completeBy === "games"
+          ? `All ${V2C_READING_GAMES} counted games are final. The registered reading is reported with the registration, not on this page.`
+          : `Counting has closed with ${running.games} games. The registered reading is reported with the registration, not on this page.`
         : "Running numbers, not a reading.",
       rows: [
         { label: "v2c", brier: metric(running.v2c.brier), logLoss: metric(running.v2c.logLoss) },

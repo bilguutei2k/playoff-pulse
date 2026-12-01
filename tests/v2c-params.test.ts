@@ -5,9 +5,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  V2C_ABANDON_DAYS,
   V2C_BASE_MODEL_VERSION,
   V2C_FIRST_ET_DATE,
   V2C_K,
+  V2C_LAST_ET_DATE,
+  V2C_LEDGER_ET_DATES,
   V2C_MODEL_VERSION,
   V2C_READING_GAMES,
 } from "@/lib/season/params-v2c";
@@ -24,6 +27,9 @@ describe("v2c constants", () => {
     expect(V2C_K).toBe(0.85);
     expect(V2C_FIRST_ET_DATE).toBe("2026-12-02");
     expect(V2C_READING_GAMES).toBe(500);
+    expect(V2C_LAST_ET_DATE).toBe("2027-04-11");
+    expect(V2C_ABANDON_DAYS).toBe(7);
+    expect(V2C_LEDGER_ET_DATES).toEqual({ first: "2026-10-01", last: "2027-06-30" });
   });
 
   it("takes k by protocol A's rule: the primary estimate rounded to two decimals", () => {

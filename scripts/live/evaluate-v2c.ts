@@ -56,6 +56,8 @@ const asGame = (row: ScoredGame): V2cGame => ({
   gameId: row.id,
   etDate: etDate.get(row.id) as string,
   tipUtc: "",
+  sealKind: "final",
+  issuedAt: "",
   p: row.p,
   pc: row.p,
   homeWon: row.y === 1,

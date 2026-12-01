@@ -11,8 +11,10 @@ import {
   dateBootstrapMean,
   fitProbitK,
   v2cCountedGames,
+  v2cLedgerProblems,
   v2cReading,
   v2cRunning,
+  v2cStanding,
   v2cWord,
   type Interval,
 } from "@/lib/season/v2c-readout";
@@ -120,8 +122,9 @@ describe("running numbers and the reading", () => {
     expect(reading.dBrier.estimate).toBeCloseTo(reading.running.dBrier, 12);
     expect(reading.dLogLoss.estimate).toBeCloseTo(reading.running.dLogLoss, 12);
     expect(reading.dBrier.dates).toBe(43);
-    expect(reading.k.lower).toBeLessThan(reading.k.estimate);
-    expect(reading.k.upper).toBeGreaterThan(reading.k.estimate);
+    expect(reading.k).not.toBeNull();
+    expect(reading.k!.lower).toBeLessThan(reading.k!.estimate);
+    expect(reading.k!.upper).toBeGreaterThan(reading.k!.estimate);
     expect(reading.word).toBe(v2cWord(reading.dBrier, reading.dLogLoss.estimate));
   });
 
@@ -163,5 +166,89 @@ describe("the fixed words", () => {
     expect(v2cWord(interval(-0.0005, -0.002, 0.001), 0)).toBe("not supported");
     expect(v2cWord(interval(0, -0.002, 0.002), -0.001)).toBe("not supported");
     expect(v2cWord(interval(0.001, 0.0002, 0.002), 0.003)).toBe("contradicted");
+  });
+});
+
+// Rules added before the freeze, after the outside review: the regular-season window, abandoned games,
+// a season that ends short, and a reading that later rows cannot move.
+describe("eligibility, abandoned games and the frozen reading", () => {
+  const at = (gameId: string, home: number, away: number, recordedAt: string): LedgerRow => ({ type: "result", gameId, homeScore: home, awayScore: away, recordedAt });
+
+  it("counts nothing after the regular season's last date", () => {
+    const ledger: LedgerRow[] = [
+      seal("in", "2027-04-11", "2027-04-11T19:00:00Z", 0.6),
+      seal("playin", "2027-04-13", "2027-04-13T23:00:00Z", 0.6),
+      at("in", 1, 0, "2027-04-11T22:00:00Z"),
+      at("playin", 1, 0, "2027-04-14T02:00:00Z"),
+    ];
+    expect(v2cCountedGames(ledger).games.map((g) => g.gameId)).toEqual(["in"]);
+  });
+
+  it("holds the reading for an open earlier game, then abandons it a week after its sealed tip", () => {
+    const ledger: LedgerRow[] = [
+      seal("g1", "2026-12-02", "2026-12-03T00:00:00Z", 0.6),
+      seal("lost", "2026-12-02", "2026-12-03T01:00:00Z", 0.6),
+      seal("g2", "2026-12-03", "2026-12-04T00:00:00Z", 0.6),
+      at("g1", 1, 0, "2026-12-03T03:00:00Z"),
+      at("g2", 1, 0, "2026-12-04T03:00:00Z"),
+    ];
+    const waiting = v2cCountedGames(ledger, { reading: 2 });
+    expect(waiting.blocking.map((g) => g.gameId)).toEqual(["lost"]);
+    expect(waiting.complete).toBe(false);
+    // The ledger's own clock passes a week after the lost game's sealed tip: any later row will do.
+    const later = [...ledger, seal("g9", "2026-12-10", "2026-12-11T00:00:00Z", 0.5, { issuedAt: "2026-12-10T02:00:00Z" })];
+    const done = v2cCountedGames(later, { reading: 2 });
+    expect(done.abandoned.map((g) => g.gameId)).toEqual(["lost"]);
+    expect(done.blocking).toEqual([]);
+    expect(done.completeBy).toBe("games");
+    expect(done.games.map((g) => g.gameId)).toEqual(["g1", "g2"]);
+  });
+
+  it("closes at the season's end with the games there are", () => {
+    const ledger: LedgerRow[] = [
+      seal("g1", "2027-04-10", "2027-04-10T23:00:00Z", 0.6),
+      seal("g2", "2027-04-11", "2027-04-11T23:00:00Z", 0.4),
+      at("g1", 1, 0, "2027-04-11T02:00:00Z"),
+      at("g2", 0, 1, "2027-04-12T02:00:00Z"),
+    ];
+    expect(v2cCountedGames(ledger, { reading: 500 }).complete).toBe(false);
+    const closed = [...ledger, seal("po", "2027-04-25", "2027-04-25T23:00:00Z", 0.5, { issuedAt: "2027-04-25T11:00:00Z" })];
+    const count = v2cCountedGames(closed, { reading: 500 });
+    expect(count.completeBy).toBe("season-end");
+    expect(count.games).toHaveLength(2);
+    const reading = v2cReading(count);
+    expect(reading.completeBy).toBe("season-end");
+    // Two games cannot estimate k; the reading still stands and the word does not depend on k.
+    expect(reading.k).toBeNull();
+    expect(reading.word).toBe(v2cWord(reading.dBrier, reading.dLogLoss.estimate));
+  });
+
+  it("forms the reading on the shortest complete prefix, so later rows cannot move it", () => {
+    const ledger: LedgerRow[] = [
+      seal("g1", "2026-12-02", "2026-12-03T00:00:00Z", 0.6),
+      seal("lost", "2026-12-02", "2026-12-03T01:00:00Z", 0.9),
+      seal("g2", "2026-12-03", "2026-12-04T00:00:00Z", 0.6),
+      at("g1", 1, 0, "2026-12-03T03:00:00Z"),
+      at("g2", 1, 0, "2026-12-04T03:00:00Z"),
+      seal("g3", "2026-12-10", "2026-12-11T00:00:00Z", 0.5, { issuedAt: "2026-12-10T02:00:00Z" }),
+    ];
+    const before = v2cStanding(ledger.slice(0, 5), { reading: 2 });
+    expect(before.prefixRows).toBeNull();
+    const standing = v2cStanding(ledger, { reading: 2 });
+    expect(standing.prefixRows).toBe(6);
+    expect(standing.count.games.map((g) => g.gameId)).toEqual(["g1", "g2"]);
+    // The lost game is played months later and its result appended; a counted game's result is "corrected".
+    const appended = [...ledger, at("lost", 0, 1, "2027-02-01T03:00:00Z"), at("g1", 0, 1, "2027-02-02T03:00:00Z")];
+    const after = v2cStanding(appended, { reading: 2 });
+    expect(after.prefixRows).toBe(6);
+    expect(after.count.games).toEqual(standing.count.games);
+    // The running count on the whole ledger would have moved; the standing does not.
+    expect(v2cCountedGames(appended, { reading: 2 }).games.map((g) => g.gameId)).toEqual(["g1", "lost"]);
+  });
+
+  it("refuses a ledger that is not 2026-27's or has no v2 rows", () => {
+    expect(v2cLedgerProblems([seal("a", "2026-12-02", "2026-12-03T00:00:00Z", 0.6)])).toEqual([]);
+    expect(v2cLedgerProblems([seal("a", "2027-11-02", "2027-11-03T00:00:00Z", 0.6)])).toHaveLength(1);
+    expect(v2cLedgerProblems([seal("a", "2026-12-02", "2026-12-03T00:00:00Z", 0.6, { modelVersion: "live-2026.27-v4" })])).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 # Registration: candidate `live-2026.27-v2c` (v2's forecast on a calibrated probability scale)
 
 Registered 2026-12-01 (UTC; 2026-11-30 Pacific) on branch `feature/v2c-calibration`, on top of the commits that add
-its code, tests and gate script and before the gate has run. It precedes `docs/live/evaluation-v2c-stage-a.json`.
+its code, tests and gate script and before the registered gate run. It precedes `docs/live/evaluation-v2c-stage-a.json`.
 v2c is a candidate under a registered development check and a fixed live readout. It is not wired into the job: it
 writes no seal, and its record is computed from v2's sealed rows. v2 stays the published model; v4 and v5 stay the
 shadows. Publishing v2c in any form is a separate decision of the owner's. No sentence here or anywhere says v2c
@@ -15,9 +15,10 @@ lead's build brief, the run log, and protocol A's research report and departures
 
 `docs/live/registration.md` (2026-11-01, G3 result) recorded that v1's game forecasts are mildly overconfident
 (calibration slope 0.860 on its gate seasons) and said of the deficit: "Any correction must be a new version chosen
-on prospective data." v2c is that new version. Its one number was chosen on the development seasons (2015-16 to
-2023-24), and it is judged on games played after this registration (the live readout below). It is never run on the
-closed seasons 2024-25 and 2025-26, now or later.
+on prospective data." v2c is a candidate for that new version, not yet the choice. Its one number was fitted on past
+seasons (the development seasons, 2015-16 to 2023-24): a historical fit, not prospective evidence. Whether v2c is
+chosen rests on games played after this registration (the live readout below) and on the owner's decision; registering
+the candidate is not selecting it. It is never run on the closed seasons 2024-25 and 2025-26, now or later.
 
 The frozen T3 slopes on 2024-25 and 2025-26 (`docs/live/evaluation-injury.json`: 0.875 for v2, 0.886 for v1) are
 already published evidence of the same deficit. They were not used to choose k.
@@ -115,6 +116,12 @@ whole ET dates with 10,000 draws and seed "20261130".
   per-season slopes after calibration are 1.054, 0.842 and 1.073.
 - **v1:** all 7 held-out seasons are negative on both scores.
 
+**What this check is and is not.** Leaving one season out uses later seasons to calibrate earlier ones, and each
+held-out season is scored with its own fold's k (0.841, 0.881 and 0.834), not with the registered 0.85. The intervals
+resample game dates with those fitted values held fixed, so they leave out the uncertainty of fitting k. It is a
+retrospective cross-validation inside seasons already studied. v1's forward-chaining line is the only one here in which
+every k was fitted on earlier seasons alone. Neither line is a prospective test of k = 0.85; the live readout is.
+
 ## Season level: a finding, not part of the candidate (protocol A, A3)
 
 v2 was simulated as it is and with the simulator's game spread widened to 10.5 / 0.85 = 12.35 points (the filter
@@ -142,7 +149,8 @@ the candidate.
 ## Gates (run once, on the lead's go, in a fresh clone of the registered head)
 
 This is a registered reproduction on development seasons. Every gate number below was seen before registration (A2
-above).
+above). C1 to C3 are reproduction checks of that retrospective cross-validation: they verify that the registered code
+returns the numbers already seen. They do not validate k = 0.85 prospectively.
 
 ```
 corepack pnpm install --frozen-lockfile
@@ -176,19 +184,40 @@ Power is low on any rule (table below), so the readout is a description in fixed
 separate decision, as for v4.
 
 - **Games.** The first 500 games, in tip order, that have a scored v2 seal (final, else reissued, else morning) and an
-  ET date on or after **2026-12-02** (`V2C_FIRST_ET_DATE`). For each, `p_c` is computed from that seal's home win
-  probability. Games before that date never count, including the 204 the lead saw. If this registration commit is not
-  on GitHub before the first tip of 2026-12-02, the date moves forward in the same commit and this section says so.
-- **When the reading is taken.** Once, when the 500th counted game is final. If a v2-sealed game that tipped before the
-  500th counted game is still without a result, the reading waits for it, because it would change which games are
-  first.
+  ET date from **2026-12-02** (`V2C_FIRST_ET_DATE`) through **2027-04-11** (`V2C_LAST_ET_DATE`, the last scheduled
+  date of the 2026-27 regular season at registration), in the 2026-27 ledger. For each, `p_c` is computed from that
+  seal's home win probability.
+  - Every game v2 seals in that window counts, including NBA Cup knockout games played in it. Play-in and postseason
+    games fall after the window and never count. Games before the window never count, including the 204 the lead saw.
+  - v2c always uses the seal v2's own record is scored on (`scoredSeal` in `live-state.ts`), among v2's rows inside
+    the window. The order is the tip time stored in that seal.
+  - The script refuses a ledger with no v2 rows or with seal rows dated outside 2026-10-01 to 2027-06-30 (another
+    season's file).
+  - If this registration commit is not on GitHub before the first tip of 2026-12-02, the first date moves forward in
+    the same commit and this section says so.
+- **Open, cancelled and postponed games.** An eligible sealed game with no result holds the reading back while its
+  sealed tip is before the 500th counted game's, because it would change which games are first. If it still has no
+  result seven days after its sealed tip (`V2C_ABANDON_DAYS`), measured by the ledger's own latest timestamp, it is
+  abandoned: never counted and never blocking. That covers a cancelled game and a postponed one.
+- **A season that ends short.** If the window closes with fewer than 500 counted games and nothing open (the ledger's
+  clock is nine days past 2027-04-11), the reading is formed on the games there are and says how many. The table for
+  500 games below then does not describe it.
+- **Once.** The reading is formed on the shortest prefix of the append-only ledger file whose counted set is complete
+  (`v2cStanding`). Committed ledger rows are never edited or removed, so that prefix is the same whenever the script
+  is run, and rows appended later (a late result, a correcting row, a replayed game) cannot change the reading.
+  - `corepack pnpm score:v2c <ledger.jsonl> --archive <file>` writes it once and refuses to overwrite: the counted
+    games with their seals, the statistics, the word, the number of ledger rows used and their sha256. The archive is
+    committed as `docs/live/evaluation-v2c-reading.json`.
+  - **Corrections.** If a counted game's result is later corrected by an appended row, the archived reading stands.
+    A footnote here records the game and the recomputed numbers, and nothing else changes.
 - **Statistics:**
   - `D_B` = mean Brier(p_c) − Brier(p), and `D_L` = the same for log loss. Each has a 95% interval from whole ET
     dates, 10,000 draws, seed "20261130".
-  - The no-intercept probit estimate of k on the same games, with its interval.
+  - The no-intercept probit estimate of k on the same games, with its interval. It is reported only; no word depends
+    on it, and on a set too small to estimate it, it is left out.
 - **Code.** `src/lib/season/v2c-readout.ts`, printed by `corepack pnpm score:v2c <ledger.jsonl>`. The script prints no
   word before the reading; until then its numbers carry the label "not a reading". A descriptive line on all counted
-  games at the end of the regular season (`--all`) is reported and decides nothing.
+  games in the window at the end of the regular season (`--all`) is reported and decides nothing.
 - **Words.** They are fixed and read in this order:
   - **"confirmed":** the interval of `D_B` lies wholly below zero;
   - **"contradicted":** the interval of `D_B` lies wholly above zero;
@@ -207,6 +236,11 @@ separate decision, as for v4.
 right probability is `Phi(kappa * z)`. The simulation draws z from v2's 3,690 development forecasts, uses days of
 about 7 games, and runs 4,000 seasons per cell (`docs/live/research/2026-11-30-gap-run/v2c-operating-characteristics.json`).
 kappa = 1.00 is a world where v2 needs no correction.
+
+These are simulation frequencies under stated assumptions, not validated live power or error rates. Forecasts are
+drawn from the development replay's distribution. Every game's result is drawn independently given its probability;
+days group games only for the bootstrap, so nothing shared across a day's games or across dates (a run of upsets, a
+league-wide shift) is simulated. Real dependence would widen the spread of `D_B` and blur the words further.
 
 | N = 500 | confirmed | supported, not established | not supported | contradicted |
 |---|---:|---:|---:|---:|
@@ -238,7 +272,8 @@ kappa = 1.00 is a world where v2 needs no correction.
 
 The job, the workflows, the ledger rules, the state schema, `state.json` and every published number are unchanged.
 `p_c` is a function of a sealed v2 probability and a constant frozen in this commit, and that is the commitment. The
-prospective record is computed from v2's sealed ledger rows by `src/lib/view/v2c-record.ts`. It is shown, if the
+prospective record is computed from v2's sealed ledger rows by `src/lib/view/v2c-record.ts`, on the same frozen
+prefix as the reading once the counted set is complete. It is shown, if the
 section is kept, on `/record` as an "In testing" section in the pattern of v4's and v5's: running numbers labelled as
 not a reading, no comparison drawn, and no word. Wiring v2c as the published forecast would be a new decision of the
 owner's, after the reading.
@@ -248,14 +283,14 @@ owner's, after the reading.
 v2c's files:
 
 - `src/lib/season/calibration.ts`: `210321866fd663c0045907f887660cc3304d4f9408be8e1a1c0169234431413d`
-- `src/lib/season/params-v2c.ts`: `2f6752a408bb02c1a3d5e78808b7f8cee8c415595a43ba87bc3da53be1c1e602`
-- `src/lib/season/v2c-readout.ts`: `546a52db4d424e36857e8770ac150be1cb18135a57b71e154938e4b7824d6f7d`
-- `src/lib/view/v2c-record.ts`: `215accd4a502b03318d053e7242fd66d4f641b1413afc83596b8974651ce10d6`
-- `scripts/live/evaluate-v2c.ts`: `3fd30e74dc89847366dfd39606b5aca999f3ee62d0e150060a77622aaaad5d13`
-- `scripts/live/score-v2c.ts`: `85e4caf3be07c0c82eed47618d3b00f4cb24158aaaba74e4dd649a0e55ac7384`
+- `src/lib/season/params-v2c.ts`: `426f793c2989db424298fea210e1052d27a92cd79bf3a3aa1e7da8a59e34dd65`
+- `src/lib/season/v2c-readout.ts`: `627c58799583a4e8fb731d779ab4eabe0f9bdc82db621d3e6171d1f7f5a84290`
+- `src/lib/view/v2c-record.ts`: `be19d991cca60ebef09097ab4a039a9ad6159f199ce626ffc0384241161441dc`
+- `scripts/live/evaluate-v2c.ts`: `88207dedd6b4e7eb7a2c3a8d8582f8cf745031055c6b338a61d3036250b3498a`
+- `scripts/live/score-v2c.ts`: `3b6c211a5c241c9bdf27b9e79a187bfda968c07a81a54d08d4ba4d3a79eed322`
 - `tests/v2c-calibration.test.ts`: `13ce72cb67596f2680ab5a9f0aa699ae09f0b7d588b2d1dd1e5608a126ce7d10`
-- `tests/v2c-params.test.ts`: `29a7f6e5a963654b924c9e250afc09615441212863bdb1af03688321860ead7e`
-- `tests/v2c-readout.test.ts`: `61d4237e156e5b15612d86cba2a9e2a7df73604822fd749d7c7a7e71b29426ef`
+- `tests/v2c-params.test.ts`: `e6d73ce63155e7040a7b002ac696bb332b033697c7b5437a36014c462d4b10a8`
+- `tests/v2c-readout.test.ts`: `22442ee13f85de835e2dd8f6ee652a6da61baae3bc5e50bd77c0927aab6ac796`
 - `tests/v2c-record-view.test.ts`: `b7b6621f8e7f0f13e7d6ecf65249f7784eb36e6a473a94aedbe4e52ebae234ac`
 
 Files they read, as they are at this registration. The first five match the hashes in `docs/live/registration-v4.md`,
@@ -272,7 +307,8 @@ and `evaluation-v4-stage-a.json` matches `docs/live/registration-v5.md`:
 - `src/lib/season/live-state.ts`: `ae7aba4d3fdefd2f79d6ced595d516913ef6bdfbdc1da795cc5ee81595c7d053`
 - `src/lib/model/random.ts`: `2c2c4f5fb1d60f6b47b388c8af1e96b804bd485f1c87c91390cf8a729a3ce207`
 
-The record (`docs/live/research/2026-11-30-gap-run/`). The six frozen run files match `run-log.md`:
+The record (`docs/live/research/2026-11-30-gap-run/`). The six frozen run files match `run-log.md`, which is the
+run log as it stood at the freeze:
 
 - `run-rules.md`: `8f0e4e4877de45a411ba196778ecd42d24b00787b4935e7933e04c59bd007b2f`
 - `protocol-A-calibration.md`: `9fd56c89bc31f0ab9bb8254e9cf83f5b56bca59a983600ac519f2ff6e70c2fcf`
@@ -280,11 +316,13 @@ The record (`docs/live/research/2026-11-30-gap-run/`). The six frozen run files 
 - `protocol-C-second-model.md`: `d9f01b907104d6f46349161363578ed8f836eb092befcdb543b697e84be94e11`
 - `protocol-C-amendment-1.md`: `08433cba290d007ab1dd3041e0b1c2be33fb1a3bf5d4dcb035f0e69bdc3cd9b2`
 - `build-brief-A.md`: `021fba7fe30acc0b9f01c44d3df3118acd046df6556275b3c1a5166101757a14`
-- `run-log.md`: `5a7ea7eb8eaa18132298c0b379d29bc7b59cff2cc201dbc7212490af9f04946c`
+- `run-log.md`: `885ce366048f02f525ec123251f50c33a1e6367d61b2ce955eb05b25e0e61665`
 - `research.md`: `bf3e2cd7ea2fc8b9c818bb7b76cf8f13fc73b52674c368f74e3273df52f6bcea`
 - `research.json`: `2ec383a1d5a409fd677cfb753476851b1b534aba00b2e7c88b83eb0becb66d99`
 - `departures.md`: `abe535db4e635e797d2782177546af72204f818eb7ad8c24cfffce88e44d1ce3`
 - `v2c-operating-characteristics.json`: `1d11cb78000de739a691569829cc8b580bbb075f965af78db8428928df6bc13a`
+- `astra-brief-A.md`: `a88b60b9a0617bf759802ed0af2db392e79605543c74bd0c3b8909f3c5cce0ae`
+- `astra-review-A.md`: `f9348cd10cacb21ec1e04f027174b4d61704bb2096081042a1b898a9dc3f9fbf`
 
 The research scripts (A0 to A4 and the operating characteristics) are outside the repository, in
 `/Users/bilguutei/dev/548-gap-out/A/`. From the repository alone, the gate (A0's reproduction, the rule and A2) and
@@ -307,3 +345,37 @@ Appended before the gate's registered run. The disclosure above is unchanged.
   - C3 −0.001840;
   - all three gates passed.
 - **What it changed.** Nothing was changed after it.
+
+## 2026-12-01, reviews before the freeze
+
+The registration is frozen by its push to GitHub, not by the local commit that first wrote it. Between the two it was
+reviewed twice, and this section records what changed. Nothing in it used a game result.
+
+**The lead's review** (local head be2eb26e):
+
+- `params-v2c.ts` now names v2's rows by a literal, so publishing another version later cannot move v2c onto that
+  version's rows.
+- The disclosure gained the lead's other 2026-11-30 looks at the 204 live games, the scope sentence, and the numbers
+  for 500 against 900 games.
+- The `/record` heading says what v2c does ("moved toward 50%") instead of calling the scale calibrated.
+
+**The outside review** (gpt-6-astra, local head b4eb7115; brief, answer and rulings in
+`docs/live/research/2026-11-30-gap-run/astra-brief-A.md` and `astra-review-A.md`). Three blocking findings, three
+changes asked for and one note. All seven were accepted:
+
+- **Eligibility.** The counted games now have a fixed window (2026-12-02 to 2027-04-11) in the 2026-27 ledger only,
+  and the script refuses another ledger.
+- **Open games.** A sealed game with no result is abandoned after seven days; a season that ends short still gives a
+  reading, on the games there are.
+- **Once.** The reading is formed on the shortest complete prefix of the append-only ledger and archived once, with a
+  fixed rule for later corrections.
+- **Wording.** v2c is described as a historically fitted candidate; C1 to C3 as reproduction checks of a retrospective
+  cross-validation; the operating characteristics as simulation frequencies under independence.
+
+**Checks of the readout script after these changes.** It was exercised on synthetic ledgers (the reading, the archive,
+the refusal to overwrite, running numbers, `--all`, another season's file). It was run once on the live 2026-27
+ledger as fetched on 2026-12-01 01:20 UTC, to check that it accepts the real file: it counted no game, because no game
+on or after 2026-12-02 had been played. One defect of the lead's own was found and fixed there (the ledger path was
+dropped when `--archive` was absent).
+
+The hashes above are those of the frozen head.

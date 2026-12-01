@@ -68,3 +68,54 @@ readout = one reading at the 500th counted game from 2026-12-02, four fixed word
 characteristics in the registration; publication stays the owner's decision.
 
     021fba7fe30acc0b9f01c44d3df3118acd046df6556275b3c1a5166101757a14  build-brief-A.md
+
+## Rate limit and resume (2026-12-01T06:29:47Z)
+
+A's build and B's replay were cut off by the Opus rate limit at about 05:01 UTC, 35 minutes after launch.
+Both threads were resumed at 06:30 UTC with their files intact (A: four local commits on
+feature/v2c-calibration, head be2eb26e, plus uncommitted /record work; B: timing rule fixed in timing.md,
+baseline reproduced, header reads 1800 of 1870).
+
+## Lead's review of A's committed work (head be2eb26e), findings to apply before the freeze
+
+Read in full: calibration.ts, params-v2c.ts, v2c-readout.ts, score-v2c.ts, evaluate-v2c.ts,
+v2c-params.test.ts, registration-v2c.md. The maths is right (Halley-refined inverse, probit Newton with the
+correct information, paired date bootstrap with one seed for all three statistics, words in the brief's
+sense). Findings:
+
+1. params-v2c.ts takes V2C_BASE_MODEL_VERSION from LIVE_MODEL_VERSION and the pin test asserts they are
+   equal. The day another version is published, v2c would silently follow it or the test would block the
+   change. Use the literal "live-2026.27-v2".
+2. Disclosure is missing two of the lead's 2026-11-30 looks at the 204 live games: a logit shrink grid
+   (0.6 to 1.1; 0.7 scored 0.2094) and a spread grid (10.5 to 14 points; 0.2135 to 0.2096), and an in-sample
+   logistic recalibration (0.2089). Add them.
+3. Say that k was estimated on regular-season games and that nothing is claimed for postseason games.
+4. "Waiting for 900 buys little" understates the table: a real effect reads as supported or confirmed 79%
+   of the time at 900 against 69% at 500, and no effect reads so 15% against 21%. State the numbers.
+5. Hashes in the registration are refreshed in the last commit before the push; the registration is frozen
+   by the push, not by the local commit.
+
+## A, Stop 2 reviewed (2026-12-01T06:33:56Z)
+
+Builder stopped with six local commits (head 02c591b6), checks green (verify, test 1098 passed, lint,
+build), /record loaded in Chromium, WebKit and Firefox at two widths with no error. Nothing pushed; gate
+not run for the record (one disclosed smoke run to a file outside docs/).
+
+Lead applied the review findings as commit b4eb7115 (base version by name; the lead's other live looks
+disclosed; regular-season scope; the 500-against-900 numbers; the page heading says "moved toward 50%").
+The four v2c test files pass (23 tests).
+
+Outside review requested (gpt-6-astra, effort high, one capped consult): astra-brief-A.md. Freeze, push and
+the gate wait for it.
+
+## Outside review and the fixes before the freeze (2026-12-01T06:40:54Z)
+
+gpt-6-astra reviewed the registration, the readout code and the gate script at local head b4eb7115
+(astra-brief-A.md; its answer and the lead's rulings are in astra-review-A.md). Three blocking findings, three
+should-change, one note; all seven accepted. The lead applied them: a fixed eligibility window
+(2026-12-02 to 2027-04-11, the 2026-27 ledger only), abandoned games after seven days, a season-end
+reading, a reading formed on the shortest complete prefix of the append-only ledger with a write-once
+archive, and the wording changes. Tests added for each rule (28 v2c tests pass). The readout script was
+exercised on a synthetic ledger (reading, archive, refusal to overwrite, running numbers, --all, a
+wrong-season file) and run once on the live 2026-27 ledger as fetched on 2026-12-01 01:20 UTC to check that
+it accepts the file: it counted no game, because no game on or after 2026-12-02 had been played.
