@@ -281,3 +281,21 @@ The record (`docs/live/research/2026-11-30-gap-run/`). The six frozen run files 
 The research scripts (A0 to A4 and the operating characteristics) are outside the repository, in
 `/Users/bilguutei/dev/548-gap-out/A/`. From the repository alone, the gate (A0's reproduction, the rule and A2) and
 gate C4 can be reproduced. The robustness lines, A3 and the simulations cannot.
+
+## 2026-12-01, addition to the disclosure: the gate's smoke run
+
+Appended before the gate's registered run. The disclosure above is unchanged.
+
+- **When and where.** The research agent ran `scripts/live/evaluate-v2c.ts` once in smoke mode on 2026-11-30 at 20:55
+  Pacific (2026-12-01 04:55 UTC), in its worktree at commit c806c43b, before this registration's commit. It wrote
+  `/Users/bilguutei/dev/548-gap-out/A/gate-smoke.json` (sha256
+  `2e52996a436cf9950e43b384d8e67cb933960e5e987962d4cf184a1235fb4c94`), outside the repository. Nothing was written
+  under `docs/`, and the run is not the record.
+- **What it printed.** Every number equals the research phase's (`research.md`, A0, A1 and A2):
+  - reproduction: 3,690 games, v2 Brier 0.213927;
+  - k 0.8528 (0.7792, 0.9304), which rounds to 0.85;
+  - C1 slope 0.9956;
+  - C2 −0.000560 (−0.001304, +0.000170);
+  - C3 −0.001840;
+  - all three gates passed.
+- **What it changed.** Nothing was changed after it.
