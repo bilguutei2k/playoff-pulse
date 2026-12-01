@@ -165,3 +165,40 @@ Looks at the development seasons in this run: the lead's scorecard looks, protoc
 gate, the registered gate), protocol C (one measurement and the lead's recomputation of its primary number), and
 protocol B, entered separately when its numbers exist.
 
+### 2026-11-30 to 2026-12-01, gap run, protocol B: what a later reading of the injury report is worth
+
+Record: `2026-11-30-gap-run/` (`protocol-B-late-report.md`, and `B/`: `timing.md`, `report.md`, `results.json`).
+Run by a research agent for the session lead; scripts, the per-game outputs and 1,084 newly downloaded report files
+are outside the repository (`/Users/bilguutei/dev/548-gap-out/B/`). The arms, endpoints and decision rule were fixed
+before any number; the availability rule was fixed in `timing.md` before any arm ran.
+
+Question: v2, v4 and v5 seal their final forecast with the report at 60 minutes before tip. On the report-era
+development seasons (2021-22 to 2023-24, 3,690 games), how much lower does the same model score when it reads the
+latest report available 30, 15 or 0 minutes before tip?
+
+Timing facts established first: the host records each report's upload time; 3,225 of 3,226 files were uploaded within
+six seconds of their stamp (hourly, at :30), and the one late file was held back. The rebuilt 60-minute arm equals the
+registered final report for all 3,962 games, and both baselines reproduce exactly (v4 0.212932, v2 0.213927).
+
+| Arm (minus the 60-minute read; Brier, negative is lower) | v4, 3,690 games | Seasons lower | v2 |
+|---|---|---|---|
+| 30 minutes | −0.000121 (−0.000484, +0.000247) | 3 of 3 | not lower |
+| **15 minutes (primary)** | **−0.000127 (−0.000490, +0.000242)** | 3 of 3 | −0.000002 (−0.000553, +0.000556) |
+| 0 minutes (an upper arm; no seal can be made at tip) | −0.000470 (−0.000907, −0.000033) | 3 of 3 | −0.000478 (−0.001151, +0.000195) |
+
+**Standing: not a candidate to build**, by the rule fixed in advance (the 15-minute interval had to lie wholly below
+zero with a gain of at least 0.0003; neither holds). The lead recomputed every arm's Brier and the per-season
+differences from the agent's per-game outputs: identical. With hourly reports the 30- and 15-minute arms read a later
+report only for tips on the hour (−0.000182 there, interval −0.000720 to +0.000351); the 0-minute arm's gain sits in
+half-hour tips, where it reads the report stamped at tip (−0.001132, interval −0.001916 to −0.000368). On the 2,460
+spread games the spread's lead over v4 is 0.005002 at 60 minutes, 0.004834 at 15 and 0.004659 at 0. Between the
+60- and 15-minute reports: Questionable to Available 1,543, Questionable to Out 1,278, Probable to Available 785,
+Doubtful to Out 315, new listings 366.
+
+Finding: most of what "telling v4 who played" was worth (register, 2026-11-23) is not in any report a seal could
+read; a later report recovers about a tenth of it. Limits: reports were hourly in these seasons and are every
+15 minutes now, which this replay cannot price; v4's status table was fitted on 60-minute reports and not refitted;
+three seasons. Live timing facts (no result read): all 211 v2 final seals were written 59.5 to 59.8 minutes before
+tip, and a usable report existed in every 15-minute slot of the last hour. May be retested only with seasons that
+have 15-minute reports.
+
