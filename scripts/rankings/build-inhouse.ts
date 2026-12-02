@@ -107,9 +107,24 @@ const dayFiles = (folder: string) =>
 const days = dayFiles(path.join(LIVE, "players", LIVE_LABEL)).map((name) => readJson<PlayerGamesDay>(path.join(LIVE, "players", LIVE_LABEL, name)));
 const stintDays = dayFiles(path.join(LIVE, "stints", LIVE_LABEL)).map((name) => readJson<StintDay>(path.join(LIVE, "stints", LIVE_LABEL, name)));
 const index = readJson<PlayerIndexFile>(path.join(LIVE, "site", LIVE_LABEL, "players", "index.json"));
-const injuries = readJson<{ teams: Array<{ teamId: string; rows: Array<{ athleteId: string | null; name: string; source: string; status: string | null; reason: string | null; gamesMissed: number }> }> }>(
+const injuries = readJson<{ teams: Array<{ teamId: string; report: { at: string } | null; rows: Array<{ athleteId: string | null; name: string; source: string; status: string | null; reason: string | null; gamesMissed: number }> }> }>(
   path.join(LIVE, "site", LIVE_LABEL, "team-injuries.json"),
 );
+
+// Team records today: final regular-season games of the live season.
+const teamRecords: Record<string, { wins: number; losses: number }> = {};
+for (const game of schedule.values()) {
+  if (game.season !== LIVE_SEASON || game.kind !== "regular" || game.status !== "final" || game.homeScore === null || game.awayScore === null) continue;
+  const homeWon = game.homeScore > game.awayScore;
+  for (const [teamId, won] of [
+    [game.homeId, homeWon],
+    [game.awayId, !homeWon],
+  ] as const) {
+    const record = (teamRecords[teamId] ??= { wins: 0, losses: 0 });
+    if (won) record.wins += 1;
+    else record.losses += 1;
+  }
+}
 
 // Live season: every stored game (the score's own input), and its regular-season games with stints.
 const liveStored = scoreGamesFromDays(days, LIVE_SEASON);
@@ -574,7 +589,14 @@ const injuryById = new Map<string, InjuryStatus>();
 for (const team of injuries.teams) {
   for (const row of team.rows) {
     if (row.athleteId && !injuryById.has(row.athleteId)) {
-      injuryById.set(row.athleteId, { teamId: team.teamId, status: row.status, reason: row.reason, source: row.source, gamesMissed: row.gamesMissed });
+      injuryById.set(row.athleteId, {
+        teamId: team.teamId,
+        status: row.status,
+        reason: row.reason,
+        source: row.source,
+        reportAt: row.source === "report" ? (team.report?.at ?? null) : null,
+        gamesMissed: row.gamesMissed,
+      });
     }
   }
 }
@@ -826,12 +848,14 @@ const dataset: InhouseDataset = {
     "per75 = 75 x total / possessions. ts = PTS / (2 (FGA + 0.44 FTA)); rts = ts / league ts of that season phase from the same games.",
     "onOff: team points minus opponent points per 100 possessions in the stints he was on the court (onNet) and off it (offNet), in the games he played that have stints.",
     "teamSeasons.adjustedNet: mean over the games he played of 100 (team points - opponent points) / game possessions + the opponent's plain regular-season net per 100 (to date for 2026-27) - s x homeEdge, s = +1 home, -1 away, 0 neutral; homeEdge = mean home margin per 100 over that season's non-neutral regular-season games. Playoff games use the same regular-season values.",
-    "teamSeasons.creditShare548: (rating + 2) x minutes, positives only, over the same summed over the team's top 8 by minutes in that phase (plus him when he is outside it); players without a rating are left out. Rating: his 548 box piece on that team (regular season) or his season box value (playoffs, by possessions over his teams).",
+    "teamSeasons.creditShare548: (rating + 2) x minutes, positives only, over the same summed over the team's top 8 by that product in that phase (plus him when he is outside it); players without a rating are left out. Rating: his 548 box piece on that team (regular season) or his season box value (playoffs, by possessions over his teams). creditShareBpm: the same with his Basketball Reference BPM on that team. Playoffs 2023-24 to 2025-26 use Basketball Reference minutes and games (minutesSource bbref).",
     "availability: regular-season team games from his first to his last listing (a line or a did-not-play row) on each team, extended to the start of the season when he ended the previous season on that team and to the end when he starts the next season on it (today's team for 2026-27); a team game in that span with no line of positive minutes is missed. absences are maximal runs of missed games.",
     "series: playoff games grouped by round and pair of teams from data/season/games; the winner has four wins. A player's teams are his last regular-season team and any team he played playoff minutes for. runMinutesRank is his rank on the team by minutes over the whole run.",
     "score.box: his season box rating (possession-weighted over his team pieces); 2027 is this season's own piece (seasonPieceRatings over every stored live game), not the book value. score.end2026: playerValuesOnDate over every built season 2010-11 to 2025-26 at the end of 2025-26, plus the carried on-court part (absent means 0, as the live code reads it). score.published: the live player index.",
+    "teamRecords: wins and losses of each team's final 2026-27 regular-season games in the live schedule. injury.reportAt: the team injury report's time (ET) when the row came from the report.",
     "weightedMinutes and inPool: computed with src/lib/rankings/pool.ts from criteria.json.",
   ],
+  teamRecords,
   league: Object.fromEntries([...league].map(([season, value]) => [String(season), value])),
   players,
 };
