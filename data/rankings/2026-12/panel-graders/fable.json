@@ -1,0 +1,339 @@
+{
+ "grader": "fable",
+ "players": [
+  {
+   "name": "Bam Adebayo",
+   "scalability": 6.0,
+   "playoff": 5.0,
+   "defense": 8.0,
+   "notes": {
+    "defense": "All-Defensive share 0.355; defended-shot difference -3.1 [p17] on 21.7 per 100; plays the four and five."
+   }
+  },
+  {
+   "name": "Giannis Antetokounmpo",
+   "scalability": 4.5,
+   "playoff": 6.0,
+   "defense": 8.0,
+   "notes": {
+    "defense": "Rim difference -13.7 [p1] and defended-shot difference -4.7 [p5] in 2025-26; minutes at forward and centre."
+   }
+  },
+  {
+   "name": "OG Anunoby",
+   "scalability": 9.0,
+   "playoff": 6.5,
+   "defense": 8.5,
+   "notes": {
+    "scalability": "Catch-and-shoot 4.9 a game at 41.6% in 2025-26, on-ball time 9.1%, 67% of twos assisted.",
+    "defense": "All-Defensive votes both seasons (0.335, 0.245), steal rate 2.3% [p88], defended-shot difference -2.7."
+   }
+  },
+  {
+   "name": "Deni Avdija",
+   "scalability": 5.0,
+   "playoff": 5.0,
+   "defense": 5.0,
+   "notes": {}
+  },
+  {
+   "name": "LaMelo Ball",
+   "scalability": 6.0,
+   "playoff": 5.5,
+   "defense": 3.5,
+   "notes": {
+    "defense": "Opponents shot 3.6 points better against him [p89]; 4.8 fouls per 100 [p84]; 180 lb."
+   }
+  },
+  {
+   "name": "Scottie Barnes",
+   "scalability": 4.5,
+   "playoff": 6.0,
+   "defense": 8.5,
+   "notes": {
+    "defense": "All-Defensive 0.65; block rate 4.2% [p92] with steal rate 2.1% [p83]; 31% of minutes at centre."
+   }
+  },
+  {
+   "name": "Devin Booker",
+   "scalability": 5.5,
+   "playoff": 5.5,
+   "defense": 4.5,
+   "notes": {}
+  },
+  {
+   "name": "Jalen Brunson",
+   "scalability": 5.0,
+   "playoff": 9.0,
+   "defense": 3.0,
+   "notes": {
+    "playoff": "1,900 playoff minutes across three runs with points per 75 up each time (+1.2, +2.0, +1.2) and turnovers flat.",
+    "defense": "Block rate 0.3% [p3], steal rate 1.1% [p14], 6'2\", rim difference +8.0 [p95]."
+   }
+  },
+  {
+   "name": "Jimmy Butler III",
+   "scalability": 5.0,
+   "playoff": 5.0,
+   "defense": 5.0,
+   "notes": {}
+  },
+  {
+   "name": "Alex Caruso",
+   "scalability": 7.0,
+   "playoff": 7.5,
+   "defense": 8.0,
+   "notes": {
+    "defense": "Steal rate 3.4% [p99]; 24% of his minutes at power forward at 6'5\"."
+   }
+  },
+  {
+   "name": "Cade Cunningham",
+   "scalability": 4.0,
+   "playoff": 6.5,
+   "defense": 6.5,
+   "notes": {}
+  },
+  {
+   "name": "Stephen Curry",
+   "scalability": 9.5,
+   "playoff": 7.0,
+   "defense": 3.5,
+   "notes": {
+    "scalability": "Catch-and-shoot 5.7 a game [p98], 39.3% on threes at a 61% three-point rate, half his twos assisted.",
+    "defense": "Opponents shot 3.0 points better against him [p85] on 14.7 shots defended per 100 [p7]; 6'2\", age 38."
+   }
+  },
+  {
+   "name": "Dyson Daniels",
+   "scalability": 4.0,
+   "playoff": 3.5,
+   "defense": 8.5,
+   "notes": {
+    "playoff": "18.8% on threes [p3]; turnover rate up 6.1 in his one real run.",
+    "defense": "All-Defensive 0.955 and DPOY 0.394 in 2024-25, steal rate 4.5% this season [p99], minutes at three positions."
+   }
+  },
+  {
+   "name": "Luka Doncic",
+   "scalability": 3.5,
+   "playoff": 7.0,
+   "defense": 4.5,
+   "notes": {
+    "scalability": "Usage 38.1% [p100]; 38% of threes [p1] and 22% of twos [p2] assisted; on-ball time 42%."
+   }
+  },
+  {
+   "name": "Kevin Durant",
+   "scalability": 9.0,
+   "playoff": 7.5,
+   "defense": 6.5,
+   "notes": {
+    "scalability": "41.3% on threes [p92], 41.5% catch-and-shoot, on-ball time down to 12.7% this season."
+   }
+  },
+  {
+   "name": "Anthony Edwards",
+   "scalability": 6.0,
+   "playoff": 6.0,
+   "defense": 6.0,
+   "notes": {}
+  },
+  {
+   "name": "Joel Embiid",
+   "scalability": 4.5,
+   "playoff": 4.0,
+   "defense": 6.0,
+   "notes": {}
+  },
+  {
+   "name": "Cooper Flagg",
+   "scalability": 5.0,
+   "playoff": 5.5,
+   "defense": 7.0,
+   "notes": {}
+  },
+  {
+   "name": "Shai Gilgeous-Alexander",
+   "scalability": 4.0,
+   "playoff": 5.5,
+   "defense": 7.0,
+   "notes": {}
+  },
+  {
+   "name": "Tyrese Haliburton",
+   "scalability": 6.0,
+   "playoff": 6.5,
+   "defense": 4.0,
+   "notes": {}
+  },
+  {
+   "name": "Dylan Harper",
+   "scalability": 5.5,
+   "playoff": 7.0,
+   "defense": 5.0,
+   "notes": {}
+  },
+  {
+   "name": "Chet Holmgren",
+   "scalability": 8.5,
+   "playoff": 5.5,
+   "defense": 9.5,
+   "notes": {
+    "scalability": "97% of his threes assisted, on-ball time 11.4%, 36.2% on threes: needs no ball.",
+    "defense": "Block rate 6.4% [p99], defended-shot difference -7.4 [p1], rim difference -15.2 on 10.2 rim shots per 100; All-Defensive 0.95, DPOY 0.478; 37% of minutes at the four."
+   }
+  },
+  {
+   "name": "Kyrie Irving",
+   "scalability": 7.0,
+   "playoff": 5.5,
+   "defense": 4.0,
+   "notes": {}
+  },
+  {
+   "name": "LeBron James",
+   "scalability": 5.5,
+   "playoff": 6.5,
+   "defense": 5.0,
+   "notes": {}
+  },
+  {
+   "name": "Nikola Jokic",
+   "scalability": 8.5,
+   "playoff": 5.5,
+   "defense": 4.5,
+   "notes": {
+    "scalability": "Assist rate 50.3% [p100] and 23.9 potential assists per 100 with 56% of his own twos assisted."
+   }
+  },
+  {
+   "name": "Kawhi Leonard",
+   "scalability": 6.5,
+   "playoff": 7.0,
+   "defense": 6.0,
+   "notes": {}
+  },
+  {
+   "name": "Damian Lillard",
+   "scalability": 6.0,
+   "playoff": 6.0,
+   "defense": 3.0,
+   "notes": {
+    "defense": "10.6 shots defended per 100 [p1], block rate 0.5%; age 36."
+   }
+  },
+  {
+   "name": "Tyrese Maxey",
+   "scalability": 7.0,
+   "playoff": 6.0,
+   "defense": 4.5,
+   "notes": {}
+  },
+  {
+   "name": "Donovan Mitchell",
+   "scalability": 6.0,
+   "playoff": 6.5,
+   "defense": 4.5,
+   "notes": {}
+  },
+  {
+   "name": "Evan Mobley",
+   "scalability": 6.0,
+   "playoff": 6.0,
+   "defense": 9.0,
+   "notes": {
+    "defense": "All-Defensive 0.995 and DPOY 0.57 in 2024-25; block rate 5.2% [p96]; rim difference -11.0 [p3] on 10.9 per 100."
+   }
+  },
+  {
+   "name": "Jamal Murray",
+   "scalability": 8.0,
+   "playoff": 4.0,
+   "defense": 3.5,
+   "notes": {
+    "scalability": "45.9% catch-and-shoot [p96] and 43.5% on threes [p95].",
+    "defense": "Rim difference +4.5 [p91], steal rate 1.2% [p20], block rate 1.0%."
+   }
+  },
+  {
+   "name": "Alperen Sengun",
+   "scalability": 4.0,
+   "playoff": 4.5,
+   "defense": 5.0,
+   "notes": {}
+  },
+  {
+   "name": "Pascal Siakam",
+   "scalability": 6.0,
+   "playoff": 8.0,
+   "defense": 5.5,
+   "notes": {
+    "playoff": "1,374 playoff minutes over two deep runs with points per 75 unchanged (0.0, +0.1) and TS% down only 2.3 and 0.1."
+   }
+  },
+  {
+   "name": "Jayson Tatum",
+   "scalability": 5.5,
+   "playoff": 6.5,
+   "defense": 7.5,
+   "notes": {}
+  },
+  {
+   "name": "Karl-Anthony Towns",
+   "scalability": 8.5,
+   "playoff": 5.5,
+   "defense": 5.0,
+   "notes": {
+    "scalability": "95% of threes assisted, 4.1 catch-and-shoot a game at 44.9% this season, on-ball time 12.3%."
+   }
+  },
+  {
+   "name": "Fred VanVleet",
+   "scalability": 7.0,
+   "playoff": 6.5,
+   "defense": 3.0,
+   "notes": {
+    "defense": "Opponents shot 8.4 points better against him [p94]; 6'0\"."
+   }
+  },
+  {
+   "name": "Franz Wagner",
+   "scalability": 5.0,
+   "playoff": 4.5,
+   "defense": 6.0,
+   "notes": {}
+  },
+  {
+   "name": "Victor Wembanyama",
+   "scalability": 7.5,
+   "playoff": 6.5,
+   "defense": 10.0,
+   "notes": {
+    "defense": "Unanimous DPOY and All-Defensive (1.0, 1.0); block rate 9.4% [p100]; defended-shot difference -8.6 on 29.8 per 100 [p99]."
+   }
+  },
+  {
+   "name": "Derrick White",
+   "scalability": 7.0,
+   "playoff": 7.5,
+   "defense": 8.5,
+   "notes": {
+    "defense": "All-Defensive 0.73; block rate 3.8% [p90] for a guard; rim difference -8.6 [p7]."
+   }
+  },
+  {
+   "name": "Jalen Williams",
+   "scalability": 5.5,
+   "playoff": 5.5,
+   "defense": 7.5,
+   "notes": {}
+  }
+ ],
+ "traitMeans": {
+  "scalability": 6.088,
+  "playoff": 6.013,
+  "defense": 5.95
+ },
+ "limits": "Graded from the evidence sheet only. It shows changes from regular season to playoffs, not levels, so a very efficient scorer's drop looks worse than it is; it has no matchup data, no screen or off-ball movement data, and one-season samples for players who missed 2025-26."
+}

@@ -1,0 +1,451 @@
+{
+  "grader": "opus",
+  "players": [
+    {
+      "name": "Bam Adebayo",
+      "scalability": 6.5,
+      "playoff": 5.0,
+      "defense": 7.5,
+      "notes": {
+        "scalability": "Low on-ball 14.8%, 96% assisted threes, 4.6 C&S 3PA but 31.4% (p16); screen-and-finish value survives, spacing doesn't.",
+        "playoff": "345 playoff min: TS -4.4 and -5.3, FT rate fell 12-16 pts; small sample, mild decline.",
+        "defense": "6'9\" 260, PF/C; DReb 25.7% p93, dif -3.1 p17, All-D share 0.355; rim dif only -2.1 p46."
+      }
+    },
+    {
+      "name": "Giannis Antetokounmpo",
+      "scalability": 3.5,
+      "playoff": 6.0,
+      "defense": 8.0,
+      "notes": {
+        "scalability": "Usage 37.0% p99, 3PA rate 7.5% p7, C&S 0.6/g, FT rate 59.7% p99: value depends on the ball and the paint.",
+        "playoff": "Only 188 playoff min (+2.6 TS, FT rate +10); 4.9 shooting fouls/g means heavy whistle reliance.",
+        "defense": "Rim dif -13.7 p1, dif% -4.7 p5, DReb 27-34% p96+, block 3.5% p88; SF/PF/C minutes."
+      }
+    },
+    {
+      "name": "OG Anunoby",
+      "scalability": 8.5,
+      "playoff": 7.5,
+      "defense": 7.5,
+      "notes": {
+        "scalability": "Usage 19.7%, 97% of threes assisted, 4.9 C&S 3PA at 41.6% p82, on-ball 9.1% p19.",
+        "playoff": "1615 playoff min: weighted TS about +1.2, Pts/75 flat; usage stable. Role holds; pull-up 23.9% weak.",
+        "defense": "6'7\" 240, SF/PF; steal 2.3% p88, block p72, dif -2.7 p21, All-D shares 0.335 and 0.245; rim dif +0.7."
+      }
+    },
+    {
+      "name": "Deni Avdija",
+      "scalability": 5.0,
+      "playoff": 5.5,
+      "defense": 5.5,
+      "notes": {
+        "scalability": "On-ball 35.2% p93, usage 29%, 2P assisted 39% p19; C&S 3.6/g at 36%, FT rate p98.",
+        "playoff": "174 playoff min, TS -3.8; TOV 16.0% p92 and late-clock eFG 37% p21 are concerns.",
+        "defense": "6'8\", SG/SF/PF; steal 1.1% p14, dif% +1.4 p70, rim dif -4.5; DReb p76. No votes."
+      }
+    },
+    {
+      "name": "LaMelo Ball",
+      "scalability": 5.0,
+      "playoff": 5.5,
+      "defense": 3.0,
+      "notes": {
+        "scalability": "On-ball 42% p98, 2P assisted 25% p4, but 4.6 C&S 3PA at 36.3% and 60% 3PA rate.",
+        "playoff": "No playoff minutes. Low FT reliance (14% rate) and pull-up 36.9% p79 help; late-clock eFG p22, TOV 17%.",
+        "defense": "PG only, block 0.8% p25, fouls 4.8-6.1 p84+, dif% +3.6 p89, shots defended p4; steals p83 only plus."
+      }
+    },
+    {
+      "name": "Scottie Barnes",
+      "scalability": 5.5,
+      "playoff": 6.5,
+      "defense": 8.5,
+      "notes": {
+        "scalability": "3P% 30.4% p13, C&S 30.3% p12, 3PA rate p14 limit spacing; passing p83-84 and moderate on-ball help.",
+        "playoff": "273 playoff min: usage +2.3, TS +2.8, Pts/75 +3.2. Positive but small sample.",
+        "defense": "SF/PF/C, block 4.2% p92, steal 2.1% p83, rim shots 9.0 p83, All-D share 0.65; rim dif -3.0 average."
+      }
+    },
+    {
+      "name": "Devin Booker",
+      "scalability": 5.5,
+      "playoff": 5.0,
+      "defense": 4.5,
+      "notes": {
+        "scalability": "Usage 32.2%, 3P assisted 63% p9, C&S 1.9 p17, pull-up 3.7 p92, on-ball 29.9% p85.",
+        "playoff": "319 playoff min: usage -3.2/-6.4, Pts/75 -2.0/-7.8; late-clock eFG 38.6% p30; FT-reliant (3.4 fouls/g).",
+        "defense": "6'5\" 206; steal p20, block p25, DReb p26; dif -1.5 p30 decent; wing only."
+      }
+    },
+    {
+      "name": "Jalen Brunson",
+      "scalability": 4.5,
+      "playoff": 9.0,
+      "defense": 2.5,
+      "notes": {
+        "scalability": "On-ball 45.7% p99, 2P assisted 21% p1; C&S 40.7% p76 and TOV 9.5% p25 soften it.",
+        "playoff": "1900 playoff min: usage up every run (+3.9,+3.1,+2.2), weighted TS only -2.6, Pts/75 +1.5, TOV flat; late-clock eFG p82.",
+        "defense": "6'2\" 190, PG; block 0.3% p3, steal 1.1% p14, DReb p15, rim dif +8.0 p95, dif% +1.8 p75."
+      }
+    },
+    {
+      "name": "Jimmy Butler III",
+      "scalability": 5.0,
+      "playoff": 5.0,
+      "defense": 5.0,
+      "notes": {
+        "scalability": "FT rate 62.1% p100, 3PA rate 18.4% p13, C&S 1.4/g p11; passing p89 and TOV p23 offset. No 2026-27 games.",
+        "playoff": "397 playoff min: TS -6.2, FT rate -13.1, Pts/75 flat; whistle-dependent profile.",
+        "defense": "SG/SF/PF, steal 2.3% p88, fouls p1; but dif% +3.2 p86, rim dif +5.8 p92, shots defended p10. Age 37."
+      }
+    },
+    {
+      "name": "Alex Caruso",
+      "scalability": 7.0,
+      "playoff": 8.0,
+      "defense": 8.0,
+      "notes": {
+        "scalability": "Usage 15.7%, 98% of threes assisted, 3PA rate 60% p83; but 2025-26 C&S 31.3% p16.",
+        "playoff": "915 playoff min: TS +3.0 and +11.0 (weighted +6.1), Pts/75 up, TOV down; low FT reliance.",
+        "defense": "Steal 3.3-3.4% p97-99, block 3.7% p91 now; PG-to-PF minutes; dif -1.9 p26; rim dif +2.1."
+      }
+    },
+    {
+      "name": "Cade Cunningham",
+      "scalability": 4.0,
+      "playoff": 6.5,
+      "defense": 7.0,
+      "notes": {
+        "scalability": "On-ball 42.5% p99, 3P assisted 49% p2, C&S 30.9% p14: needs the ball.",
+        "playoff": "820 playoff min: 572-min run had usage +1.9, TS +0.8, Pts/75 +0.8; TOV +3.8 a concern.",
+        "defense": "6'6\" 220, PG/SG; steal p77, block p78, dif -3.1 p17, rim dif -5.7 p18. No votes."
+      }
+    },
+    {
+      "name": "Stephen Curry",
+      "scalability": 9.5,
+      "playoff": 6.5,
+      "defense": 2.5,
+      "notes": {
+        "scalability": "C&S 5.7/g p98, pull-up 40.7% p89, 3PA rate 60.6% p84, 3P% 39.3%: dangerous without the ball.",
+        "playoff": "281 playoff min: TS +1.8, usage -3.2, Pts/75 -3.2; pull-up shooting strong, late-clock eFG 30.4% p7.",
+        "defense": "6'2\" 185, PG only; shots defended 14.7 p7, rim shots p8, dif% +3.0 p85. Age 38."
+      }
+    },
+    {
+      "name": "Dyson Daniels",
+      "scalability": 3.5,
+      "playoff": 4.5,
+      "defense": 8.5,
+      "notes": {
+        "scalability": "3P% 18.8% p3, C&S 20.0% p3, 3PA rate p12: defenses can ignore him; passing p81 helps.",
+        "playoff": "183 playoff min, TS -3.8, TOV +6.1; small sample, little shooting to lean on.",
+        "defense": "Steal 2.8-4.5% p95-99, All-D 0.955 and DPOY 0.394 (2024-25); SG/SF; contest numbers only average."
+      }
+    },
+    {
+      "name": "Luka Doncic",
+      "scalability": 4.0,
+      "playoff": 5.0,
+      "defense": 5.5,
+      "notes": {
+        "scalability": "Usage 38-40% p100, 3P assisted 38% p1, pull-up 7.9/g p100; C&S 38.6% decent but rare.",
+        "playoff": "1108 playoff min: weighted TS -4.6, Pts/75 -4.1, FT rate -6.4 in the 900-min run.",
+        "defense": "6'8\" 230, PG; steal p85, DReb p87; 2025-26 rim dif +3.7 p89, dif% +0.9 p64."
+      }
+    },
+    {
+      "name": "Kevin Durant",
+      "scalability": 9.0,
+      "playoff": 6.5,
+      "defense": 7.0,
+      "notes": {
+        "scalability": "C&S 41.5% p81, 3P% 41.3% p92, pull-up 40.1% p89, on-ball 22% p70: efficient with or without ball.",
+        "playoff": "209 playoff min only; pull-up and late-clock eFG 51.5% p80 suggest it holds. TOV 13.5% p75.",
+        "defense": "6'11\", SG/SF/PF; dif -4.7 p5, rim dif -9.1 p6, block p74; steal p14. Age 38."
+      }
+    },
+    {
+      "name": "Anthony Edwards",
+      "scalability": 6.5,
+      "playoff": 5.5,
+      "defense": 6.0,
+      "notes": {
+        "scalability": "C&S 49.6% p98 and 3P% 39.9% p84, but on-ball 34% p92, 3P assisted 56% p5, pull-up 6.0/g.",
+        "playoff": "1558 playoff min: weighted TS -2.0, Pts/75 -2.8, usage down; worsening trend to -8.4 TS last run.",
+        "defense": "6'4\" 225, SG/SF; steal p71, block p69; dif -0.6 p40, rim dif +0.9; shots defended p13."
+      }
+    },
+    {
+      "name": "Joel Embiid",
+      "scalability": 5.0,
+      "playoff": 3.5,
+      "defense": 6.5,
+      "notes": {
+        "scalability": "Usage 33.5% p98, FT rate p93, C&S 34% p29; but 61% of 2s assisted and on-ball only 17.7%.",
+        "playoff": "481 playoff min: TS -5.2/-4.5, Pts/75 -6.6/-3.1, usage down both runs.",
+        "defense": "7'0\" 270, C only; block 3.6% p89, rim shots p94, dif -4.1 p9; rim dif -5.4; steal p2."
+      }
+    },
+    {
+      "name": "Cooper Flagg",
+      "scalability": 5.5,
+      "playoff": 6.0,
+      "defense": 7.5,
+      "notes": {
+        "scalability": "2025-26 3P% 29.5% p10, C&S 28.2% p8; improving now (36.2%), passing p92. Usage ~28%.",
+        "playoff": "No playoff minutes. Late-clock eFG 64.5% p86 now, FT rate rising, TOV moderate.",
+        "defense": "6'9\", SF/PF; steal 3.0% p95 now, block p74-76, rim shots 8.9 p82, rim dif -5.6. Age 19."
+      }
+    },
+    {
+      "name": "Shai Gilgeous-Alexander",
+      "scalability": 3.5,
+      "playoff": 4.5,
+      "defense": 7.0,
+      "notes": {
+        "scalability": "3P assisted 27% p0-1, 2P assisted 18% p1, C&S 0.8/g p6, on-ball 37.9% p96.",
+        "playoff": "1794 playoff min: weighted TS -6.4, Pts/75 -4.6 across three runs; late-clock eFG p21-34. Low TOV.",
+        "defense": "6'6\", PG/SG; 2025-26 dif -4.1 p9, rim dif -8.3 p8, block p74, steal p77; DReb low."
+      }
+    },
+    {
+      "name": "Tyrese Haliburton",
+      "scalability": 6.0,
+      "playoff": 6.5,
+      "defense": 4.5,
+      "notes": {
+        "scalability": "Only 132 min this season, none last. Assist% p100 with TOV p44; on-ball 35% p96.",
+        "playoff": "1294 playoff min: weighted TS -1.2, Pts/75 -1.2; low FT reliance (0.5-1.0 fouls/g); TOV +3.6 in big run.",
+        "defense": "132-min sample: rim dif +20.5 p96, dif% +6.3 p89, shots defended p10. Little to go on."
+      }
+    },
+    {
+      "name": "Dylan Harper",
+      "scalability": 6.5,
+      "playoff": 7.5,
+      "defense": 5.5,
+      "notes": {
+        "scalability": "Usage ~22%, C&S 39.6% p69 on low volume, passing p85, TOV 9.0% now; on-ball 30.6% p87.",
+        "playoff": "615 playoff min at age 20: TS +3.7, FT rate +14.1, Pts/75 +0.7, TOV down.",
+        "defense": "6'5\" 220, PG/SG/SF; dif -1.4 p31; but shots defended p7, rim shots p8, block p51."
+      }
+    },
+    {
+      "name": "Chet Holmgren",
+      "scalability": 7.5,
+      "playoff": 6.0,
+      "defense": 9.0,
+      "notes": {
+        "scalability": "On-ball 11.4% p31, 97% of threes assisted, C&S 37.2%, FT rate p82; passing low p9.",
+        "playoff": "1490 playoff min: weighted TS -2.4, Pts/75 -2.2, usage down each run; TOV controlled.",
+        "defense": "Block 6.4% p99, dif -7.4 p1, rim dif -15.2 p0, All-D 0.95, DPOY 0.478; PF/C."
+      }
+    },
+    {
+      "name": "Kyrie Irving",
+      "scalability": 7.5,
+      "playoff": 5.0,
+      "defense": 4.0,
+      "notes": {
+        "scalability": "C&S 5.1/g p94 at 38.2%, TOV 7.5% p10, on-ball 20.6% p76; one season of data.",
+        "playoff": "879 playoff min (2023-24): TS -4.2, Pts/75 -4.7, usage -3.2, TOV +2.6. Old sample.",
+        "defense": "6'2\" PG; rim dif +14.7 p88, DReb p21, shots defended p16; dif% -3.3 p23 is a plus."
+      }
+    },
+    {
+      "name": "LeBron James",
+      "scalability": 6.0,
+      "playoff": 6.5,
+      "defense": 5.5,
+      "notes": {
+        "scalability": "Potential assists p89-94 at on-ball 23%; but 3P% 31.7% p18, C&S 32.8% p22.",
+        "playoff": "792 playoff min: weighted TS -2.0, Pts/75 flat; late-clock eFG ~51% p77.",
+        "defense": "6'9\" 250, SG to C; DReb p74-89; 2025-26 dif% +1.5 p71, shots defended p4. Age 41."
+      }
+    },
+    {
+      "name": "Nikola Jokic",
+      "scalability": 8.0,
+      "playoff": 5.0,
+      "defense": 6.0,
+      "notes": {
+        "scalability": "Potential assists 23.9 p98 at on-ball 26%; C&S 39.5% p69, 3P% 38% (2025-26). TOV p89.",
+        "playoff": "1282 playoff min: weighted TS -6.4, Pts/75 -3.1, usage steady; declining each run.",
+        "defense": "6'11\" 284, C only; DReb 30.4% p98, steal p77, rim shots p90; dif% +2.1 p78, rim dif -1.1."
+      }
+    },
+    {
+      "name": "Kawhi Leonard",
+      "scalability": 6.0,
+      "playoff": 6.5,
+      "defense": 5.5,
+      "notes": {
+        "scalability": "2025-26: usage 33.5%, 3P assisted 57% p6; but C&S 39.3%, pull-up 37% p80, TOV p12.",
+        "playoff": "324 playoff min, weighted TS +0.6 (265-min run +4.1); low TOV and good pull-up.",
+        "defense": "Steal 2.9% p97, fouls p1, SF/PF; but dif% +4.0 p91, rim dif +7.8 p95. Age 35."
+      }
+    },
+    {
+      "name": "Damian Lillard",
+      "scalability": 6.0,
+      "playoff": 5.0,
+      "defense": 2.5,
+      "notes": {
+        "scalability": "High 3PA rate p79 and C&S volume p90, but C&S 29.9% p21, 2P assisted 20% p2, on-ball p87.",
+        "playoff": "231 playoff min, weighted TS about -5.5; too small to read. Late-clock eFG 55.6% p75.",
+        "defense": "6'2\" PG; shots defended 10.6 p1, rim shots p3, block p14, DReb p25. Age 36."
+      }
+    },
+    {
+      "name": "Tyrese Maxey",
+      "scalability": 6.0,
+      "playoff": 6.0,
+      "defense": 4.5,
+      "notes": {
+        "scalability": "C&S 41.7% p83 and TOV p21, but on-ball 37.5% p96, 3P assisted 60% p7.",
+        "playoff": "704 playoff min: weighted TS -0.8, Pts/75 -2.1, usage down 2.7 in larger run.",
+        "defense": "6'2\" PG; steal p92 (2025-26) but shots defended p16, rim shots p11, rim dif +2.7 p81."
+      }
+    },
+    {
+      "name": "Donovan Mitchell",
+      "scalability": 6.0,
+      "playoff": 7.5,
+      "defense": 5.0,
+      "notes": {
+        "scalability": "C&S 40.8% p78, but usage 32%, 3P assisted 61% p8, pull-up 5.4/g p97, on-ball p88.",
+        "playoff": "1322 playoff min: weighted usage +1.9, Pts/75 +0.7, TS -3.1, TOV down.",
+        "defense": "6'2\" 215; steal p83; shots defended p3, rim shots p1, rim dif -5.3, dif% +1.0."
+      }
+    },
+    {
+      "name": "Jamal Murray",
+      "scalability": 7.5,
+      "playoff": 4.0,
+      "defense": 4.0,
+      "notes": {
+        "scalability": "C&S 45.9% p96, pull-up 42.3% p91, 3P% 43.5% p95; on-ball 36.2% p95 tempers it.",
+        "playoff": "1278 playoff min: weighted TS -7.9, Pts/75 -3.0; low foul drawing in two runs.",
+        "defense": "6'4\" PG; 2025-26 steal p20, dif% +1.6 p72, rim dif +4.5 p91; better small 2026-27."
+      }
+    },
+    {
+      "name": "Evan Mobley",
+      "scalability": 6.5,
+      "playoff": 6.5,
+      "defense": 9.0,
+      "notes": {
+        "scalability": "On-ball 15.9%, 65-81% of 2s assisted; but 2025-26 C&S 30.4% p13, 3P% 29.7% p11.",
+        "playoff": "1319 playoff min: weighted TS +0.9, Pts/75 -2.0, usage down; TOV +3.0 in big run.",
+        "defense": "Block 5.2% p96, rim dif -11.0 p3, dif -4.6 p5, shots defended p90, All-D 0.995/DPOY 0.57 (2024-25)."
+      }
+    },
+    {
+      "name": "Alperen Sengun",
+      "scalability": 5.0,
+      "playoff": 5.0,
+      "defense": 6.0,
+      "notes": {
+        "scalability": "3PA rate 11.7% p9, C&S 1.3/g p11 at 29.9%; passing p88-95 but TOV 15% p87.",
+        "playoff": "488 playoff min: TS -5.4/-5.0; late-clock eFG 34.7% p15 on p98 share.",
+        "defense": "6'11\", PF/C; block p83, rim shots p94, DReb p78; rim dif -2.1, dif% +1.8 p75, fouls p87."
+      }
+    },
+    {
+      "name": "Pascal Siakam",
+      "scalability": 6.5,
+      "playoff": 8.0,
+      "defense": 5.5,
+      "notes": {
+        "scalability": "86-94% of threes assisted, C&S 3.6/g, on-ball 19% p62, TOV 9.5% p25; 3PA rate p18.",
+        "playoff": "1374 playoff min: weighted TS -1.1, Pts/75 flat, usage flat, TOV down; pull-up 38.7% p85.",
+        "defense": "6'8\" 245, SF/PF/C; DReb p72, rim dif -0.7, dif% +0.9 p64; block p34."
+      }
+    },
+    {
+      "name": "Jayson Tatum",
+      "scalability": 5.0,
+      "playoff": 6.0,
+      "defense": 7.0,
+      "notes": {
+        "scalability": "3P assisted 53% p3, C&S 30.3% p12, pull-up 6.8/g p99; passing p85-93.",
+        "playoff": "1308 playoff min: weighted TS -2.5, Pts/75 -2.3, usage and TOV steady.",
+        "defense": "6'8\", SG to C; dif% -7.3 p1 and -4.0 p22, DReb p82-99; shots defended low p2-19."
+      }
+    },
+    {
+      "name": "Karl-Anthony Towns",
+      "scalability": 8.5,
+      "playoff": 6.0,
+      "defense": 5.0,
+      "notes": {
+        "scalability": "95-97% of threes assisted, C&S 3.5-4.1/g at 36.9-44.9%, on-ball 12.3% p38: a spacing big.",
+        "playoff": "1739 playoff min: weighted TS -0.7 but Pts/75 -3.2, usage down each run.",
+        "defense": "7'0\" C only; DReb 31.7-34.1% p99+, fouls 5.4 p93, rim dif -3.1 p35, dif -1.0 p35."
+      }
+    },
+    {
+      "name": "Fred VanVleet",
+      "scalability": 8.0,
+      "playoff": 7.0,
+      "defense": 3.0,
+      "notes": {
+        "scalability": "Usage 18.3%, 3PA rate 64.6% p84, pull-up 42.4% p80, TOV 8.3% p14, passing p83. One season.",
+        "playoff": "280 playoff min: TS +11.7, Pts/75 +3.5; late-clock 26.4% share p99 at 58.8% eFG.",
+        "defense": "6'0\" PG; dif% +8.4 p94, rim dif +18.9 p95, DReb p18."
+      }
+    },
+    {
+      "name": "Franz Wagner",
+      "scalability": 5.0,
+      "playoff": 4.5,
+      "defense": 5.5,
+      "notes": {
+        "scalability": "3P% 24.4% p8 now (34.5% before), C&S 29.8% p21, 3PA rate p16; on-ball rose to 32.6% p93.",
+        "playoff": "576 playoff min: weighted TS -4.5, Pts/75 -2.5 across three short runs.",
+        "defense": "6'10\", SF/PF; dif% +0.5-1.0 p56-60, rim dif -4.3 p28; block p29-34."
+      }
+    },
+    {
+      "name": "Victor Wembanyama",
+      "scalability": 7.0,
+      "playoff": 6.0,
+      "defense": 9.5,
+      "notes": {
+        "scalability": "High usage 32-37%, but on-ball 15.7% p52, C&S 4.5/g p88, TOV 8.0% p13; 3P% ~33%.",
+        "playoff": "750 playoff min: TS -2.0 but usage -4.2, Pts/75 -5.1; TOV +1.2.",
+        "defense": "Block 9.4-11.3% p100, DReb p100, dif -8.6 p0, rim shots p91-97, DPOY share 1.0; C only."
+      }
+    },
+    {
+      "name": "Derrick White",
+      "scalability": 6.5,
+      "playoff": 7.5,
+      "defense": 8.5,
+      "notes": {
+        "scalability": "C&S 4.3/g p82, 3PA rate p79, low FT need; but 3P% 32.7% p24, on-ball 31.4% p88.",
+        "playoff": "1342 playoff min: weighted TS -0.3, Pts/75 flat, TOV -5.2 and -3.9 in larger runs.",
+        "defense": "6'4\" PG/SG/SF; block 3.8% p90, dif -3.3 p14, rim dif -8.6 p7, All-D share 0.73."
+      }
+    },
+    {
+      "name": "Jalen Williams",
+      "scalability": 5.0,
+      "playoff": 5.5,
+      "defense": 6.5,
+      "notes": {
+        "scalability": "3P% 29.9% p12, 3PA rate p13, C&S 1.5/g p13; passing p84 at on-ball 26% p78.",
+        "playoff": "1280 playoff min: weighted TS -3.9, Pts/75 -1.6; TOV down.",
+        "defense": "6'5\", SG/SF/PF; steal p77, rim dif -5.6 p19, All-D 0.395 (2024-25); shots defended p3."
+      }
+    }
+  ],
+  "traitMeans": {
+    "scalability": 6.062,
+    "playoff": 5.975,
+    "defense": 5.975
+  },
+  "limits": "No baselines: playoff rows show changes, not levels, so a drop from an elite TS% looks like a drop from an average one. No lineup or on/off data with other stars, so scalability is inferred from shot diet. Defense lacks matchup data (who was guarded, switching, scheme), and rim/defended-shot differences are noisy in 20-game samples. Several players have tiny 2026-27 samples (Haliburton, Holmgren, Leonard, Williams, Edwards) or no 2025-26 season (Irving, Lillard, VanVleet, Butler this season). Playoff samples under 300 minutes dominate for many. Shooting volume per game is not per 75, so minutes affect it."
+}

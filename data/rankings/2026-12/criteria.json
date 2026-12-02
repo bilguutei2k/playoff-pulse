@@ -1,0 +1,80 @@
+{
+  "version": 2,
+  "name": "548 Top 20 criteria v1 (agreed 2026-12-01), as pinned down by the Stage 2 brief",
+  "currentSeason": 2027,
+  "recency": { "2027": 2.0, "2026": 1.0, "2025": 0.55, "2024": 0.3 },
+  "playoffMinuteFactor": 1.5,
+  "ageCurve": {
+    "strength": 1.0,
+    "bands": [
+      { "maxAge": 22, "adjustment": 1.0 },
+      { "maxAge": 24, "adjustment": 0.5 },
+      { "maxAge": 30, "adjustment": 0.0 },
+      { "maxAge": 33, "adjustment": -0.5 },
+      { "maxAge": null, "adjustment": -1.0 }
+    ],
+    "ageDate": "02-01"
+  },
+  "shrinkK": 1500,
+  "pool": { "perTeam": 8 },
+  "loadMinutes": 30,
+  "scale": { "base": 50, "c": 0.1794, "targetTopPrePanel": 96.0 },
+  "anchoredTop": 4,
+  "impact": {
+    "weight": 37,
+    "families": {
+      "box": { "weight": 1, "metrics": { "box548": 1, "bpm": 1 } },
+      "plusMinus": { "weight": 1, "metrics": { "onCourt548": 1, "rapmTimeDecay": 1, "rapm3y": 1, "onOff": 0.5 } },
+      "hybrid": { "weight": 1, "metrics": { "epm": 1, "darko": 1, "xrapm": 1, "lebron": 1 } }
+    }
+  },
+  "metrics": {
+    "box548": { "kind": "seasonal", "phases": ["regular"], "shrinkK": 1500, "label": "548 box rating" },
+    "bpm": { "kind": "seasonal", "phases": ["regular", "playoff"], "shrinkK": 1500, "label": "BPM (Basketball Reference)" },
+    "onOff": { "kind": "seasonal", "phases": ["regular", "playoff"], "shrinkK": 6000, "label": "On/off net per 100 (548 stints)" },
+    "lebron": { "kind": "seasonal", "phases": ["regular"], "shrinkK": 1500, "label": "LEBRON" },
+    "onCourt548": { "kind": "running", "label": "548 on-court part (today)" },
+    "rapmTimeDecay": { "kind": "running", "label": "No-prior time-decay RAPM (nbarapm vpm_net)" },
+    "rapm3y": { "kind": "running", "label": "xrapm.com 3-year pure RAPM" },
+    "epm": { "kind": "running", "label": "EPM (expected, today)" },
+    "darko": { "kind": "running", "label": "DARKO DPM (2026-27)" },
+    "xrapm": { "kind": "running", "label": "xRAPM (2026-27 current)" }
+  },
+  "production": {
+    "weight": 10,
+    "components": { "scoring": 6, "playmaking": 4 },
+    "phases": ["regular", "playoff"],
+    "turnoverWeight": 1.0,
+    "shrinkK": 1500
+  },
+  "winning": {
+    "weight": 28,
+    "components": { "teamSuccess": 14, "playoffResume": 6, "playoffLift": 8 },
+    "teamSuccess": { "netOffset": 10, "creditOffset": 2, "creditTopN": 8, "shrinkGames": 40 },
+    "playoffResume": {
+      "roundValues": { "first-round": 1.0, "conference-semifinal": 1.25, "conference-final": 1.5, "finals": 2.0 },
+      "recency": { "2026": 1.0, "2025": 0.55, "2024": 0.3 }
+    },
+    "playoffLift": {
+      "shrinkMinutes": 500,
+      "expectation": { "a": 0.471, "b": 0.749, "n": 372, "comment": "Weighted least squares of playoff BPM on the same season's regular-season BPM, every Basketball Reference player-run in the 2024, 2025 and 2026 playoffs with 100+ playoff minutes and 500+ regular-season minutes (traded players: combined regular-season row), weighted by playoff minutes; n = 372; fitted once by scripts/rankings/fit-playoff-expectation.ts, never refitted by the engine." }
+    }
+  },
+  "eyeTest": {
+    "weight": 25,
+    "components": { "awards": 7, "media": 6 },
+    "awards": { "seasons": { "2026": 0.65, "2025": 0.35 }, "allNbaWeight": 0.6, "mvpWeight": 0.4, "minGames": 65, "cap": 4 },
+    "media": { "lists": ["espn", "cbs", "hoopshype", "ringer", "bleacher", "usatoday"], "unrankedRank": 101 },
+    "panel": { "weight": 12, "center": 6, "pointsPerGrade": 2, "bound": 4 }
+  },
+  "availability": {
+    "base": 0.75,
+    "slope": 0.25,
+    "absenceCap": 30,
+    "seasons": { "2027": 2.0, "2026": 1.0, "2025": 0.55 },
+    "outLongFactor": 0.95
+  },
+  "variants": {
+    "opus": { "impactWeight": 39, "playoffResumeWeight": 4 }
+  }
+}
