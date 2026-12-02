@@ -17,7 +17,8 @@
   },
   "shrinkK": 1500,
   "pool": { "perTeam": 8 },
-  "scale": { "base": 50, "c": 0.1904, "targetTopPrePanel": 96.0 },
+  "loadMinutes": 30,
+  "scale": { "base": 50, "c": 0.1794, "targetTopPrePanel": 96.0 },
   "anchoredTop": 4,
   "impact": {
     "weight": 37,
@@ -54,7 +55,10 @@
       "roundValues": { "first-round": 1.0, "conference-semifinal": 1.25, "conference-final": 1.5, "finals": 2.0 },
       "recency": { "2026": 1.0, "2025": 0.55, "2024": 0.3 }
     },
-    "playoffLift": { "shrinkMinutes": 500 }
+    "playoffLift": {
+      "shrinkMinutes": 500,
+      "expectation": { "a": 0.471, "b": 0.749, "n": 372, "comment": "Weighted least squares of playoff BPM on the same season's regular-season BPM, every Basketball Reference player-run in the 2024, 2025 and 2026 playoffs with 100+ playoff minutes and 500+ regular-season minutes (traded players: combined regular-season row), weighted by playoff minutes; n = 372; fitted once by scripts/rankings/fit-playoff-expectation.ts, never refitted by the engine." }
+    }
   },
   "eyeTest": {
     "weight": 25,

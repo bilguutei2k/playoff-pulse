@@ -10,68 +10,20 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { readCriteria, withVariant, type Criteria } from "../../src/lib/rankings/criteria";
 import { PILLARS, cForTopScore, rankPlayers, type PlayerCard, type RankingResult } from "../../src/lib/rankings/engine";
-import type { AwardsSeason, ExternalInputs, InhouseDataset, InhousePlayer, MetricEntry, PanelGrades, Phase } from "../../src/lib/rankings/types";
+import type { InhousePlayer } from "../../src/lib/rankings/types";
 import { isLeagueTeam, teamById } from "../../src/lib/season/teams";
+import { criteriaFile, folder, loadRankingInputs } from "./ranking-inputs";
 
-const root = process.cwd();
-const MONTH = "2026-12";
-const folder = path.join(root, "data", "rankings", MONTH);
-const outside = path.join(folder, "outside");
-const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, "utf-8")) as T;
-
-type BbrefLine = { team: string; G: number; MP: number; bpm: number | null; fg3_pct?: number | null } & Record<string, unknown>;
-type Bio = { dateOfBirth: string | null; heightIn: number | null; displayHeight: string | null; weightLb: number | null; position: string | null; team: string | null; headshot: string | null; injury: unknown };
-type MetricsRow = { epm?: number; darko?: number; xrapm?: number; rapmTimeDecay?: number; rapm3y?: number; lebron?: Array<[number, number, number]>; epmBySeason?: Record<string, number> };
-type AwardsRow = AwardsSeason & { dpoy: number; allDefense: number };
-
-const dataset = readJson<InhouseDataset>(path.join(folder, "inhouse.json"));
-const criteriaFile = path.join(folder, "criteria.json");
-let criteria = readCriteria(readJson(criteriaFile));
-const bbref = readJson<{ players: Record<string, Record<string, Partial<Record<Phase, BbrefLine>>>> }>(path.join(outside, "bbref.json")).players;
-const bios = readJson<{ players: Record<string, Bio> }>(path.join(outside, "bios.json")).players;
-const metrics = readJson<{ players: Record<string, MetricsRow> }>(path.join(outside, "metrics.json")).players;
-const awards = readJson<{ players: Record<string, Record<string, AwardsRow>> }>(path.join(outside, "awards.json")).players;
-const media = readJson<{ lists: Array<{ id: string }>; players: Record<string, Record<string, number>> }>(path.join(outside, "media.json"));
-const panelFile = path.join(folder, "panel.json");
-const panel = fs.existsSync(panelFile) ? readJson<Record<string, PanelGrades>>(panelFile) : undefined;
+const inputs = loadRankingInputs();
+const { dataset, external, externalBare, status, bbref, bios, metrics, awards, media } = inputs;
+let criteria = inputs.criteria;
 
 // ---------------------------------------------------------------------------
-// Outside inputs, keyed by ESPN athlete ID
-// ---------------------------------------------------------------------------
-
-const RUNNING = ["epm", "darko", "xrapm", "rapmTimeDecay", "rapm3y"] as const;
-const external: ExternalInputs = { running: {}, seasonal: { bpm: {}, lebron: {} }, birthDates: {}, awards: {}, mediaLists: {}, panel };
-for (const id of RUNNING) (external.running as Record<string, Record<string, number>>)[id] = {};
-for (const [athleteId, row] of Object.entries(metrics)) {
-  for (const id of RUNNING) {
-    const value = row[id];
-    if (typeof value === "number") external.running![id][athleteId] = value;
-  }
-  if (row.lebron?.length) external.seasonal!.lebron[athleteId] = row.lebron.map(([season, value, minutes]) => ({ season, phase: "regular", value, minutes }));
-}
-for (const [athleteId, seasons] of Object.entries(bbref)) {
-  const entries: MetricEntry[] = [];
-  for (const [season, phases] of Object.entries(seasons)) {
-    for (const phase of ["regular", "playoff"] as const) {
-      const line = phases[phase];
-      if (line && typeof line.bpm === "number" && line.MP > 0) entries.push({ season: Number(season), phase, value: line.bpm, minutes: line.MP });
-    }
-  }
-  if (entries.length) external.seasonal!.bpm[athleteId] = entries;
-}
-for (const [athleteId, bio] of Object.entries(bios)) if (bio.dateOfBirth) external.birthDates![athleteId] = bio.dateOfBirth;
-for (const [athleteId, seasons] of Object.entries(awards)) {
-  external.awards![athleteId] = Object.fromEntries(Object.entries(seasons).map(([season, row]) => [season, { allNba: row.allNba, mvp: row.mvp, anyVotes: row.anyVotes, games: row.games }]));
-}
-for (const list of media.lists) external.mediaLists![list.id] = {};
-for (const [athleteId, ranks] of Object.entries(media.players)) for (const [list, rank] of Object.entries(ranks)) external.mediaLists![list][athleteId] = rank;
-
-// ---------------------------------------------------------------------------
-// c
+// c: frozen with the amendments applied, without status.json and panel.json
 // ---------------------------------------------------------------------------
 
 if (process.argv.includes("--freeze-c")) {
-  const atUnit = rankPlayers({ dataset, criteria: { ...criteria, scale: { ...criteria.scale, c: 1 } }, external: { ...external, panel: undefined } });
+  const atUnit = rankPlayers({ dataset, criteria: { ...criteria, scale: { ...criteria.scale, c: 1 } }, external: externalBare });
   const c = Number(cForTopScore(atUnit, criteria.scale.base, criteria.scale.targetTopPrePanel).toFixed(4));
   const text = fs.readFileSync(criteriaFile, "utf-8").replace(/"c": [0-9.]+/, `"c": ${c}`);
   fs.writeFileSync(criteriaFile, text);
@@ -90,6 +42,14 @@ const round = (value: number | null | undefined, digits: number) => (value === n
 const abbr = (id: string) => (isLeagueTeam(id) ? teamById(id).abbreviation : id);
 const byId = new Map(dataset.players.map((player) => [player.athleteId, player]));
 const opusRank = new Map(opus.cards.map((card) => [card.athleteId, card.rank]));
+const statusById = new Map([...(status?.outForSeason ?? []), ...(status?.outLong ?? [])].map((row) => [row.athleteId, row]));
+
+// His rank among the pool by today's published 548 score.
+const poolByScore = dataset.players
+  .filter((player) => result.cards.concat(result.outForSeason).find((card) => card.athleteId === player.athleteId)?.inPool && typeof player.score.published?.score === "number")
+  .sort((a, b) => (b.score.published?.score as number) - (a.score.published?.score as number) || (a.athleteId < b.athleteId ? -1 : 1));
+const poolRank548 = new Map(poolByScore.map((player, i) => [player.athleteId, i + 1]));
+const END_2026_LABEL = "548 score at the end of 2025-26: the book value over every built season 2010-11 to 2025-26 plus the carried on-court part (computed in-house; not a published number)";
 
 /** Each component's points for him: impact metrics share their family's points by weight. */
 function componentPoints(card: PlayerCard, rules: Criteria): Record<string, number> {
@@ -144,8 +104,42 @@ function playerRecord(card: PlayerCard) {
     scorePrePanel: card.scorePrePanel,
     rawTotal: card.rawTotal,
     pillars: Object.fromEntries(PILLARS.map((pillar) => [pillar, card.pillars[pillar].points])),
+    pillarsBeforeLoad: Object.fromEntries(PILLARS.map((pillar) => [pillar, card.pillars[pillar].pointsBeforeLoad])),
+    load: { minutesPerGame: round(card.load.minutesPerGame, 2), L: round(card.load.factor, 4) },
     panelPoints: card.panelPoints,
-    availability: { A: round(card.availability.share, 4), factor: round(card.availability.factor, 4), cost: card.availability.cost, outLong: card.availability.outLong },
+    availability: {
+      A: round(card.availability.share, 4),
+      factor: round(card.availability.factor, 4),
+      cost: card.availability.cost,
+      outLong: card.availability.outLong,
+      outLongCost: card.availability.outLongCost,
+      ...(statusById.has(card.athleteId) ? { status: statusById.get(card.athleteId) } : {}),
+    },
+    playoffLiftRuns: card.playoffRuns.map((run) => ({
+      season: run.season,
+      regularBpm: run.regularBpm,
+      expectedPlayoffBpm: round(run.expected, 2),
+      actualPlayoffBpm: run.actual,
+      minutes: run.minutes,
+      lift: round(run.lift, 2),
+    })),
+    score548: {
+      published: player.score.published
+        ? { score: player.score.published.score, scoreBox: player.score.published.scoreBox, scoreOnCourt: player.score.published.scoreOnCourt, impact: player.score.published.impact }
+        : null,
+      end2025_26: player.score.end2026 ? { label: END_2026_LABEL, score: round(player.score.end2026.score, 2), box: round(player.score.end2026.box, 2), onCourt: round(player.score.end2026.onCourt, 2) } : null,
+      poolRankToday: poolRank548.get(card.athleteId) ?? null,
+      poolRankOf: poolByScore.length,
+    },
+    currentStatus: {
+      onInjuryList: player.injury !== null,
+      status: player.injury?.status ?? null,
+      reason: player.injury?.reason ?? null,
+      source: player.injury?.source ?? null,
+      reportAt: player.injury?.reportAt ?? null,
+      teamGamesMissedInRow: player.injury?.gamesMissed ?? 0,
+    },
+    teamRecord: dataset.teamRecords?.[card.teamId] ?? null,
     impactZ: round(card.impactZ, 4),
     families: Object.fromEntries(
       Object.entries(card.families).map(([family, detail]) => [family, { z: round(detail.z, 4), weight: round(detail.weight, 4), metrics: `${detail.available.length}/${detail.total}`, available: detail.available }]),
@@ -192,11 +186,17 @@ const output = {
   missing: result.missing,
   c: criteria.scale.c,
   poolSize: result.poolSize,
-  panel: panel ? `panel.json: ${Object.keys(panel).length} players graded` : "no panel.json: panel points are 0 for everyone",
+  panel: external.panel ? `panel.json: ${Object.keys(external.panel).length} players graded` : "no panel.json: panel points are 0 for everyone",
+  status: status ? `status.json: ${status.outForSeason.length} out for the season, ${status.outLong.length} out long` : "no status.json: nobody removed, no out-long factor",
+  playoffLiftExpectation: criteria.winning.playoffLift.expectation,
+  loadMinutes: criteria.loadMinutes,
   notes: [
-    "score = base + Σ pillar points − availability cost, exact in hundredths; pillar points = c × Σ weight × z (anchored scores for playoff resume, awards and media), panel points added in the eye test.",
+    "score = base + Σ pillar points − availability cost − out-long cost, exact in hundredths; pillar points = c × Σ weight × z (anchored scores for playoff resume, awards and media), panel points added in the eye test.",
+    "Load: m = Σ recency × minutes / Σ recency × games played (regular season and playoffs, 2023-24 to today); L = min(1, m / loadMinutes). Positive Impact and Production points are multiplied by L (pillars before and after L are both carried); component points are before L.",
+    "Playoff lift: each run's lift = playoff BPM − (a + b × same-season regular-season BPM), a and b frozen in criteria.json; runs combined by recency × playoff minutes, × M / (M + 500), scaled by the pool SD of the non-zero values.",
+    "Out long (status.json): the part above the base after availability × outLongFactor; the difference is outLongCost.",
     "Impact: z of each metric against the pool; family = weighted mean of the available metric z's; Impact z = mean of the families (a missing family's weight is split over the others).",
-    "Availability: factor = 0.75 + 0.25 A on the part above the base; no six-week rule applied (the lead rules).",
+    "Availability: factor = 0.75 + 0.25 A on the part above the base.",
     "rankOpus: rank under the Opus variant (Impact 39, playoff resume 4) with the same c.",
   ],
   distribution: result.distribution.map((row) => ({
@@ -210,7 +210,7 @@ const output = {
     top: row.top.map((entry) => ({ athleteId: entry.athleteId, name: entry.name, value: round(entry.value, 4) })),
   })),
   players: result.cards.map(playerRecord),
-  outForSeason: result.outForSeason.map(playerRecord),
+  outForSeason: result.outForSeason.map((card) => ({ ...playerRecord(card), reason: status?.outForSeason.find((row) => row.athleteId === card.athleteId) ?? null })),
 };
 const { players, outForSeason, ...head } = output;
 fs.writeFileSync(
@@ -223,13 +223,15 @@ printTables(result);
 function printTables(ranking: RankingResult): void {
   console.log(`Missing: ${ranking.missing.join("; ") || "none"}`);
   console.log(`c = ${ranking.c.toFixed(4)}; pool ${ranking.poolSize}; top pre-panel ${Math.max(...ranking.cards.map((card) => card.scorePrePanel)).toFixed(2)}\n`);
-  console.log("| # | Player | Team | Age | Score | Impact | Production | Winning | Awards | Media | Avail. cost | A |");
-  console.log("|---|---|---|---|---|---|---|---|---|---|---|---|");
+  console.log("| # | Player | Team | Score | Impact | Prod. | Winning (TS / PR / PL) | Awards | Media | Cost | L |");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|");
   for (const card of ranking.cards.slice(0, 40)) {
     const p = card.pillars;
     const eye = p.eyeTest.parts;
+    const w = p.winning.parts;
+    const cost = card.availability.cost + card.availability.outLongCost;
     console.log(
-      `| ${card.rank} | ${card.name} | ${abbr(card.teamId)} | ${card.ageToday ?? "n/a"} | ${card.score.toFixed(2)} | ${p.impact.points.toFixed(2)} | ${p.production.points.toFixed(2)} | ${p.winning.points.toFixed(2)} | ${(eye.awards ?? 0).toFixed(2)} | ${(eye.media ?? 0).toFixed(2)} | ${card.availability.cost.toFixed(2)} | ${card.availability.share === null ? "n/a" : card.availability.share.toFixed(3)} |`,
+      `| ${card.rank} | ${card.name} | ${abbr(card.teamId)} | ${card.score.toFixed(2)} | ${p.impact.points.toFixed(2)} | ${p.production.points.toFixed(2)} | ${p.winning.points.toFixed(2)} (${w.teamSuccess.toFixed(2)} / ${w.playoffResume.toFixed(2)} / ${w.playoffLift.toFixed(2)}) | ${(eye.awards ?? 0).toFixed(2)} | ${(eye.media ?? 0).toFixed(2)} | ${cost.toFixed(2)} | ${card.load.factor < 1 ? card.load.factor.toFixed(3) : ""} |`,
     );
   }
   console.log("\n| Component | n | Mean | SD | Max |\n|---|---|---|---|---|");
