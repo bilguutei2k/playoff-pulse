@@ -32,6 +32,8 @@ export type Criteria = {
   };
   shrinkK: number;
   pool: { perTeam: number };
+  /** Load factor L = min(1, recency-weighted minutes per game played / loadMinutes), applied to positive Impact and Production points. */
+  loadMinutes: number;
   /** score = base + c × Σ weight × z (+ panel points); c is frozen so the top pre-panel score is targetTopPrePanel. */
   scale: { base: number; c: number; targetTopPrePanel: number };
   /** The anchored scale's top: value = top × raw / pool max − pool mean of that. */
@@ -55,7 +57,8 @@ export type Criteria = {
     components: { teamSuccess: number; playoffResume: number; playoffLift: number };
     teamSuccess: { netOffset: number; creditOffset: number; creditTopN: number; shrinkGames: number };
     playoffResume: { roundValues: Record<string, number>; recency: Record<string, number> };
-    playoffLift: { shrinkMinutes: number };
+    /** Lift for a run = playoff BPM − (a + b × regular-season BPM); a and b fitted once (scripts/rankings/fit-playoff-expectation.ts) and frozen. */
+    playoffLift: { shrinkMinutes: number; expectation: { a: number; b: number; n: number; comment: string } };
   };
   eyeTest: {
     weight: number;
@@ -88,6 +91,9 @@ export function readCriteria(raw: unknown): Criteria {
     ["scale.c", criteria.scale?.c],
     ["scale.base", criteria.scale?.base],
     ["anchoredTop", criteria.anchoredTop],
+    ["loadMinutes", criteria.loadMinutes],
+    ["winning.playoffLift.expectation.a", criteria.winning?.playoffLift?.expectation?.a],
+    ["winning.playoffLift.expectation.b", criteria.winning?.playoffLift?.expectation?.b],
     ["impact.weight", criteria.impact?.weight],
     ["production.weight", criteria.production?.weight],
     ["winning.weight", criteria.winning?.weight],

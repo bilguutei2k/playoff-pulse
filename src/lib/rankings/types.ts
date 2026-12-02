@@ -129,6 +129,9 @@ export type InjuryStatus = {
   status: string | null;
   reason: string | null;
   source: string;
+  /** The team injury report's time (ET, as the live file gives it) when the row came from the report; null otherwise. */
+  reportAt: string | null;
+  /** His team's most recent games he has missed in a row. */
   gamesMissed: number;
 };
 
@@ -188,6 +191,8 @@ export type InhouseDataset = {
   /** Formulas and choices, in words. */
   notes: string[];
   league: Record<string, LeagueSeason>;
+  /** Team ID → 2026-27 regular-season record today. */
+  teamRecords?: Record<string, { wins: number; losses: number }>;
   players: InhousePlayer[];
 };
 
@@ -204,6 +209,12 @@ export type AwardsSeason = { allNba: number; mvp: number; anyVotes: boolean; gam
 /** Grader name to the three traits, each 0-10. */
 export type PanelGrades = Record<string, { scalability: number; playoffTranslatability: number; defensiveVersatility: number }>;
 
+/** data/rankings/{month}/status.json, written by the lead after the injury facts are verified. */
+export type StatusFile = {
+  outForSeason: Array<{ athleteId: string; name: string; reason: string; source: string; sourceDate: string }>;
+  outLong: Array<{ athleteId: string; name: string; injury: string; expectedReturn: string; source: string; sourceDate: string }>;
+};
+
 export type ExternalInputs = {
   /** Running metric ID → athlete ID → today's value. */
   running?: Record<string, Record<string, number>>;
@@ -219,6 +230,6 @@ export type ExternalInputs = {
   panel?: Record<string, PanelGrades>;
   /** Athlete IDs ruled out for the whole season (left off, listed separately). */
   outForSeason?: string[];
-  /** Athlete IDs the lead rules currently out for more than six weeks (× outLongFactor). */
+  /** Athlete IDs the lead rules currently out for more than six weeks: the part above the base × outLongFactor, after availability. */
   outLong?: string[];
 };

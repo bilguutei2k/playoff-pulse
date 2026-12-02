@@ -11,6 +11,7 @@ import { readCriteria, withVariant, type Criteria } from "@/lib/rankings/criteri
 import {
   ageOn,
   anchored,
+  loadFactor,
   awardsValue,
   cForTopScore,
   mediaValue,
@@ -28,11 +29,13 @@ import {
   availabilityFactor,
   availabilityShare,
   evidenceWeight,
+  fitLine,
   shrink,
   weightedMean,
 } from "@/lib/rankings/evidence";
 import { absences, adjustedGameNet, cappedMissed, creditShares, deriveSeries, trueShooting } from "@/lib/rankings/inhouse";
 import { referencePool, weightedMinutes } from "@/lib/rankings/pool";
+import { readStatus } from "../scripts/rankings/ranking-inputs";
 import type { ExternalInputs, InhouseDataset, InhousePlayer, SeasonLine } from "@/lib/rankings/types";
 
 const ROOT = path.join(__dirname, "..");
@@ -256,19 +259,81 @@ describe("the anchored scale", () => {
 });
 
 describe("playoff lift", () => {
-  it("is the recency × playoff-minute weighted (playoff BPM − regular BPM) × M / (M + 500)", () => {
-    const entries = [
-      { season: 2026, phase: "regular" as const, value: 5, minutes: 2500 },
-      { season: 2026, phase: "playoff" as const, value: 8, minutes: 300 },
-      { season: 2025, phase: "regular" as const, value: 4, minutes: 2400 },
-      { season: 2025, phase: "playoff" as const, value: 2, minutes: 200 },
-      { season: 2024, phase: "playoff" as const, value: 9, minutes: 0 },
-    ];
-    const lift = playoffLift(entries, criteria.recency, 500);
+  const entries = [
+    { season: 2026, phase: "regular" as const, value: 5, minutes: 2500 },
+    { season: 2026, phase: "playoff" as const, value: 8, minutes: 300 },
+    { season: 2025, phase: "regular" as const, value: 4, minutes: 2400 },
+    { season: 2025, phase: "playoff" as const, value: 2, minutes: 200 },
+    { season: 2024, phase: "playoff" as const, value: 9, minutes: 0 },
+  ];
+
+  it("with a = 0, b = 1 is the plain recency × playoff-minute weighted difference × M / (M + 500)", () => {
+    const lift = playoffLift(entries, criteria.recency, 500, { a: 0, b: 1 });
     const mean = (3 * 300 + -2 * 0.55 * 200) / (300 + 0.55 * 200);
     expect(lift.minutes).toBe(500);
     expect(lift.value).toBeCloseTo((mean * 500) / 1000, 12);
-    expect(playoffLift(entries.filter((entry) => entry.phase === "regular"), criteria.recency, 500)).toEqual({ value: 0, minutes: 0 });
+    expect(playoffLift(entries.filter((entry) => entry.phase === "regular"), criteria.recency, 500, { a: 0, b: 1 })).toEqual({ value: 0, minutes: 0, runs: [] });
+  });
+
+  it("measures each run against the frozen expectation a + b × regular-season BPM and carries the runs", () => {
+    const { a, b } = criteria.winning.playoffLift.expectation;
+    expect(a).toBe(0.471);
+    expect(b).toBe(0.749);
+    const lift = playoffLift(entries, criteria.recency, 500, { a, b });
+    const l26 = 8 - (a + b * 5);
+    const l25 = 2 - (a + b * 4);
+    expect(lift.runs).toEqual([
+      { season: 2025, regularBpm: 4, expected: a + b * 4, actual: 2, minutes: 200, lift: l25 },
+      { season: 2026, regularBpm: 5, expected: a + b * 5, actual: 8, minutes: 300, lift: l26 },
+    ]);
+    expect(lift.value).toBeCloseTo((((l26 * 300 + l25 * 0.55 * 200) / (300 + 0.55 * 200)) * 500) / 1000, 12);
+    // A +11.5 regular season is expected near +9.1: matching it is no longer a drop.
+    const star = playoffLift(
+      [
+        { season: 2026, phase: "regular", value: 11.5, minutes: 2500 },
+        { season: 2026, phase: "playoff", value: 9.1, minutes: 500 },
+      ],
+      criteria.recency,
+      500,
+      { a, b },
+    );
+    expect(star.runs[0].expected).toBeCloseTo(9.0845, 10);
+    expect(Math.abs(star.value)).toBeLessThan(0.01);
+  });
+
+  it("the fit is weighted least squares", () => {
+    const points = [
+      { x: 0, y: 1, weight: 1 },
+      { x: 2, y: 5, weight: 1 },
+      { x: 1, y: 100, weight: 0 },
+    ];
+    expect(fitLine(points)).toEqual({ a: 1, b: 2 });
+    const weighted = fitLine([
+      { x: 0, y: 0, weight: 3 },
+      { x: 1, y: 1, weight: 1 },
+      { x: 1, y: 3, weight: 1 },
+    ]);
+    expect(weighted.b).toBeCloseTo(2, 12);
+    expect(weighted.a).toBeCloseTo(0, 12);
+  });
+});
+
+describe("load factor", () => {
+  it("is min(1, Σ recency × minutes / Σ recency × games played / loadMinutes), playoff runs from the team rows", () => {
+    const player = {
+      seasons: {
+        "2027": { regular: { ...line(400), games: 20 } },
+        "2026": { regular: { ...line(1500), games: 60 }, playoff: { ...line(100), games: 5 } },
+        "2023": { regular: { ...line(3000), games: 80 } },
+      },
+      teamSeasons: [{ season: 2026, phase: "playoff" as const, teamId: "1", teamGames: 10, gamesPlayed: 8, minutes: 160, minutesSource: "bbref" as const, adjustedNet: null, rating548: null, bpm: null, creditShare548: null, creditShareBpm: null, minutesRank: 5 }],
+    };
+    const m = (2 * 400 + 1500 + 160) / (2 * 20 + 60 + 8);
+    const load = loadFactor(player, criteria);
+    expect(load.minutesPerGame).toBeCloseTo(m, 12);
+    expect(load.factor).toBeCloseTo(m / 30, 12);
+    expect(loadFactor(player, { ...criteria, loadMinutes: 20 }).factor).toBe(1);
+    expect(loadFactor({ seasons: {}, teamSeasons: [] }, criteria)).toEqual({ minutesPerGame: null, factor: 1 });
   });
 });
 
@@ -461,7 +526,7 @@ describe("the engine", () => {
   it("adds up exactly: score = 50 + Σ pillar points − availability cost, in hundredths", () => {
     for (const entry of result.cards) {
       const sum = 5000 + Object.values(entry.pillars).reduce((total, pillar) => total + Math.round(pillar.points * 100), 0) - Math.round(entry.availability.cost * 100);
-      expect(Math.round(entry.score * 100)).toBe(sum);
+      expect(Math.round(entry.score * 100)).toBe(sum - Math.round(entry.availability.outLongCost * 100));
       expect(Math.round(entry.rawTotal * 100) - Math.round(entry.availability.cost * 100)).toBe(Math.round(entry.score * 100));
       expect(entry.scorePrePanel).toBe(entry.score);
     }
@@ -583,6 +648,52 @@ describe("the engine", () => {
     expect(opus.winning.weight).toBe(26);
     expect(opus.impact.weight + opus.production.weight + opus.winning.weight + opus.eyeTest.weight).toBe(100);
     expect(opus.scale.c).toBe(criteria.scale.c);
+  });
+
+  it("scales positive Impact and Production points by L, leaves negative ones and the other pillars alone", () => {
+    const tight = rankPlayers({ dataset, criteria: { ...criteria, loadMinutes: 60 }, external });
+    let positives = 0;
+    for (const entry of tight.cards) {
+      const L = entry.load.factor;
+      expect(L).toBeLessThan(1);
+      for (const id of ["impact", "production"] as const) {
+        const pillar = entry.pillars[id];
+        if (pillar.pointsBeforeLoad > 0) {
+          positives += 1;
+          expect(pillar.points).toBeCloseTo(pillar.pointsBeforeLoad * L, 1);
+        } else expect(pillar.points).toBe(pillar.pointsBeforeLoad);
+      }
+      expect(entry.pillars.winning.points).toBe(entry.pillars.winning.pointsBeforeLoad);
+      expect(entry.pillars.eyeTest.points).toBe(entry.pillars.eyeTest.pointsBeforeLoad);
+      const sum = 5000 + Object.values(entry.pillars).reduce((total, pillar) => total + Math.round(pillar.points * 100), 0) - Math.round(entry.availability.cost * 100);
+      expect(Math.round(entry.score * 100)).toBe(sum);
+      const same = result.cards.find((candidate) => candidate.athleteId === entry.athleteId) as (typeof result.cards)[number];
+      expect(same.pillars.impact.pointsBeforeLoad).toBe(entry.pillars.impact.pointsBeforeLoad);
+    }
+    expect(positives).toBeGreaterThan(10);
+  });
+
+  it("charges out-long as its own line after availability and keeps the sum exact", () => {
+    const top = result.cards[0];
+    const listed = rankPlayers({ dataset, criteria, external: { ...external, outLong: [top.athleteId] } });
+    const entry = listed.cards.find((candidate) => candidate.athleteId === top.athleteId) as (typeof result.cards)[number];
+    expect(entry.availability.outLong).toBe(true);
+    expect(entry.availability.cost).toBe(top.availability.cost);
+    const aboveAfterAvailability = top.rawTotal - 50 - top.availability.cost;
+    expect(entry.availability.outLongCost).toBeCloseTo(aboveAfterAvailability * 0.05, 2);
+    expect(entry.score).toBeCloseTo(50 + aboveAfterAvailability * 0.95, 2);
+    expect(Math.round(entry.rawTotal * 100) - Math.round(entry.availability.cost * 100) - Math.round(entry.availability.outLongCost * 100)).toBe(Math.round(entry.score * 100));
+    expect(entry.scorePrePanel).toBe(entry.score);
+  });
+
+  it("reads status.json and rejects a malformed one", () => {
+    const status = readStatus({
+      outForSeason: [{ athleteId: "1001", name: "Player 1", reason: "ACL", source: "team", sourceDate: "2026-12-01" }],
+      outLong: [{ athleteId: "1004", name: "Player 4", injury: "knee", expectedReturn: "2027-01-15", source: "team", sourceDate: "2026-12-01" }],
+    });
+    expect(status.outLong[0].athleteId).toBe("1004");
+    expect(() => readStatus({ outForSeason: [] })).toThrow();
+    expect(() => readStatus({ outForSeason: [{ name: "x" }], outLong: [] })).toThrow();
   });
 
   it("is deterministic", () => {

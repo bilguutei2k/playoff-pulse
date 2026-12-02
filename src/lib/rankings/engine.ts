@@ -55,8 +55,10 @@ export type FamilyResult = {
 };
 
 export type PillarResult = {
-  /** Points, rounded to 0.01. */
+  /** Points, rounded to 0.01 (after the load factor for Impact and Production). */
   points: number;
+  /** Points before the load factor, rounded to 0.01 (equal to points for Winning and the eye test). */
+  pointsBeforeLoad: number;
   /** Part (component, impact family, or "panel") → its weight for him after redistribution. */
   weights: Record<string, number>;
   /** Part → its points, unrounded. */
@@ -80,7 +82,12 @@ export type PlayerCard = {
   panelPoints: number;
   /** base + Σ pillar points (rounded parts). */
   rawTotal: number;
-  availability: { share: number | null; outLong: boolean; factor: number; cost: number };
+  /** Recency-weighted minutes per game played (m) and the load factor L = min(1, m / loadMinutes). */
+  load: { minutesPerGame: number | null; factor: number };
+  /** Each playoff run behind the playoff lift. */
+  playoffRuns: PlayoffRun[];
+  /** cost: the availability factor's; outLongCost: the out-long factor's, applied after it (0 unless listed). */
+  availability: { share: number | null; outLong: boolean; factor: number; cost: number; outLongCost: number };
   score: number;
   /** The score without the panel's points (and its availability effect). */
   scorePrePanel: number;
@@ -206,19 +213,61 @@ export function redistribute(weights: Readonly<Record<string, number>>, availabl
   return output;
 }
 
-/** Playoff lift: recency × playoff-minute weighted (playoff BPM − regular BPM) × M / (M + k); 0 without playoff minutes. */
-export function playoffLift(entries: readonly MetricEntry[], recency: Readonly<Record<string, number>>, k: number): { value: number; minutes: number } {
+export type PlayoffRun = { season: number; regularBpm: number; expected: number; actual: number; minutes: number; lift: number };
+
+/**
+ * Playoff lift: each run's lift = playoff BPM − (a + b × same-season regular BPM), recency ×
+ * playoff-minute weighted, × M / (M + k) with M his total playoff minutes; 0 without playoff minutes.
+ */
+export function playoffLift(
+  entries: readonly MetricEntry[],
+  recency: Readonly<Record<string, number>>,
+  k: number,
+  expectation: { a: number; b: number },
+): { value: number; minutes: number; runs: PlayoffRun[] } {
   const rows: Weighted[] = [];
+  const runs: PlayoffRun[] = [];
   let minutes = 0;
   for (const po of entries) {
     if (po.phase !== "playoff" || !(po.minutes > 0) || recencyFactor(recency, po.season) <= 0) continue;
     const regular = entries.find((entry) => entry.season === po.season && entry.phase === "regular");
     if (!regular) continue;
-    rows.push({ value: po.value - regular.value, weight: recencyFactor(recency, po.season) * po.minutes });
+    const expected = expectation.a + expectation.b * regular.value;
+    runs.push({ season: po.season, regularBpm: regular.value, expected, actual: po.value, minutes: po.minutes, lift: po.value - expected });
+    rows.push({ value: po.value - expected, weight: recencyFactor(recency, po.season) * po.minutes });
     minutes += po.minutes;
   }
+  runs.sort((x, y) => x.season - y.season);
   const value = weightedMean(rows);
-  return { value: value ? (value.value * minutes) / (minutes + k) : 0, minutes };
+  return { value: value ? (value.value * minutes) / (minutes + k) : 0, minutes, runs };
+}
+
+/**
+ * Load: m = Σ recency × minutes / Σ recency × games played over his season phases (regular
+ * season and playoffs, missed games not counted), L = min(1, m / loadMinutes). Playoff runs use
+ * his team-season rows (Basketball Reference minutes and games for 2023-24 to 2025-26) when present.
+ */
+export function loadFactor(player: Pick<InhousePlayer, "seasons" | "teamSeasons">, criteria: Pick<Criteria, "recency" | "loadMinutes">): { minutesPerGame: number | null; factor: number } {
+  let minutes = 0;
+  let games = 0;
+  const add = (season: string, m: number, g: number) => {
+    const r = recencyFactor(criteria.recency, Number(season));
+    minutes += r * m;
+    games += r * g;
+  };
+  for (const [season, phases] of Object.entries(player.seasons)) {
+    const regular = phases.regular;
+    if (regular) add(season, regular.minutes, regular.games);
+    const runs = player.teamSeasons.filter((team) => team.phase === "playoff" && String(team.season) === season);
+    if (runs.length) for (const run of runs) add(season, run.minutes, run.gamesPlayed);
+    else if (phases.playoff) add(season, phases.playoff.minutes, phases.playoff.games);
+  }
+  for (const run of player.teamSeasons) {
+    if (run.phase === "playoff" && !player.seasons[String(run.season)]) add(String(run.season), run.minutes, run.gamesPlayed);
+  }
+  if (games <= 0) return { minutesPerGame: null, factor: 1 };
+  const m = minutes / games;
+  return { minutesPerGame: m, factor: Math.min(1, m / criteria.loadMinutes) };
 }
 
 /** Awards: per season 0.6 × All-NBA share + 0.4 × MVP share, seasons weighted; a season with < minGames and no votes is skipped. */
@@ -265,6 +314,7 @@ export function rankPlayers(input: RankingInput): RankingResult {
   const nameOf = new Map(players.map((player) => [player.athleteId, player.name]));
   const missingNotes: string[] = [];
   const components = new Map<string, Map<string, ComponentResult>>();
+  const runsById = new Map<string, PlayoffRun[]>();
 
   // Impact metrics.
   for (const [metric, spec] of Object.entries(criteria.metrics) as Array<[string, MetricSpec]>) {
@@ -345,8 +395,14 @@ export function rankPlayers(input: RankingInput): RankingResult {
   {
     const bpm = external.seasonal?.bpm;
     if (!bpm) missingNotes.push("winning.playoffLift: no BPM input");
-    const values = new Map<string, { value: number; minutes: number }>();
-    for (const player of players) values.set(player.athleteId, bpm ? playoffLift(bpm[player.athleteId] ?? [], criteria.recency, criteria.winning.playoffLift.shrinkMinutes) : { value: 0, minutes: 0 });
+    const values = new Map<string, { value: number; minutes: number; runs: PlayoffRun[] }>();
+    for (const player of players) {
+      values.set(
+        player.athleteId,
+        bpm ? playoffLift(bpm[player.athleteId] ?? [], criteria.recency, criteria.winning.playoffLift.shrinkMinutes, criteria.winning.playoffLift.expectation) : { value: 0, minutes: 0, runs: [] },
+      );
+      runsById.set(player.athleteId, values.get(player.athleteId)?.runs ?? []);
+    }
     const nonZero = [...values].filter(([id, entry]) => pool.has(id) && entry.value !== 0).map(([, entry]) => entry.value);
     const sd = poolStats(nonZero).sd;
     const results = new Map<string, ComponentResult>();
@@ -443,11 +499,18 @@ export function rankPlayers(input: RankingInput): RankingResult {
     eyePillar.parts.panel = panel ?? 0;
 
     const sumParts = (parts: Record<string, number>) => Object.values(parts).reduce((sum, value) => sum + value, 0);
+    // The load factor scales positive Impact and Production points.
+    const load = loadFactor(player, criteria);
+    const loaded = (raw: number) => {
+      const before = cents(raw);
+      return { points: (before > 0 ? cents(raw * load.factor) : before) / 100, pointsBeforeLoad: before / 100 };
+    };
+    const plain = (raw: number) => ({ points: cents(raw) / 100, pointsBeforeLoad: cents(raw) / 100 });
     const pillars: Record<PillarId, PillarResult> = {
-      impact: { points: cents(sumParts(impactParts)) / 100, weights: impactWeights, parts: impactParts },
-      production: { points: cents(sumParts(productionPillar.parts)) / 100, ...productionPillar },
-      winning: { points: cents(sumParts(winningPillar.parts)) / 100, ...winningPillar },
-      eyeTest: { points: cents(sumParts(eyePillar.parts)) / 100, ...eyePillar },
+      impact: { ...loaded(sumParts(impactParts)), weights: impactWeights, parts: impactParts },
+      production: { ...loaded(sumParts(productionPillar.parts)), ...productionPillar },
+      winning: { ...plain(sumParts(winningPillar.parts)), ...winningPillar },
+      eyeTest: { ...plain(sumParts(eyePillar.parts)), ...eyePillar },
     };
     const share = availabilityShare(
       Object.entries(player.availability)
@@ -456,15 +519,18 @@ export function rankPlayers(input: RankingInput): RankingResult {
       criteria.availability.seasons,
       criteria.availability.absenceCap,
     ).share;
-    const factor = availabilityFactor(share, outLong.has(player.athleteId), criteria.availability);
+    // Availability on the part above the base; then, if listed out long, the out-long factor on what remains above it.
+    const factor = availabilityFactor(share, false, criteria.availability);
+    const isOutLong = outLong.has(player.athleteId);
     const scoreFrom = (pillarCents: number) => {
       const total = cents(base) + pillarCents;
       const above = total - cents(base);
       const cost = above > 0 ? Math.round(above * (1 - factor)) : 0;
-      return { total, cost };
+      const outLongCost = isOutLong && above - cost > 0 ? Math.round((above - cost) * (1 - criteria.availability.outLongFactor)) : 0;
+      return { total, cost: cost + outLongCost, availabilityCost: cost, outLongCost };
     };
     const allCents = PILLARS.reduce((sum, id) => sum + cents(pillars[id].points), 0);
-    const { total, cost } = scoreFrom(allCents);
+    const { total, cost, availabilityCost, outLongCost } = scoreFrom(allCents);
     const eyeWithoutPanel = cents(sumParts(eyePillar.parts) - (panel ?? 0));
     const prePanel = scoreFrom(allCents - cents(pillars.eyeTest.points) + eyeWithoutPanel);
     return {
@@ -481,7 +547,9 @@ export function rankPlayers(input: RankingInput): RankingResult {
       pillars,
       panelPoints: panel ?? 0,
       rawTotal: total / 100,
-      availability: { share, outLong: outLong.has(player.athleteId), factor, cost: cost / 100 },
+      load,
+      playoffRuns: runsById.get(player.athleteId) ?? [],
+      availability: { share, outLong: isOutLong, factor, cost: availabilityCost / 100, outLongCost: outLongCost / 100 },
       score: (total - cost) / 100,
       scorePrePanel: (prePanel.total - prePanel.cost) / 100,
       rank: 0,

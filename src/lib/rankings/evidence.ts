@@ -120,3 +120,14 @@ export function availabilityFactor(share: number | null, outLong: boolean, param
   const a = share ?? 1;
   return (params.base + params.slope * a) * (outLong ? params.outLongFactor : 1);
 }
+
+/** Weighted least squares line y = a + b x. */
+export function fitLine(points: ReadonlyArray<{ x: number; y: number; weight: number }>): { a: number; b: number } {
+  const total = points.reduce((sum, point) => sum + point.weight, 0);
+  const mx = points.reduce((sum, point) => sum + point.weight * point.x, 0) / total;
+  const my = points.reduce((sum, point) => sum + point.weight * point.y, 0) / total;
+  const sxy = points.reduce((sum, point) => sum + point.weight * (point.x - mx) * (point.y - my), 0);
+  const sxx = points.reduce((sum, point) => sum + point.weight * (point.x - mx) ** 2, 0);
+  const b = sxy / sxx;
+  return { a: my - b * mx, b };
+}
