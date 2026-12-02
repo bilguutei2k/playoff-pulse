@@ -7,6 +7,8 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { PILLAR_KEYS, commentaryProblems, type PageData } from "@/lib/rankings/page-data";
+import { SEASON_TEAMS } from "@/lib/season/teams";
+import { teamDisplay } from "@/lib/view/teams";
 import { FOLDER, HEADSHOT_DIR, buildPageData, pageJsonText } from "../scripts/rankings/page-data";
 import { loadRankingInputs } from "../scripts/rankings/ranking-inputs";
 import { buildVariants, type VariantsFile } from "../scripts/rankings/variants";
@@ -68,6 +70,18 @@ describe("page.json", () => {
       }
     }
     for (const row of page.justMissed) expect(row.inPool).toBe(inPool.get(row.athleteId));
+  });
+
+  it("uses the site's standard team codes everywhere", () => {
+    const rows = [...page.cards, ...page.justMissed, ...page.compare, ...page.omissions, ...page.status.outLong, ...page.status.others, ...page.variants.flatMap((variant) => variant.list)];
+    for (const row of rows) expect(row.team, row.name).toBe(teamDisplay(row.teamId).code);
+    const codes = new Set(SEASON_TEAMS.map((team) => teamDisplay(team.id).code));
+    for (const card of page.cards) for (const series of card.series) expect(codes.has(series.team) && codes.has(series.opponent), `${series.team} ${series.opponent}`).toBe(true);
+  });
+
+  it("writes status dates out in words, never as ISO dates", () => {
+    const shown = JSON.stringify([page.status.outLong, page.cards.map((card) => card.status)]);
+    expect(shown).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
   it("has a headshot under 60 KB for each player it shows with one", () => {

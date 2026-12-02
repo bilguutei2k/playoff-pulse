@@ -502,9 +502,9 @@ the page's copy and its data (including the commentary) against the lists below.
 **Required labels and disclosures, on the page:**
 
 - "This is an editorial ranking, not a forecast", and the 548 score is one input among several.
-- The trait panel is two language models reading a stat sheet, not film study; one grader (the
-  lead) had seen the draft order before grading, the other had not; the sheet shows playoff
-  changes, not playoff levels.
+- The trait panel is two AI models (Claude Fable and Claude Opus) reading a stat sheet, not film
+  study; Claude Fable (the lead) had seen the draft order before grading, Claude Opus had not; the
+  sheet shows playoff changes, not playoff levels.
 - There is no registered test: nothing here is validated or predictive.
 - Gaps under about a point mean little (places 20 to 22 were within 0.43 points in December
   2026).
@@ -515,8 +515,11 @@ the page's copy and its data (including the commentary) against the lists below.
 - The stated limits of criteria v1 (credit share repeats part of Impact; MVP voting carries team
   success; the panel is not film study; the 548 score is experimental), the sources by name,
   and that the photographs are ESPN headshots.
-- Wherever the 548 score or 548 impact appears on a card, its own label (`SCORE_LABEL`,
-  `IMPACT_LABEL`) and "experimental".
+- The 548 score and 548 impact on the cards: each card carries the tag "experimental, not
+  validated per player", linked to one note above the first card that gives the full labels
+  (`SCORE_LABEL`, `IMPACT_LABEL`, the end-of-2025-26 label, and that the 548 score is one input
+  among several); the method section repeats them. As on `/players`, the full label appears once
+  per page rather than beside every number.
 
 **Never claim:**
 

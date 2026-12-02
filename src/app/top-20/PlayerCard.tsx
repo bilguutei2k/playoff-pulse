@@ -4,7 +4,6 @@ import { TableScroll } from "@/components/layout/TableScroll";
 import { StatusTag } from "@/components/live/Badge";
 import { TeamLink } from "@/components/live/TeamLink";
 import { PILLAR_KEYS, PILLAR_NAMES, type Card, type WorkingGroup, type WorkingRow } from "@/lib/rankings/page-data";
-import { IMPACT_LABEL, SCORE_LABEL } from "@/lib/season/player-stats";
 import { formatRecord, teamColor } from "@/lib/view/teams";
 import { fixed, ordinal, pct, poolPlace, signed, term } from "./format";
 
@@ -128,34 +127,34 @@ function SeasonTable({ card }: { card: Card }) {
   );
 }
 
-function Score548({ card }: { card: Card }) {
+/** The anchor of the page's one note on the 548 score and 548 impact (above card 1). */
+export const SCORE_NOTE_ID = "score-548-note";
+
+/** The card's 548 values: five rows and a tag linking to the shared note. */
+function Score548({ card, className = "" }: { card: Card; className?: string }) {
   const s = card.score548;
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-3 border-t border-line pt-4 sm:grid-cols-[auto_minmax(0,1fr)]">
-      <dl className="grid grid-cols-[auto_auto] content-start gap-x-4 gap-y-1 text-14">
-        <dt className="text-ink-2">548 score today</dt>
+    <div className={className}>
+      <h4 className="t20-h4 !mb-0.5">548 score</h4>
+      <p className="mb-2 text-12 text-ink-2">
+        <a href={`#${SCORE_NOTE_ID}`} className="pp-link text-ink-2">
+          experimental, not validated per player
+        </a>
+      </p>
+      <dl className="t20-score548 grid grid-cols-[auto_auto] justify-start gap-x-4 gap-y-1 text-14">
+        <dt className="text-ink-2">Today</dt>
         <dd className="num font-bold">{signed(s.score, 1)}</dd>
-        <dt className="text-ink-2">box score / on the floor</dt>
-        <dd className="num">
+        <dt className="text-ink-2">Box / on the floor</dt>
+        <dd className="num whitespace-nowrap">
           {signed(s.box, 1)} / {signed(s.onCourt, 1)}
         </dd>
-        <dt className="text-ink-2">place in the pool</dt>
-        <dd className="num">{s.poolRank === null ? "outside the pool" : poolPlace(s.poolRank, s.poolOf)}</dd>
+        <dt className="text-ink-2">Place in the pool</dt>
+        <dd className="num whitespace-nowrap">{s.poolRank === null ? "outside the pool" : poolPlace(s.poolRank, s.poolOf)}</dd>
         <dt className="text-ink-2">548 impact</dt>
-        <dd className="num">{fixed(s.impact, 1)} pts a game</dd>
-        {s.end2025_26 ? (
-          <>
-            <dt className="text-ink-2">end of 2025-26</dt>
-            <dd className="num">{signed(s.end2025_26.score, 1)}</dd>
-          </>
-        ) : null}
+        <dd className="num whitespace-nowrap">{fixed(s.impact, 1)} pts a game</dd>
+        <dt className="text-ink-2">End of 2025-26</dt>
+        <dd className="num">{s.end2025_26 ? signed(s.end2025_26.score, 1) : "–"}</dd>
       </dl>
-      <div className="max-w-[64ch] text-13 leading-5 text-ink-2">
-        <p>{SCORE_LABEL}</p>
-        <p className="mt-1">{IMPACT_LABEL}</p>
-        {s.end2025_26 ? <p className="mt-1">End of 2025-26: {s.end2025_26.label}.</p> : null}
-        <p className="mt-1">Here the 548 score is one input among several (in Impact&apos;s box-score and plus-minus families), not the ranking.</p>
-      </div>
     </div>
   );
 }
@@ -406,7 +405,7 @@ function Working({ card, c }: { card: Card; c: number }) {
               <div className="mt-3 grid gap-3 text-13 leading-5 text-ink-2 lg:grid-cols-2">
                 {panel.graders.map((grader) => (
                   <div key={grader.grader}>
-                    <p className="font-semibold text-ink">{grader.label}&apos;s notes</p>
+                    <p className="font-semibold text-ink">{grader.name}&apos;s notes</p>
                     {TRAITS.some(([key]) => grader.notes[key]) ? (
                       <ul className="mt-1 grid gap-1">
                         {TRAITS.filter(([key]) => grader.notes[key]).map(([key, label]) => (
@@ -460,6 +459,7 @@ export function PlayerCard({ card, c }: { card: Card; c: number }) {
             {card.rank}
           </p>
           <Headshot src={card.headshot} name={card.name} initials={card.initials} width={208} eager={card.rank <= 3} className="t20-card-photo" />
+          <Score548 card={card} className="mt-3 hidden w-full border-t border-line pt-3 lg:block" />
         </div>
         <div className="min-w-0">
           <h3 id={`name-${card.athleteId}`} className="headline text-26 sm:text-32">
@@ -515,10 +515,7 @@ export function PlayerCard({ card, c }: { card: Card; c: number }) {
               for that season, where the data carries them.
             </p>
           </div>
-          <div className="mt-6">
-            <h4 className="t20-h4">548 score <span className="font-normal text-ink-2">· experimental</span></h4>
-            <Score548 card={card} />
-          </div>
+          <Score548 card={card} className="mt-6 border-t border-line pt-4 lg:hidden" />
           <Working card={card} c={c} />
         </div>
       </div>

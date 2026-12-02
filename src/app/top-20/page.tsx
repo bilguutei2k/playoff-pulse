@@ -7,7 +7,9 @@ import { TeamLink } from "@/components/live/TeamLink";
 import { PILLAR_KEYS, PILLAR_NAMES, type PageData, type VariantView } from "@/lib/rankings/page-data";
 import pageJson from "../../../data/rankings/2026-12/page.json";
 import { fixed, ordinal } from "./format";
-import { Headshot, PlayerCard } from "./PlayerCard";
+import { IMPACT_LABEL, SCORE_LABEL } from "@/lib/season/player-stats";
+import { teamColor } from "@/lib/view/teams";
+import { Headshot, PlayerCard, SCORE_NOTE_ID } from "./PlayerCard";
 
 // The 548 Top 20, December 2026 edition: an editorial ranking from a published formula. The
 // edition is frozen; everything shown comes from data/rankings/2026-12/page.json, written by
@@ -36,6 +38,40 @@ function Prose({ paragraphs }: { paragraphs: string[] }) {
         <p key={index}>{text}</p>
       ))}
     </div>
+  );
+}
+
+/** The 548 score's labels, in full: once above card 1 and again in the method. */
+function ScoreLabels() {
+  const endLabel = data.cards.find((card) => card.score548.end2025_26)?.score548.end2025_26?.label;
+  return (
+    <>
+      <p>{SCORE_LABEL}</p>
+      <p>{IMPACT_LABEL}</p>
+      {endLabel ? <p>{endLabel.charAt(0).toUpperCase() + endLabel.slice(1)}.</p> : null}
+      <p>Here the 548 score is one input among several (in Impact&apos;s box-score and plus-minus families), not the ranking.</p>
+    </>
+  );
+}
+
+/** The top three as tiles linking to their cards. */
+function TopThree({ className = "" }: { className?: string }) {
+  return (
+    <ol className={`grid grid-cols-3 gap-2 sm:gap-3 ${className}`} aria-label="The top three">
+      {data.cards.slice(0, 3).map((card) => (
+        <li key={card.athleteId}>
+          <a href={`#rank-${card.rank}`} className="t20-tile group flex h-full flex-col bg-wash text-ink">
+            <Headshot src={card.headshot} name={card.name} initials={card.initials} width={208} eager className="t20-tile-photo" />
+            <span className="flex items-baseline gap-2 px-2 pt-2 sm:px-3">
+              <span className="figure num text-26 sm:text-32">{card.rank}</span>
+              <span className="num ml-auto text-15 font-bold sm:text-17">{card.score.toFixed(1)}</span>
+            </span>
+            <span className="flex-1 px-2 pb-2.5 pt-1 text-13 font-semibold leading-tight group-hover:underline sm:px-3 sm:text-15">{card.name}</span>
+            <span aria-hidden className="block h-1" style={{ background: teamColor(card.teamId) }} />
+          </a>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -73,7 +109,7 @@ function JustMissed() {
               <SiteLink href={`/players/${row.athleteId}`} className="players-name text-17 font-bold text-ink">
                 {row.name}
               </SiteLink>
-              <TeamLink teamId={row.teamId} form="short" logo={16} className="text-14 text-ink-2" />
+              <TeamLink teamId={row.teamId} form="code" logo={16} className="text-14 text-ink-2" />
               <span className="num text-17 font-bold">{row.score.toFixed(1)}</span>
               {!row.inPool ? (
                 <span className="text-13 text-ink-2">
@@ -277,6 +313,11 @@ function Method() {
         score exactly: there is no hidden editorial adjustment.
       </p>
 
+      <H3>The 548 score on the cards</H3>
+      <div className="mt-2 grid gap-2">
+        <ScoreLabels />
+      </div>
+
       <H3>Three amendments after the first draft</H3>
       <ul>
         <li>
@@ -305,7 +346,7 @@ function Method() {
       <ul>
         <li>Credit share is built partly from the 548 score, so part of Winning repeats Impact.</li>
         <li>MVP voting follows team wins, so awards voting carries some hidden team-success weight.</li>
-        <li>The trait panel is two language models reading a stat sheet, not film study.</li>
+        <li>The trait panel is two AI models (Claude Fable and Claude Opus) reading a stat sheet, not film study.</li>
         <li>The 548 score itself is experimental and not a reliable ranking of players on its own; here it is one input among several.</li>
       </ul>
 
@@ -316,16 +357,16 @@ function Method() {
           feeds nothing else on 548.
         </li>
         <li>
-          The trait panel is two language models reading the same stat sheet, not film study. One grader (the lead) had seen the draft order
-          before grading; the other had not. The sheet shows playoff changes, not playoff levels, so a very efficient scorer&apos;s drop looks
-          worse than it is.
+          The trait panel is two AI models, Claude Fable and Claude Opus, reading the same stat sheet, not film study. Claude Fable had seen
+          the draft order before grading; Claude Opus had not. The sheet shows playoff changes, not playoff levels, so a very efficient
+          scorer&apos;s drop looks worse than it is.
         </li>
         <li>
           Gaps under about a point mean little: places 20 to 22 are within {m.gap20to22.toFixed(2)} points.
         </li>
         <li>
-          The criteria were agreed between two models with one standing disagreement: the second wanted the playoff resume at 4 points, the
-          difference going to Impact; the lead kept 6.
+          The criteria were agreed between two AI models, Claude Fable and Claude Opus, with one standing disagreement: Opus wanted the
+          playoff resume at 4 points with the difference going to Impact; Fable kept 6 because the brief was to prioritise winning players.
           {opus
             ? ` At 4, ${opus.enter.map((row) => row.name).join(" and ") || "nobody"} would enter the top 20 and ${opus.leave.map((row) => row.name).join(" and ") || "nobody"} would leave it${opus.moves.length > 1 ? `; ${opus.moves.slice(1).map((move) => `${move.name} ${move.from} → ${move.to}`).join(", ")}` : ""}.`
             : ""}
@@ -384,12 +425,14 @@ export default function TopTwentyPage() {
     <>
       <PageStamp generatedAt={null} />
       <main className="pp-container t20 pb-4 pt-7 sm:pt-11">
-        <header className="max-w-[72ch]">
+        <header className="grid grid-cols-[minmax(0,1fr)] gap-x-12 lg:grid-cols-[minmax(0,72ch)_minmax(0,1fr)]">
+          <div className="min-w-0">
           <p className="text-15 text-ink-2">
             {data.editionLabel} edition · figures through {data.throughLabel}
           </p>
           <h1 className="headline mt-2.5 text-46 lg:text-56">The 548 Top 20</h1>
           <p className="mt-4 text-21 font-medium leading-[1.4] text-ink">{data.standfirst}</p>
+          <TopThree className="mt-6 lg:hidden" />
           <p className="t20-question mt-6">
             <span className="block text-13 font-semibold text-ink-2">The question</span>
             <span className="mt-1 block text-21 font-bold leading-[1.35]">{data.question}</span>
@@ -403,6 +446,11 @@ export default function TopTwentyPage() {
           </p>
           <div className="mt-7">
             <Prose paragraphs={data.intro} />
+          </div>
+          </div>
+          <div className="hidden lg:block">
+            <p className="mt-1 text-13 font-semibold text-ink-2">The top three</p>
+            <TopThree className="mt-3" />
           </div>
         </header>
 
@@ -436,6 +484,12 @@ export default function TopTwentyPage() {
           <h2 id="list-title" className="sr-only">
             The 20, from first
           </h2>
+          <aside id={SCORE_NOTE_ID} aria-label="The 548 score on these cards" className="mb-10 max-w-[80ch] scroll-mt-[calc(var(--mast)+8px)] border-l-2 border-line py-1 pl-4 text-13 leading-5 text-ink-2">
+            <p className="mb-1 font-semibold text-ink">The 548 score and 548 impact on each card</p>
+            <div className="grid gap-1">
+              <ScoreLabels />
+            </div>
+          </aside>
           <div className="grid gap-16">
             {data.cards.map((card) => (
               <PlayerCard key={card.athleteId} card={card} c={data.method.c} />
@@ -463,7 +517,7 @@ export default function TopTwentyPage() {
             <CompareTable />
           </div>
           <h3 className="mt-10 text-17 font-bold">Not on the list</h3>
-          <ul className="mt-3 grid max-w-[72ch] gap-4">
+          <ul className="mt-3 grid gap-x-12 gap-y-4 lg:grid-cols-2">
             {data.omissions.map((row) => (
               <li key={row.athleteId} className="text-15 leading-6">
                 <SiteLink href={`/players/${row.athleteId}`} className="players-name font-bold text-ink">
@@ -521,7 +575,7 @@ export default function TopTwentyPage() {
           {data.status.others.length ? (
             <>
               <h3 className="mt-8 text-17 font-bold">Out or listed, not counted as out long</h3>
-              <ul className="mt-3 grid max-w-[72ch] gap-3">
+              <ul className="mt-3 grid gap-x-12 gap-y-3 lg:grid-cols-2">
                 {data.status.others.map((row) => (
                   <li key={row.athleteId} className="text-15 leading-6">
                     <span className="font-bold">{row.name}</span> <span className="text-13 text-ink-2">{ordinal(row.rank)}</span>

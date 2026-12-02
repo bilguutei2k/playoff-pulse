@@ -30,6 +30,8 @@ import {
   type WorkingRow,
 } from "../../src/lib/rankings/page-data";
 import type { StatusFile } from "../../src/lib/rankings/types";
+import { SEASON_TEAMS } from "../../src/lib/season/teams";
+import { teamDisplay } from "../../src/lib/view/teams";
 import type { VariantsFile } from "./variants";
 
 export const MONTH = "2026-12";
@@ -127,7 +129,8 @@ const COMPONENT_SHORT: Record<string, string> = {
   media: "Preseason media rankings",
   panel: "Trait panel",
 };
-const GRADER_LABELS: Record<string, string> = { fable: "Grader A (the lead)", opus: "Grader B (Opus scout)" };
+const GRADER_LABELS: Record<string, string> = { fable: "Grader A (Claude Fable)", opus: "Grader B (Claude Opus)" };
+const GRADER_NAMES: Record<string, string> = { fable: "Claude Fable", opus: "Claude Opus" };
 const ROUND_LABELS: Record<string, string> = { "first-round": "First round", "conference-semifinal": "Conference semifinal", "conference-final": "Conference final", finals: "Finals" };
 
 /** Sources named on the page, from /Users/bilguutei/dev/548-top20/external/manifest.json and the in-house data. */
@@ -155,8 +158,14 @@ const initials = (name: string) =>
     .map((part) => part[0])
     .slice(0, 2)
     .join("");
+/** The site's standard team code (the NBA tricode TeamLink prints), from an ESPN team ID or abbreviation. */
+const codeById = (id: string) => teamDisplay(id).code;
+const CODE_BY_ABBR = new Map(SEASON_TEAMS.map((team) => [team.abbreviation, teamDisplay(team.id).code]));
+const codeByAbbr = (abbr: string) => CODE_BY_ABBR.get(abbr) ?? abbr;
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const longDate = (iso: string) => LONG_DATE.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
+/** Every ISO date in a sentence as "25 December 2026". */
+const longDates = (text: string) => text.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (iso) => longDate(iso));
 
 /** Among pool players only: 1 + the number with a strictly larger value. Null for a player outside the pool or without a value. */
 function poolRank(value: number | null, own: string, pool: ReadonlyArray<{ id: string; value: number | null }>): number | null {
@@ -166,7 +175,7 @@ function poolRank(value: number | null, own: string, pool: ReadonlyArray<{ id: s
 
 function statusChip(player: RankedPlayer, status: StatusWithNotes | null): StatusChip | null {
   const long = status?.outLong.find((row) => row.athleteId === player.athleteId);
-  if (long) return { kind: "out-long", label: "Out long", detail: `Expected back: ${long.expectedReturn}` };
+  if (long) return { kind: "out-long", label: "Out long", detail: `Expected back: ${longDates(long.expectedReturn)}` };
   const current = player.currentStatus;
   if (current.source === "report" && current.status === "O") {
     const reason = (current.reason ?? "").replace(/^Injury\/Illness - /, "");
@@ -272,7 +281,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     for (const { file, byName: rows } of graderByName) {
       const entry = rows.get(player.name);
       if (!entry) continue;
-      views.push({ grader: file.grader, label: GRADER_LABELS[file.grader] ?? file.grader, grades: { scalability: entry.scalability, playoff: entry.playoff, defense: entry.defense }, notes: entry.notes });
+      views.push({ grader: file.grader, label: GRADER_LABELS[file.grader] ?? file.grader, name: GRADER_NAMES[file.grader] ?? file.grader, grades: { scalability: entry.scalability, playoff: entry.playoff, defense: entry.defense }, notes: entry.notes });
     }
     if (!views.length) return null;
     const differ = (["scalability", "playoff", "defense"] as const).filter((trait) => views.length === 2 && Math.abs(views[0].grades[trait] - views[1].grades[trait]) >= 2);
@@ -305,7 +314,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
       rank: player.rank,
       athleteId: player.athleteId,
       name: player.name,
-      team: player.team,
+      team: codeById(player.teamId),
       teamId: player.teamId,
       position: player.bio.position,
       age: player.bio.ageToday,
@@ -344,7 +353,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
       load: { minutesPerGame: player.load.minutesPerGame, factor: player.load.L },
       availability: { share: player.availability.A, factor: player.availability.factor, cost: player.availability.cost, outLong: player.availability.outLong, outLongCost: player.availability.outLongCost },
       playoffRuns: player.playoffLiftRuns.map((run) => ({ season: run.season, regularBpm: run.regularBpm, expected: run.expectedPlayoffBpm, actual: run.actualPlayoffBpm, minutes: run.minutes, lift: run.lift })),
-      series: player.playoffSeries.map((series) => ({ ...series, round: ROUND_LABELS[series.round] ?? series.round })),
+      series: player.playoffSeries.map((series) => ({ ...series, team: codeByAbbr(series.team), opponent: codeByAbbr(series.opponent), round: ROUND_LABELS[series.round] ?? series.round })),
       awards: Object.entries(player.awards ?? {})
         .filter(([season]) => season === "2025" || season === "2026")
         .sort(([a], [b]) => Number(b) - Number(a))
@@ -363,7 +372,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     rank: player.rank,
     athleteId: player.athleteId,
     name: player.name,
-    team: player.team,
+    team: codeById(player.teamId),
     teamId: player.teamId,
     score: player.score,
     pillars: player.pillars,
@@ -378,7 +387,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     return {
       athleteId: player.athleteId,
       name: player.name,
-      team: player.team,
+      team: codeById(player.teamId),
       teamId: player.teamId,
       rank: player.rank,
       score: player.score,
@@ -395,7 +404,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
   const omissions = commentary.omissions.map((row) => {
     const player = byId.get(row.athleteId);
     if (!player) throw new Error(`commentary omission ${row.athleteId} is not in ranking.json`);
-    return { athleteId: player.athleteId, name: player.name, team: player.team, teamId: player.teamId, rank: player.rank, score: player.score, note: row.note };
+    return { athleteId: player.athleteId, name: player.name, team: codeById(player.teamId), teamId: player.teamId, rank: player.rank, score: player.score, note: row.note };
   });
 
   const publishedTop20 = new Set(top20.map((player) => player.athleteId));
@@ -420,7 +429,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
         top5: variant.top30.slice(0, 5).map((row) => ({ name: name(row.athleteId), score: row.score })),
         list: variant.top30.map((row) => {
           const player = byId.get(row.athleteId);
-          return { rank: row.rank, athleteId: row.athleteId, name: name(row.athleteId), team: player?.team ?? "", teamId: player?.teamId ?? "", score: row.score, publishedRank: player?.rank ?? null };
+          return { rank: row.rank, athleteId: row.athleteId, name: name(row.athleteId), team: player ? codeById(player.teamId) : "", teamId: player?.teamId ?? "", score: row.score, publishedRank: player?.rank ?? null };
         }),
       };
     });
@@ -525,11 +534,11 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
         return {
           athleteId: row.athleteId,
           name: player?.name ?? row.name,
-          team: player?.team ?? "",
+          team: player ? codeById(player.teamId) : "",
           teamId: player?.teamId ?? "",
           rank: player?.rank ?? 0,
-          injury: row.injury,
-          expectedReturn: row.expectedReturn,
+          injury: longDates(row.injury),
+          expectedReturn: longDates(row.expectedReturn),
           source: row.source,
           sourceDate: longDate(row.sourceDate),
           cost: player?.availability.outLongCost ?? 0,
@@ -541,7 +550,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
         .map((row) => {
           const player = byId.get(row.athleteId);
           if (!player) throw new Error(`commentary status note ${row.athleteId} is not in ranking.json`);
-          return { athleteId: row.athleteId, name: player.name, team: player.team, teamId: player.teamId, rank: player.rank, note: row.note };
+          return { athleteId: row.athleteId, name: player.name, team: codeById(player.teamId), teamId: player.teamId, rank: player.rank, note: row.note };
         })
         .sort((a, b) => a.rank - b.rank),
       outForSeason: (status?.outForSeason ?? []).map((row) => ({ name: row.name, reason: row.reason })),

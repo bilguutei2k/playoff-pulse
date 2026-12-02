@@ -122,3 +122,14 @@
     white-space: nowrap;
   }
 }
+
+@layer components {
+  /* The header's top-three tiles: the neutral tile background, square, a thin team-colour foot. */
+  .t20-tile-photo {
+    width: 100%;
+  }
+
+  .t20-tile:focus-visible {
+    outline-offset: 3px;
+  }
+}

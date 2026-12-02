@@ -90,6 +90,8 @@ export type WorkingGroup = {
 export type GraderView = {
   grader: string;
   label: string;
+  /** The grader's reader-facing name ("Claude Fable"). */
+  name: string;
   grades: { scalability: number; playoff: number; defense: number };
   notes: Partial<Record<"scalability" | "playoff" | "defense", string>>;
 };

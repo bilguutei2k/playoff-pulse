@@ -92,8 +92,8 @@ export function variantSpecs(criteria: Criteria, external: ExternalInputs): Vari
     { id: "published", label: "As published", changes: "Impact 37, Production 10, Winning 28, Eye test 25.", criteria, external },
     {
       id: "opus",
-      label: "The second model's weighting",
-      changes: "Playoff resume 4 instead of 6, the 2 points to Impact (39); Winning 26. The one point the criteria's two authors did not agree on.",
+      label: "Playoff resume at 4 (Opus's weighting)",
+      changes: "Playoff resume 4 instead of 6, the 2 points to Impact (39); Winning 26. The one point Claude Fable and Claude Opus did not agree on when they set the criteria.",
       criteria: withVariant(criteria, "opus"),
       external,
     },
