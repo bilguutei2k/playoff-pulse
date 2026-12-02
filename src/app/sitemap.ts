@@ -6,7 +6,7 @@ import { SEASON_TEAMS } from "@/lib/season/teams";
 import { SITE_URL, dayHref, teamHref } from "@/lib/view/routes";
 
 /**
- * /sitemap.xml (NAV-18): the live pages, the 30 team pages, game days from two weeks back
+ * /sitemap.xml (NAV-18): the live pages, the 548 Top 20, the 30 team pages, game days from two weeks back
  * to one week ahead, and the frozen 2026 archive. Not every player or game: those are
  * reached from the team and day pages. Rendered at request time like every page (see
  * the comment in src/app/layout.tsx): a build-time copy would list the days around the
@@ -14,6 +14,8 @@ import { SITE_URL, dayHref, teamHref } from "@/lib/view/routes";
  */
 
 const LIVE_PATHS = ["/", "/odds", "/injuries", "/players", "/teams", "/record", "/how-it-works", "/about"];
+/** Editorial pages frozen per edition (the 548 Top 20). */
+const EDITION_PATHS = ["/top-20"];
 const ARCHIVE_PATHS = ["/retrospective", "/snapshot", "/evidence", "/methodology", "/lab"];
 const DAYS_BACK = 14;
 const DAYS_AHEAD = 7;
@@ -53,10 +55,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: etDate < today ? ("weekly" as const) : ("daily" as const),
       priority: 0.5,
     }));
+  const editions = EDITION_PATHS.map((path) => ({
+    url: url(path),
+    changeFrequency: "monthly" as const,
+    priority: 0.7,
+  }));
   const archive = ARCHIVE_PATHS.map((path) => ({
     url: url(path),
     changeFrequency: "yearly" as const,
     priority: 0.3,
   }));
-  return [...live, ...teams, ...days, ...archive];
+  return [...live, ...editions, ...teams, ...days, ...archive];
 }

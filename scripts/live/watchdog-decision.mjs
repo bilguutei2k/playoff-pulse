@@ -60,7 +60,7 @@
 //             settledSiteAlerts); the runner reads again only when the first reading
 //             shows one.
 //
-// The probe (probePlan): PROBE_ROUTES (the nav, the footer's /about and the five archive
+// The probe (probePlan): PROBE_ROUTES (the nav, the footer's /top-20 and /about and the five archive
 // pages; tests/live-watchdog.test.ts keeps it equal to the links the site shows) plus
 // yesterday's ET day page. Each run reads health, `/` and one route rotating every 15
 // minutes as HTML; the run whose UTC minute is under 15 also reads `/` and one route
@@ -86,6 +86,7 @@ export const PROBE_ROUTES = Object.freeze([
   "/odds",
   "/injuries",
   "/players",
+  "/top-20",
   "/teams",
   "/record",
   "/how-it-works",
@@ -322,7 +323,8 @@ export function rotationIndex(nowMs, count) {
 /**
  * The route read as RSC in the run whose UTC minute is under 15: index floor(now / 1 hour)
  * mod the route count. Not the HTML rotation's route: that run is always quarter 4h of the
- * day, and 4h mod 14 is always even, so half the routes would never be read as RSC.
+ * day, and with an even route count (14 before /top-20) 4h mod it is always even, so half the
+ * routes would never be read as RSC.
  */
 export function rscRotationIndex(nowMs, count) {
   return Math.floor(nowMs / (60 * MINUTE)) % count;
