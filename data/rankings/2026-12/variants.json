@@ -1,0 +1,1311 @@
+{
+ "edition": "2026-12",
+ "throughEtDate": "2026-11-30",
+ "note": "Each variant reruns src/lib/rankings/engine.ts on the published inputs with one rule changed. c, the playoff-lift fit and the panel's grades stay as published. Inside a pillar, components keep their proportions (for the eye test, the panel's points per grade and its bound scale too). Written by scripts/rankings/build-variants.ts.",
+ "variants": [
+  {
+   "id": "published",
+   "label": "As published",
+   "changes": "Impact 37, Production 10, Winning 28, Eye test 25.",
+   "weights": {
+    "impact": 37,
+    "production": 10,
+    "winning": 28,
+    "eyeTest": 25
+   },
+   "top30": [
+    {
+     "athleteId": "5104157",
+     "rank": 1,
+     "score": 97.48
+    },
+    {
+     "athleteId": "3112335",
+     "rank": 2,
+     "score": 96.48
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 3,
+     "score": 94.21
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 4,
+     "score": 82.83
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 5,
+     "score": 81.02
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 76.8
+    },
+    {
+     "athleteId": "3975",
+     "rank": 7,
+     "score": 74.21
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 8,
+     "score": 73.5
+    },
+    {
+     "athleteId": "6450",
+     "rank": 9,
+     "score": 73.26
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 10,
+     "score": 73.17
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 11,
+     "score": 70.96
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 12,
+     "score": 70.51
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 13,
+     "score": 70.05
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 14,
+     "score": 68.95
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 15,
+     "score": 66.58
+    },
+    {
+     "athleteId": "3202",
+     "rank": 16,
+     "score": 65.77
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 17,
+     "score": 65.67
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 18,
+     "score": 64.8
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 19,
+     "score": 64.75
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 20,
+     "score": 63.96
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 21,
+     "score": 63.78
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 22,
+     "score": 63.53
+    },
+    {
+     "athleteId": "2991350",
+     "rank": 23,
+     "score": 62.28
+    },
+    {
+     "athleteId": "4871144",
+     "rank": 24,
+     "score": 62.21
+    },
+    {
+     "athleteId": "1966",
+     "rank": 25,
+     "score": 61.79
+    },
+    {
+     "athleteId": "4432816",
+     "rank": 26,
+     "score": 61.6
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 27,
+     "score": 61.37
+    },
+    {
+     "athleteId": "6442",
+     "rank": 28,
+     "score": 60.67
+    },
+    {
+     "athleteId": "4066261",
+     "rank": 29,
+     "score": 60.6
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 30,
+     "score": 60.3
+    }
+   ]
+  },
+  {
+   "id": "opus",
+   "label": "The second model's weighting",
+   "changes": "Playoff resume 4 instead of 6, the 2 points to Impact (39); Winning 26. The one point the criteria's two authors did not agree on.",
+   "weights": {
+    "impact": 39,
+    "production": 10,
+    "winning": 26,
+    "eyeTest": 25
+   },
+   "top30": [
+    {
+     "athleteId": "5104157",
+     "rank": 1,
+     "score": 98.09
+    },
+    {
+     "athleteId": "3112335",
+     "rank": 2,
+     "score": 97.42
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 3,
+     "score": 93.9
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 4,
+     "score": 83.41
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 5,
+     "score": 81.9
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 77.03
+    },
+    {
+     "athleteId": "3975",
+     "rank": 7,
+     "score": 74.75
+    },
+    {
+     "athleteId": "6450",
+     "rank": 8,
+     "score": 73.95
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 9,
+     "score": 73
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 10,
+     "score": 72.33
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 11,
+     "score": 70.96
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 12,
+     "score": 70.92
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 13,
+     "score": 69.99
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 14,
+     "score": 68.9
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 15,
+     "score": 66.73
+    },
+    {
+     "athleteId": "3202",
+     "rank": 16,
+     "score": 66.13
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 17,
+     "score": 65.82
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 18,
+     "score": 65.23
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 19,
+     "score": 64.93
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 20,
+     "score": 64.08
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 21,
+     "score": 63.69
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 22,
+     "score": 63.39
+    },
+    {
+     "athleteId": "4871144",
+     "rank": 23,
+     "score": 62.68
+    },
+    {
+     "athleteId": "2991350",
+     "rank": 24,
+     "score": 62.27
+    },
+    {
+     "athleteId": "4432816",
+     "rank": 25,
+     "score": 62.14
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 26,
+     "score": 61.74
+    },
+    {
+     "athleteId": "1966",
+     "rank": 27,
+     "score": 61.68
+    },
+    {
+     "athleteId": "4066261",
+     "rank": 28,
+     "score": 61.08
+    },
+    {
+     "athleteId": "6442",
+     "rank": 29,
+     "score": 60.95
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 30,
+     "score": 60.45
+    }
+   ]
+  },
+  {
+   "id": "statsHeavy",
+   "label": "Stats heavy",
+   "changes": "Impact 45, Production 15, Winning 25, Eye test 15.",
+   "weights": {
+    "impact": 45,
+    "production": 15,
+    "winning": 25,
+    "eyeTest": 15
+   },
+   "top30": [
+    {
+     "athleteId": "3112335",
+     "rank": 1,
+     "score": 98.9
+    },
+    {
+     "athleteId": "5104157",
+     "rank": 2,
+     "score": 98.35
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 3,
+     "score": 96.39
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 4,
+     "score": 85.97
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 5,
+     "score": 82.97
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 76.75
+    },
+    {
+     "athleteId": "3975",
+     "rank": 7,
+     "score": 75.76
+    },
+    {
+     "athleteId": "6450",
+     "rank": 8,
+     "score": 74.78
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 9,
+     "score": 74.26
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 10,
+     "score": 73.93
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 11,
+     "score": 72.52
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 12,
+     "score": 72.18
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 13,
+     "score": 72.18
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 14,
+     "score": 69.22
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 15,
+     "score": 66.67
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 16,
+     "score": 66.21
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 17,
+     "score": 66.09
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 18,
+     "score": 65.64
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 19,
+     "score": 65.43
+    },
+    {
+     "athleteId": "3202",
+     "rank": 20,
+     "score": 65.09
+    },
+    {
+     "athleteId": "4432816",
+     "rank": 21,
+     "score": 64.94
+    },
+    {
+     "athleteId": "4871144",
+     "rank": 22,
+     "score": 64.64
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 23,
+     "score": 64
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 24,
+     "score": 63.17
+    },
+    {
+     "athleteId": "6442",
+     "rank": 25,
+     "score": 62.72
+    },
+    {
+     "athleteId": "2991350",
+     "rank": 26,
+     "score": 61.97
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 27,
+     "score": 61.96
+    },
+    {
+     "athleteId": "1966",
+     "rank": 28,
+     "score": 61.92
+    },
+    {
+     "athleteId": "4066261",
+     "rank": 29,
+     "score": 61.72
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 30,
+     "score": 61.51
+    }
+   ]
+  },
+  {
+   "id": "winningHeavy",
+   "label": "Winning heavy",
+   "changes": "Winning 40, the other three scaled to fill 60: Impact 30.8, Production 8.3, Winning 40.0, Eye test 20.8.",
+   "weights": {
+    "impact": 30.8333,
+    "production": 8.3333,
+    "winning": 40,
+    "eyeTest": 20.8333
+   },
+   "top30": [
+    {
+     "athleteId": "3112335",
+     "rank": 1,
+     "score": 95.93
+    },
+    {
+     "athleteId": "5104157",
+     "rank": 2,
+     "score": 95.77
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 3,
+     "score": 95.45
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 4,
+     "score": 82.54
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 5,
+     "score": 79.81
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 77.93
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 7,
+     "score": 75.89
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 8,
+     "score": 75.61
+    },
+    {
+     "athleteId": "3975",
+     "rank": 9,
+     "score": 74.45
+    },
+    {
+     "athleteId": "6450",
+     "rank": 10,
+     "score": 73.24
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 11,
+     "score": 71.18
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 12,
+     "score": 70.76
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 13,
+     "score": 69.55
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 14,
+     "score": 69.52
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 15,
+     "score": 66.77
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 16,
+     "score": 65.79
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 17,
+     "score": 65.22
+    },
+    {
+     "athleteId": "3202",
+     "rank": 18,
+     "score": 64.96
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 19,
+     "score": 64.8
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 20,
+     "score": 64.77
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 21,
+     "score": 64.59
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 22,
+     "score": 63.64
+    },
+    {
+     "athleteId": "4871144",
+     "rank": 23,
+     "score": 63.09
+    },
+    {
+     "athleteId": "1966",
+     "rank": 24,
+     "score": 62.94
+    },
+    {
+     "athleteId": "2991350",
+     "rank": 25,
+     "score": 62.52
+    },
+    {
+     "athleteId": "4432816",
+     "rank": 26,
+     "score": 61.51
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 27,
+     "score": 60.75
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 28,
+     "score": 60.31
+    },
+    {
+     "athleteId": "6442",
+     "rank": 29,
+     "score": 60.05
+    },
+    {
+     "athleteId": "3149673",
+     "rank": 30,
+     "score": 59.88
+    }
+   ]
+  },
+  {
+   "id": "eyeHeavy",
+   "label": "Eye-test heavy",
+   "changes": "Eye test 40, the other three scaled to fill 60: Impact 29.6, Production 8.0, Winning 22.4, Eye test 40.0.",
+   "weights": {
+    "impact": 29.6,
+    "production": 8,
+    "winning": 22.4,
+    "eyeTest": 40
+   },
+   "top30": [
+    {
+     "athleteId": "5104157",
+     "rank": 1,
+     "score": 96.56
+    },
+    {
+     "athleteId": "3112335",
+     "rank": 2,
+     "score": 93.72
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 3,
+     "score": 90.67
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 4,
+     "score": 79.59
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 5,
+     "score": 79.37
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 75.9
+    },
+    {
+     "athleteId": "3975",
+     "rank": 7,
+     "score": 72.2
+    },
+    {
+     "athleteId": "6450",
+     "rank": 8,
+     "score": 71.2
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 9,
+     "score": 70.8
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 10,
+     "score": 70.49
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 11,
+     "score": 69.5
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 12,
+     "score": 69.31
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 13,
+     "score": 68.15
+    },
+    {
+     "athleteId": "3202",
+     "rank": 14,
+     "score": 67.37
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 15,
+     "score": 66.68
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 16,
+     "score": 65.92
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 17,
+     "score": 65.68
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 18,
+     "score": 64.54
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 19,
+     "score": 63.7
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 20,
+     "score": 63.61
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 21,
+     "score": 63.24
+    },
+    {
+     "athleteId": "2991350",
+     "rank": 22,
+     "score": 61.83
+    },
+    {
+     "athleteId": "1966",
+     "rank": 23,
+     "score": 61.29
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 24,
+     "score": 60.18
+    },
+    {
+     "athleteId": "4066261",
+     "rank": 25,
+     "score": 59.57
+    },
+    {
+     "athleteId": "3149673",
+     "rank": 26,
+     "score": 59.17
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 27,
+     "score": 58.97
+    },
+    {
+     "athleteId": "3917376",
+     "rank": 28,
+     "score": 58.84
+    },
+    {
+     "athleteId": "6442",
+     "rank": 29,
+     "score": 58.64
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 30,
+     "score": 58.64
+    }
+   ]
+  },
+  {
+   "id": "noPanel",
+   "label": "No trait panel",
+   "changes": "The two graders' trait points removed; everything else as published (the order before the panel).",
+   "weights": {
+    "impact": 37,
+    "production": 10,
+    "winning": 28,
+    "eyeTest": 25
+   },
+   "top30": [
+    {
+     "athleteId": "3112335",
+     "rank": 1,
+     "score": 96
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 2,
+     "score": 95.67
+    },
+    {
+     "athleteId": "5104157",
+     "rank": 3,
+     "score": 94.2
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 4,
+     "score": 84.91
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 5,
+     "score": 81.02
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 76.34
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 7,
+     "score": 74.15
+    },
+    {
+     "athleteId": "3975",
+     "rank": 8,
+     "score": 73.46
+    },
+    {
+     "athleteId": "6450",
+     "rank": 9,
+     "score": 72.81
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 10,
+     "score": 72.69
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 11,
+     "score": 71.13
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 12,
+     "score": 70.98
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 13,
+     "score": 70.79
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 14,
+     "score": 68.95
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 15,
+     "score": 65.39
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 16,
+     "score": 65.19
+    },
+    {
+     "athleteId": "4871144",
+     "rank": 17,
+     "score": 64.32
+    },
+    {
+     "athleteId": "4432816",
+     "rank": 18,
+     "score": 63.98
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 19,
+     "score": 63.66
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 20,
+     "score": 63.47
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 21,
+     "score": 62.99
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 22,
+     "score": 62.84
+    },
+    {
+     "athleteId": "3202",
+     "rank": 23,
+     "score": 62.66
+    },
+    {
+     "athleteId": "1966",
+     "rank": 24,
+     "score": 62.1
+    },
+    {
+     "athleteId": "6442",
+     "rank": 25,
+     "score": 61.62
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 26,
+     "score": 61.59
+    },
+    {
+     "athleteId": "3059318",
+     "rank": 27,
+     "score": 60.31
+    },
+    {
+     "athleteId": "4683021",
+     "rank": 28,
+     "score": 60.3
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 29,
+     "score": 60.28
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 30,
+     "score": 59.98
+    }
+   ]
+  },
+  {
+   "id": "everyoneHealthy",
+   "label": "Everyone healthy",
+   "changes": "Availability factor 1 for everyone and no out-long cost: the score as if no game had been missed.",
+   "weights": {
+    "impact": 37,
+    "production": 10,
+    "winning": 28,
+    "eyeTest": 25
+   },
+   "top30": [
+    {
+     "athleteId": "5104157",
+     "rank": 1,
+     "score": 100.57
+    },
+    {
+     "athleteId": "3112335",
+     "rank": 2,
+     "score": 98.2
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 3,
+     "score": 95.51
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 4,
+     "score": 84.39
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 5,
+     "score": 83.31
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 79.11
+    },
+    {
+     "athleteId": "3975",
+     "rank": 7,
+     "score": 76.84
+    },
+    {
+     "athleteId": "6450",
+     "rank": 8,
+     "score": 76.19
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 9,
+     "score": 74.02
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 10,
+     "score": 73.79
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 11,
+     "score": 72.47
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 12,
+     "score": 71.77
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 13,
+     "score": 71.63
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 14,
+     "score": 71.61
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 15,
+     "score": 68.51
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 16,
+     "score": 66.84
+    },
+    {
+     "athleteId": "3202",
+     "rank": 17,
+     "score": 66.04
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 18,
+     "score": 65.45
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 19,
+     "score": 65.29
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 20,
+     "score": 64.88
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 21,
+     "score": 64.64
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 22,
+     "score": 64.56
+    },
+    {
+     "athleteId": "2991350",
+     "rank": 23,
+     "score": 63.34
+    },
+    {
+     "athleteId": "4871144",
+     "rank": 24,
+     "score": 62.53
+    },
+    {
+     "athleteId": "1966",
+     "rank": 25,
+     "score": 62.5
+    },
+    {
+     "athleteId": "4432816",
+     "rank": 26,
+     "score": 62.2
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 27,
+     "score": 61.68
+    },
+    {
+     "athleteId": "6442",
+     "rank": 28,
+     "score": 61.22
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 29,
+     "score": 60.79
+    },
+    {
+     "athleteId": "4066261",
+     "rank": 30,
+     "score": 60.78
+    }
+   ]
+  },
+  {
+   "id": "recentForm",
+   "label": "Recent form",
+   "changes": "Evidence recency factors 3.0 / 1.0 / 0.4 / 0.15 for 2026-27 / 2025-26 / 2024-25 / 2023-24 (published: 2.0 / 1.0 / 0.55 / 0.3). Playoff resume and availability keep their own season weights.",
+   "weights": {
+    "impact": 37,
+    "production": 10,
+    "winning": 28,
+    "eyeTest": 25
+   },
+   "top30": [
+    {
+     "athleteId": "5104157",
+     "rank": 1,
+     "score": 100.34
+    },
+    {
+     "athleteId": "3112335",
+     "rank": 2,
+     "score": 94.43
+    },
+    {
+     "athleteId": "4278073",
+     "rank": 3,
+     "score": 92.73
+    },
+    {
+     "athleteId": "3945274",
+     "rank": 4,
+     "score": 83.04
+    },
+    {
+     "athleteId": "3032977",
+     "rank": 5,
+     "score": 80.25
+    },
+    {
+     "athleteId": "4065648",
+     "rank": 6,
+     "score": 77.67
+    },
+    {
+     "athleteId": "3975",
+     "rank": 7,
+     "score": 75.5
+    },
+    {
+     "athleteId": "3136195",
+     "rank": 8,
+     "score": 75.3
+    },
+    {
+     "athleteId": "6450",
+     "rank": 9,
+     "score": 73.38
+    },
+    {
+     "athleteId": "3934672",
+     "rank": 10,
+     "score": 72.96
+    },
+    {
+     "athleteId": "4432166",
+     "rank": 11,
+     "score": 71.27
+    },
+    {
+     "athleteId": "3908809",
+     "rank": 12,
+     "score": 70.03
+    },
+    {
+     "athleteId": "4396993",
+     "rank": 13,
+     "score": 67.84
+    },
+    {
+     "athleteId": "4594268",
+     "rank": 14,
+     "score": 67.61
+    },
+    {
+     "athleteId": "3202",
+     "rank": 15,
+     "score": 65.91
+    },
+    {
+     "athleteId": "3078576",
+     "rank": 16,
+     "score": 65.49
+    },
+    {
+     "athleteId": "4433255",
+     "rank": 17,
+     "score": 65.3
+    },
+    {
+     "athleteId": "4433134",
+     "rank": 18,
+     "score": 64.97
+    },
+    {
+     "athleteId": "4431678",
+     "rank": 19,
+     "score": 64.58
+    },
+    {
+     "athleteId": "3934719",
+     "rank": 20,
+     "score": 64.47
+    },
+    {
+     "athleteId": "4566434",
+     "rank": 21,
+     "score": 63.56
+    },
+    {
+     "athleteId": "4432158",
+     "rank": 22,
+     "score": 63.49
+    },
+    {
+     "athleteId": "4871144",
+     "rank": 23,
+     "score": 63.29
+    },
+    {
+     "athleteId": "2991350",
+     "rank": 24,
+     "score": 62.74
+    },
+    {
+     "athleteId": "3936299",
+     "rank": 25,
+     "score": 62.44
+    },
+    {
+     "athleteId": "4432816",
+     "rank": 26,
+     "score": 61.54
+    },
+    {
+     "athleteId": "4066261",
+     "rank": 27,
+     "score": 61.24
+    },
+    {
+     "athleteId": "1966",
+     "rank": 28,
+     "score": 61.13
+    },
+    {
+     "athleteId": "6442",
+     "rank": 29,
+     "score": 61.07
+    },
+    {
+     "athleteId": "5037871",
+     "rank": 30,
+     "score": 61
+    }
+   ]
+  }
+ ]
+}
