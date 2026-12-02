@@ -11,6 +11,9 @@ Files in this folder:
 | `evidence.json` | `scripts/rankings/build-evidence.ts` | Evidence for the trait panel, top 40 by pre-panel score, alphabetical (also written as `/Users/bilguutei/dev/548-top20/out/evidence-sheets.md`) |
 | `status.json` | the lead (optional) | Players out for the season (removed from the list) and out long (× `availability.outLongFactor`) |
 | `panel.json` | the lead (optional) | Trait-panel grades: athlete ID → grader → `{ scalability, playoffTranslatability, defensiveVersatility }` |
+| `commentary.json` | the lead | The page's words: standfirst, intro, each top-20 player's kicker, body and why, the just-missed lines, omissions, disagreements and status notes. Never edited by a script |
+| `variants.json` | `scripts/rankings/build-variants.ts` | The top 30 (athlete ID, rank, score) under each "If you weigh it differently" variant, from the same engine with c, the lift fit and the panel as published |
+| `page.json` | `scripts/rankings/build-page-data.ts` | Only what `/top-20` shows, every figure computed (pool ranks among the 240 pool players only, media consensus, pre-panel rank); under 400 KB |
 
 Without `status.json` and `panel.json` the build removes nobody, applies no out-long factor and
 gives every player 0 panel points.
@@ -79,6 +82,30 @@ corepack pnpm exec tsx scripts/rankings/report-amendments.ts /tmp/stage2.json
 # 8. Tests and lint.
 corepack pnpm exec vitest run tests/rankings.test.ts
 npx eslint src/lib/rankings scripts/rankings tests/rankings.test.ts
+```
+
+## The page (/top-20)
+
+Run from the repository root after the ranking is final and `commentary.json` is in place. None
+of these steps changes a score, weight or rank: `ranking.json` is their input.
+
+```sh
+# 9. Variants: reruns the engine seven ways and writes variants.json.
+corepack pnpm exec tsx scripts/rankings/build-variants.ts
+
+# 10. Headshots: ESPN's headshot of ranks 1 to 30, fetched once (an existing file is kept), at most
+#     480 px wide, WebP under 60 KB, into public/headshots/nba/{athleteId}.webp. WebP comes from the
+#     sharp that Next.js already depends on. A missing file shows an initials block on the page.
+corepack pnpm exec tsx scripts/rankings/fetch-headshots.ts
+
+# 11. Page data: page.json from ranking.json, criteria.json, status.json, panel-graders/, outside/media.json,
+#     variants.json, commentary.json and the headshots present. Without commentary.json it uses the
+#     layout fixture tests/fixtures/top20-commentary.json and says so (never ship that). It fails when any
+#     of the top 20 lacks a kicker, body or why.
+corepack pnpm exec tsx scripts/rankings/build-page-data.ts
+
+# 12. Page tests (page.json reproduced exactly, arithmetic, commentary, variants, copy against the claims ledger).
+corepack pnpm exec vitest run tests/top20-page.test.ts tests/top20-claims.test.ts
 ```
 
 ## Scoring in one paragraph

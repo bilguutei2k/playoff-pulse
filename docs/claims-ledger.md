@@ -476,3 +476,54 @@ is supporting evidence, not confirmation. The live 2026-27 season is the clean c
 - Clean out-of-sample confirmation: the test seasons were reused; only 2026-27 can give that.
 - That it beats or matches any public metric (BPM, EPM, RAPM, RAPTOR, LEBRON or others).
 - Any training-era number as a result: λ, ρ and Stage 2's lines were chosen on those seasons.
+
+## 548 Top 20 (editorial ranking; display only)
+
+Sources: `data/rankings/{month}/criteria.json` (every weight, the frozen scale constant c and the
+frozen playoff-lift fit), `ranking.json` (every player's components, pillars and score, written
+by `scripts/rankings/build-ranking.ts`), `panel.json` and `panel-graders/` (the trait panel),
+`status.json` (the out-long rulings), `variants.json` and `page.json` (written by
+`scripts/rankings/build-variants.ts` and `build-page-data.ts`), and the agreed criteria
+(criteria v1 with its three amendments). These claims appear on `/top-20` and in the promo line
+on `/players`. The ranking answers one question: "At full health today, which 20 players would
+you most want for a playoff series this season?" Each edition is frozen. It has no record, no
+registered test and no effect on anything else on the site. `tests/top20-claims.test.ts` gates
+the page's copy and its data (including the commentary) against the lists below.
+
+**May be stated plainly:**
+
+- It is an editorial ranking from a published formula, built to answer the one stated question.
+- Every weight, the frozen scale constant (c = 0.1794 for December 2026) and each player's
+  arithmetic (50 plus four pillars minus the availability and out-long costs) are on the page.
+- The rank follows the published score exactly: there is no hidden editorial adjustment.
+- What changes under another weighting, from the same engine (the "If you weigh it differently"
+  section), with c, the lift fit and the panel's grades as published.
+
+**Required labels and disclosures, on the page:**
+
+- "This is an editorial ranking, not a forecast", and the 548 score is one input among several.
+- The trait panel is two language models reading a stat sheet, not film study; one grader (the
+  lead) had seen the draft order before grading, the other had not; the sheet shows playoff
+  changes, not playoff levels.
+- There is no registered test: nothing here is validated or predictive.
+- Gaps under about a point mean little (places 20 to 22 were within 0.43 points in December
+  2026).
+- The criteria were agreed between two models with one standing disagreement (playoff resume at
+  6 against 4), and what the other weighting changes.
+- Before the panel the order at the top was different (December 2026: Jokic 96.00,
+  Gilgeous-Alexander 95.67, Wembanyama 94.20): the panel decides first place.
+- The stated limits of criteria v1 (credit share repeats part of Impact; MVP voting carries team
+  success; the panel is not film study; the 548 score is experimental), the sources by name,
+  and that the photographs are ESPN headshots.
+- Wherever the 548 score or 548 impact appears on a card, its own label (`SCORE_LABEL`,
+  `IMPACT_LABEL`) and "experimental".
+
+**Never claim:**
+
+- That the ranking is validated, tested or predictive, or that it says who will win a series or
+  a title.
+- That the eye-test pillar is film study or a scouting report.
+- That it is the 548 score's ranking, or that the 548 score ranks players reliably.
+- That it feeds or changes the forecast, the injury model, a seal or the record.
+- That a gap under a point is meaningful, or that one player is clearly better than another on
+  such a gap.
