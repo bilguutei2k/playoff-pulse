@@ -374,3 +374,83 @@ The decision record (`docs/live/research/2026-12-08-minutes/`), copied unchanged
 - `fable-reference/live-games.json`: `e207d5ace8d2ee9cd932be7632ee5bf5c462461d91bb5ddf70effcdef693bb97`
 - `fable-reference/rank2-output.txt`: `fa1ddf38921e9f33a8c7a3dc69386925e26bdb947c1cdb501f50034d714b9540`
 - `fable-reference/rank2.py`: `17bb11f8dd7980ad98b55be9692ef13d61dd69a3c47f3f0dd1871a057135c3bb`
+
+## Wiring as built (2026-12-08, before v2m's first seal)
+
+The development check passed (above), so v2m is wired as a shadow (PR A, decisions.md section 4, Phase 3) the way v5
+was (`docs/live/registration-v5.md`, "Wiring as built"). No file whose hash is listed above changed (checked at the
+end of this section). Nothing published changes: every v1, v2, v4 and v5 row, `state.json` and the projections are
+byte-identical to `main`'s (proofs below).
+
+- **Rows.** From `V2M_FIRST_ET_DATE` = 2026-12-12 each game gains v2m morning, reissued and final rows in v2's exact
+  shape, decided by v2's sealing rules as they stand (revisions 1 to 3 are v2m's base policy): `modelVersion`
+  `live-2026.27-v2m`, v1's reference probability, complete drivers, and no `policyRevision`. Records, misses and the
+  small-sample label under 500 scored games are v2m's own and start at its first seal. Nothing is backfilled, and no
+  number on a game already played was computed for it.
+- **Where it lives.** The registered files stay as registered. v2m's live constant is in a new file,
+  `src/lib/season/params-v2m-live.ts`: the stop switch `V2M_STOP_ET_DATE` (null) and `V2M_MODEL` (v2's parameters,
+  status and survival tables with `V2M_INJURY_PARAMS`). `V2M_LAST_ET_DATE` in `params-v2m.ts` is Stage B's window
+  and stops nothing. The live sealing path is `src/lib/season/live-injury-v2m.ts`: `live-injury.ts` byte for byte
+  outside one marked header block, with its engine import pointed at `injury-model-v2m.ts`, so v2's own file is
+  untouched (`tests/v2m-shadow-wiring.test.ts` checks the identity). The job's modules are in
+  `scripts/live/v2m-shadow/` (`live-v2m.ts`, `check.ts`, `in-testing.ts`, `invariants.ts`), held by
+  `tests/v2m-shadow-isolation.test.ts` away from the development and closed-season loaders.
+- **Guard.** The job runs v2m last, after v5, in its own guard, before anything is written, and appends its rows
+  after every other version's. v1 and v2 read the ledger without v2m's rows. Inside the guard it runs
+  `ledgerProblems` and `shadowV2mFileProblems` (the checks `verify:ledger` and `verify:live` run) on exactly the
+  ledger and the bytes it is about to write; on any problem, or any failure, v2m writes no row and no file that run,
+  keeps the previous `shadow-v2m.json`, and sets `shadowV2mProblem` in `health.json` (present only then). A stored
+  file that would fail the check is removed, so it can never block a push. A dry run writes no v2m row.
+- **Checks.** `verify-ledger` rejects a v2m seal or missed row dated before the first date or after the stop, and a
+  v2m seal with a `policyRevision`, without a seal kind or without v1's reference. `verify:live` runs v2m's
+  invariants on a synthetic season (`invariants.ts`: more absence lowers the chance, an absent opponent raises it, a
+  replacement-level absence changes nothing, equal teams with equal absences stay even, an unknown player is worth
+  0, no `policyRevision`, drivers adding up, and an injury exit leaving v2m's minutes where v2's fall), checks the
+  shadow file, that no v2m key is in `state.json` or the projections and that no v2m seal precedes the first date,
+  and recomputes every published in-testing number and the published expected minutes from the stored season. The
+  site's day and month files and `verify:live`'s published rows exclude v2m rows. The watchdog reports a missing
+  v2m seal from the first date under `shadow-v2m-unsealed-{gameId}` (`V2M` in `watchdog-decision.mjs`, kept equal
+  to the params by a test).
+- **Stop switch.** As v5's. Before the first seal a plain revert is enough. After it, set `V2M_STOP_ET_DATE` and the
+  watchdog's `V2M.stopEtDate`; never revert or move the first date, which would make the checks reject rows already
+  in the append-only ledger.
+- **Shadow file.** `data/live/site/{season}/shadow-v2m.json`: version, model, label "In testing: model v2m (v2 with a
+  new rule for expected minutes). Not the published forecast.", first and stop dates, slate, and v2m's own record
+  (`summarizeRecord`). It holds no other version's numbers.
+- **Player files.** The player index gains additive optional fields: `expectedMinutes` on every entry (the published
+  model's, from v2's book, from this PR's merge), and, inside v2m's dates only, `inTestingModel` and per player
+  `inTesting` = {expected minutes, impact} from v2m's replay of the season (`inTesting` null for a player not in
+  its book). The job adds the in-testing fields in a guard of its own after the files they are read from are
+  written, through `inTestingFromDisk` and `inTestingProblems`, the same functions `verify:live` uses; a failure
+  publishes the index without them and sets `shadowV2mProblem`. The site reads indexes with and without them.
+- **Site.** `/players/{athleteId}` shows the published expected minutes under 548 impact ("from 25.7 expected
+  minutes") and, when the index carries them, one line: "In testing (v2m): expected minutes 30.9, impact 3.29. Not
+  what the forecast uses." with a link to `/how-it-works#minutes-in-testing`. `/record` gains an "In testing"
+  section after v5's: the dates, v2m's scored games, Brier and log loss, the small-sample label, and "Running
+  numbers, not a reading", with no other version beside them and no verdict word. `/how-it-works` gains a short
+  "In testing: expected minutes" section. Tables, rankings, the injury list, game pages and every forecast keep
+  v2's numbers.
+- **Proofs** (throwaway clones with no remote; live-data at 6ac3efd2, the last commit before the real job's Dec 8
+  morning seals; `main` at 7b4aa3e0 against the branch at 5eda2b73, which differs from this section's head only in
+  a log line's wording; every fetch replayed from one recording per run; logs outside the repository). The
+  recording machine is refused by `site.api.espn.com`, so the recordings fetched the same paths from its mirror
+  `site.web.api.espn.com`; both sides replayed the same bytes. (a) **Morning run**, `LIVE_NOW`
+  2026-12-08T11:01:56Z, recorded in real time; v1, v2, v4 and v5 each sealed both Dec 8 games. (b) **Final-seal
+  run** on top of (a), `LIVE_NOW` 2026-12-08T23:15Z (BOS@ATL in its final window), recorded at 11:05Z with the
+  clock set ahead, so the reports after 06:00 ET read as not yet published and the seal is marked stale; v2, v4 and
+  v5 each wrote a final seal. In both runs, `main` twice gave byte-identical output, and against `main`: as
+  committed (first date 2026-12-12), every v1, v2, v4 and v5 row and result, `state.json` and the projections were
+  byte-identical, and only the player index (identical once `expectedMinutes` is removed) and the manifest
+  differed; with the first date moved in the clone to 2026-12-08, the same held, and v2m wrote 2 morning rows in
+  (a) and 1 final row in (b), all dated 2026-12-08, plus `shadow-v2m.json` and the in-testing fields; with v2m and
+  its in-testing numbers made to throw, the same held, with no v2m row or file and `shadowV2mProblem` set. Every
+  run's job, `verify:ledger` and `verify:live` exited 0. v2m's part of a run: 0.5 to 0.6 s sealing and 0.8 to
+  0.9 s for the in-testing numbers; `verify:live` about 1 s longer (it recomputes them). With the first date moved,
+  the published index showed Curry 25.7 → 30.9 minutes and 2.737 → 3.292 impact, the numbers this registration
+  lists. **Dry run** (one `dry_run=true` dispatch from the branch at 2cd357b4, 2026-12-08 11:10Z, run 48047187802):
+  passed; the pipeline step took 19 s and the checks 5 s, against 15 to 39 s (median 23.5 s) and 4 to 6 s on
+  `main`'s eight runs before it. v2m was outside its dates, so this measures the branch with v2m idle; its cost
+  when sealing is the clone figure above.
+- **Not built here.** The Stage B reading code (section above: "built with the wiring (PR A), before the first
+  counted date") is not in this PR; the Phase 3 brief did not list it. It is a question for the lead.
+- **Hash check of the files listed above**, at this section's commit: all 31 match their listed hashes.
