@@ -14,6 +14,7 @@ import { REFERENCE_MODEL_VERSION } from "../../../src/lib/season/params";
 import { V2M_FIRST_ET_DATE, V2M_MODEL_VERSION } from "../../../src/lib/season/params-v2m";
 import { inV2mRange, V2M_MODEL, V2M_STOP_ET_DATE } from "../../../src/lib/season/params-v2m-live";
 import type { LedgerRow, MarketReference, RecordSummary, SealRow, SeasonGame } from "../../../src/lib/season/types";
+import { stageBSummary, type StageBSummary } from "../../../src/lib/season/v2m-readout";
 
 export const SHADOW_V2M_FILE = (seasonLabel: string) => `site/${seasonLabel}/shadow-v2m.json`;
 export const SHADOW_V2M_LABEL = "In testing: model v2m (v2 with a new rule for expected minutes). Not the published forecast.";
@@ -53,6 +54,12 @@ export type ShadowV2mFile = {
   slate: string;
   /** v2m's own record from its first seal (final seals, as v2's). Running numbers, not Stage B's reading. */
   record: RecordSummary;
+  /**
+   * Stage B's standing on the whole ledger (src/lib/season/v2m-readout.ts): how many games are
+   * counted, and the one reading once its counted set is complete, frozen at the ledger prefix it
+   * was formed on. No difference, interval or word before then.
+   */
+  stageB: StageBSummary;
 };
 
 export type ShadowV2mOutput = { seals: SealRow[]; missed: LedgerRow[]; shadow: ShadowV2mFile | null };
@@ -114,6 +121,7 @@ export function shadowV2m(input: ShadowV2mInput): ShadowV2mOutput {
       stopEtDate: stop,
       slate: input.slate,
       record: summarizeRecord(all, V2M_MODEL_VERSION, input.priorHomeWinRate, { finalSeals: true }),
+      stageB: stageBSummary(all),
     },
   };
 }

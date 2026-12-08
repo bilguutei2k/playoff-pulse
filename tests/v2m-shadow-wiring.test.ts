@@ -16,6 +16,7 @@ import { SEASON_TEAMS } from "@/lib/season/teams";
 import type { LedgerRow, MissedRow, SealRow, SeasonGame } from "@/lib/season/types";
 import { expectedSiteFiles, isShadowPath, shadowV2mPath } from "../scripts/live/site-files";
 import { shadowV2mFileOnDiskProblems, shadowV2mFileProblems } from "../scripts/live/v2m-shadow/check";
+import { stageBSummary } from "@/lib/season/v2m-readout";
 import { isV2mRow, SHADOW_V2M_FILE, shadowV2m, type ShadowV2mInput } from "../scripts/live/v2m-shadow/live-v2m";
 import { isV4Row } from "../scripts/live/v4/live-v4";
 import { isV5Row } from "../scripts/live/v5-shadow/live-v5";
@@ -267,6 +268,22 @@ describe("shadowV2m", () => {
     expect(has(shadowV2mFileProblems({ ...file, stopEtDate: "2026-12-20" }, all), "stop date")).toBe(true);
     expect(has(shadowV2mFileProblems(file, []), "more than v2m sealed")).toBe(true);
     expect(has(shadowV2mFileProblems({ ...file, record: { ...file.record, scored: 1, brier: null } }, all), "Brier")).toBe(true);
+  });
+
+  it("carries Stage B's standing, and the check holds it to the ledger", () => {
+    const out = shadowV2m(baseInput({ firstEtDate: V2M_FIRST_ET_DATE, stopEtDate: V2M_STOP_ET_DATE }));
+    const all = [...out.seals, ...out.missed];
+    expect(out.shadow?.stageB).toEqual(stageBSummary(all));
+    expect(out.shadow?.stageB).toMatchObject({ firstEtDate: "2026-12-12", lastEtDate: "2027-04-11", registeredGames: 500, counted: 0, completeBy: null, reading: null });
+    const file = JSON.parse(JSON.stringify(out.shadow));
+    expect(has(shadowV2mFileProblems({ ...file, stageB: undefined }, all), "no Stage B")).toBe(true);
+    expect(has(shadowV2mFileProblems({ ...file, stageB: { ...file.stageB, counted: 3 } }, all), "more than the ledger gives")).toBe(true);
+    expect(has(shadowV2mFileProblems({ ...file, stageB: { ...file.stageB, registeredGames: 400 } }, all), "registered")).toBe(true);
+    const fake = { games: 1, firstGameEtDate: "2026-12-12", lastGameEtDate: "2026-12-12", d: { estimate: 0, lower: 0, upper: 0, draws: 10000, dates: 1 }, word: "not settled", prefixRows: 1 };
+    expect(has(shadowV2mFileProblems({ ...file, stageB: { ...file.stageB, reading: fake, completeBy: "games" } }, all), "not the one the ledger gives")).toBe(true);
+    expect(has(shadowV2mFileProblems({ ...file, stageB: { ...file.stageB, completeBy: "games" } }, all), "exactly when")).toBe(true);
+    // A stored file written before later results counts fewer games than the ledger now gives: still accepted.
+    expect(shadowV2mFileProblems(file, [...all, seal({ gameId: "x", modelVersion: LIVE_MODEL_VERSION })])).toEqual([]);
   });
 
   it("checks the file already on disk the same way, without throwing", () => {

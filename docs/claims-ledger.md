@@ -396,6 +396,9 @@ number everywhere.
 - A Stage B reading only once it is formed, and only in its registered words ("worse than v2",
   "not worse than v2 over 500 games", "not settled"), always with D and its interval and the
   registration's sentence that 500 games cannot separate the two models.
+- Before the reading, on `/record`, Stage B's progress only: how many games are counted toward
+  500, with no difference, interval, word or other version's number (from `stageB` in v2m's
+  shadow file, computed by `src/lib/season/v2m-readout.ts`).
 
 **Never claim:**
 

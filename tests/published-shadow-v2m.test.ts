@@ -119,8 +119,32 @@ describe("getShadowV2m", () => {
       stopEtDate: null,
       slate: "2026-12-14",
       record: { sealed: 21, scored: 14, pending: 7, missed: 0, brier: 0.2311, logLoss: 0.6512 },
+      stageB: null,
     });
     expect(await p.getLiveStateSource()).toBe("network");
+  });
+
+  it("reads Stage B's progress, and its reading once formed; a malformed part is dropped, not the file", async () => {
+    const progress = { firstEtDate: "2026-12-12", lastEtDate: "2027-04-11", registeredGames: 500, counted: 14, blocking: 0, abandoned: 0, completeBy: null, reading: null };
+    const p = await serve(publication({ [SHADOW]: shadow({ stageB: progress }) }));
+    expect((await p.getShadowV2m())?.stageB).toEqual({ registeredGames: 500, counted: 14, completeBy: null, reading: null });
+    const formed = {
+      ...progress,
+      counted: 500,
+      completeBy: "games",
+      reading: { games: 500, firstGameEtDate: "2026-12-12", lastGameEtDate: "2027-02-08", d: { estimate: 0.0002, lower: -0.002, upper: 0.0024, draws: 10000, dates: 60 }, word: "not worse than v2 over 500 games", prefixRows: 9000 },
+    };
+    const q = await serve(publication({ [SHADOW]: shadow({ stageB: formed }) }));
+    expect((await q.getShadowV2m())?.stageB).toEqual({
+      registeredGames: 500,
+      counted: 500,
+      completeBy: "games",
+      reading: { games: 500, estimate: 0.0002, lower: -0.002, upper: 0.0024, word: "not worse than v2 over 500 games" },
+    });
+    const r = await serve(publication({ [SHADOW]: shadow({ stageB: { ...formed, reading: { ...formed.reading, word: "better than v2" } } }) }));
+    const bad = await r.getShadowV2m();
+    expect(bad?.stageB).toBeNull();
+    expect(bad?.record.scored).toBe(14);
   });
 
   it("keeps the stop switch's date", async () => {

@@ -37,7 +37,7 @@ import {
 import { RECORD_CSV_COLUMNS } from "@/lib/view/record-csv";
 import { shadowV4Lines, type ShadowV4Lines } from "@/lib/view/shadow-v4";
 import { shadowV5Lines, type ShadowV5Lines } from "@/lib/view/shadow-v5";
-import { shadowV2mLines, type ShadowV2mLines } from "@/lib/view/shadow-v2m";
+import { shadowV2mLines, type ShadowV2mLines, type StageBLines } from "@/lib/view/shadow-v2m";
 
 export const metadata: Metadata = {
   title: "Track record",
@@ -260,6 +260,22 @@ function ShadowV5Section({ lines }: { lines: ShadowV5Lines }) {
   );
 }
 
+/** v2m's Stage B: progress until the one reading is formed, then the reading in its registered words. */
+function StageBBlock({ lines }: { lines: StageBLines }) {
+  if (!lines.reading) return <p className="mt-2 max-w-[68ch] text-[13px] text-ink-2">{lines.progress}</p>;
+  return (
+    <div className="mt-6 max-w-[68ch]">
+      <h3 className="text-[16px] font-bold">Stage B reading</h3>
+      <p className="mt-2 text-[15px]">
+        <b>{lines.reading.word}</b>
+      </p>
+      <p className="mt-2 text-[13px] text-ink-2">{lines.reading.statistic}</p>
+      {lines.reading.shortSeason ? <p className="mt-2 text-[13px] text-ink-2">{lines.reading.shortSeason}</p> : null}
+      <p className="mt-2 text-[13px] text-ink-2">{lines.reading.caveat}</p>
+    </div>
+  );
+}
+
 /** v2m in testing, after v5's section: its own running numbers only, no comparison drawn, no word. */
 function ShadowV2mSection({ lines }: { lines: ShadowV2mLines }) {
   return (
@@ -289,6 +305,7 @@ function ShadowV2mSection({ lines }: { lines: ShadowV2mLines }) {
         </>
       ) : null}
       <p className="mt-4 max-w-[68ch] text-[13px] text-ink-2">{lines.notAReading}</p>
+      {lines.stageB ? <StageBBlock lines={lines.stageB} /> : null}
       <p className="mt-2 max-w-[68ch] text-[13px] text-ink-2">
         v2m is v2 with a new rule for a player&apos;s expected minutes. It seals every game beside v2 and keeps its own
         record from its first seal. It changes no published number.{" "}

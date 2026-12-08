@@ -1093,7 +1093,44 @@ export type ShadowV2mView = {
   stopEtDate: string | null;
   slate: string;
   record: { sealed: number; scored: number; pending: number; missed: number; brier: number | null; logLoss: number | null };
+  /** Stage B's standing (registration-v2m.md, "Stage B"); null when the file carries none or it is malformed. */
+  stageB: StageBView | null;
 };
+
+/** What the site shows of Stage B: progress, and the one reading once it is formed. */
+export type StageBView = {
+  registeredGames: number;
+  counted: number;
+  completeBy: "games" | "season-end" | null;
+  reading: { games: number; estimate: number; lower: number; upper: number; word: string } | null;
+};
+
+const STAGE_B_WORDS: readonly string[] = ["worse than v2", "not worse than v2 over 500 games", "not settled"];
+
+/** Stage B's part of v2m's shadow file, or null when absent or malformed (the rest of the file still shows). */
+function parseStageB(raw: unknown): StageBView | null {
+  if (!isRecord(raw) || !isCount(raw.registeredGames) || !isCount(raw.counted)) return null;
+  const completeBy = raw.completeBy === "games" || raw.completeBy === "season-end" ? raw.completeBy : null;
+  if (raw.completeBy !== null && completeBy === null) return null;
+  let reading: StageBView["reading"] = null;
+  if (raw.reading !== null) {
+    const r = raw.reading;
+    const d = isRecord(r) ? r.d : null;
+    if (
+      !isRecord(r) ||
+      !isCount(r.games) ||
+      !isRecord(d) ||
+      ![d.estimate, d.lower, d.upper].every((value) => typeof value === "number" && Number.isFinite(value)) ||
+      typeof r.word !== "string" ||
+      !STAGE_B_WORDS.includes(r.word)
+    ) {
+      return null;
+    }
+    reading = { games: r.games, estimate: d.estimate as number, lower: d.lower as number, upper: d.upper as number, word: r.word };
+  }
+  if ((reading === null) !== (completeBy === null)) return null;
+  return { registeredGames: raw.registeredGames, counted: raw.counted, completeBy, reading };
+}
 
 /** Validates v2m's shadow file and keeps only what the site shows. Throws when malformed. */
 export function parseShadowV2m(text: string): ShadowV2mView {
@@ -1126,6 +1163,7 @@ export function parseShadowV2m(text: string): ShadowV2mView {
       brier: record.brier,
       logLoss: record.logLoss,
     },
+    stageB: parseStageB(raw.stageB),
   };
 }
 

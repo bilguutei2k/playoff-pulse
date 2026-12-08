@@ -4,9 +4,10 @@
 // just wrote (the lesson of PR #38): if it finds a problem, v2m writes nothing that run.
 
 import * as fs from "node:fs";
-import { V2M_FIRST_ET_DATE, V2M_MODEL_VERSION } from "../../../src/lib/season/params-v2m";
+import { V2M_FIRST_ET_DATE, V2M_LAST_ET_DATE, V2M_MODEL_VERSION, V2M_STAGE_B_GAMES } from "../../../src/lib/season/params-v2m";
 import { V2M_STOP_ET_DATE } from "../../../src/lib/season/params-v2m-live";
 import type { LedgerRow } from "../../../src/lib/season/types";
+import { stageBSummary, V2M_WORDS } from "../../../src/lib/season/v2m-readout";
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
@@ -40,6 +41,40 @@ export function shadowV2mFileProblems(shadow: unknown, ledgerRows: readonly Ledg
   const brier = record.brier;
   if ((record.scored as number) === 0 ? brier !== null : !(typeof brier === "number" && brier >= 0 && brier <= 1)) {
     problems.push("the v2m shadow record's Brier score must be in [0, 1] once a game is scored, and null before");
+  }
+  problems.push(...stageBProblems(shadow.stageB, ledgerRows));
+  return problems;
+}
+
+/**
+ * Stage B's part of the shadow file against the ledger it sits beside. Its counted games can only
+ * have grown since it was written (rows are only appended), so a stored file counts no more than
+ * the ledger does now; a reading, once formed, is frozen at its ledger prefix, so it must equal the
+ * one recomputed from the ledger exactly, and there is none while the ledger has none.
+ */
+function stageBProblems(stageB: unknown, ledgerRows: readonly LedgerRow[]): string[] {
+  if (!isRecord(stageB)) return ["shadow-v2m.json has no Stage B standing"];
+  const problems: string[] = [];
+  if (stageB.firstEtDate !== V2M_FIRST_ET_DATE || stageB.lastEtDate !== V2M_LAST_ET_DATE || stageB.registeredGames !== V2M_STAGE_B_GAMES) {
+    problems.push("shadow-v2m.json's Stage B window or game count is not the registered one");
+  }
+  if (!["counted", "blocking", "abandoned"].every((key) => isCount(stageB[key]))) {
+    problems.push("shadow-v2m.json's Stage B counts are malformed");
+    return problems;
+  }
+  const now = stageBSummary(ledgerRows);
+  if ((stageB.counted as number) > now.counted) {
+    problems.push(`shadow-v2m.json's Stage B counts ${String(stageB.counted)} games, more than the ledger gives (${now.counted})`);
+  }
+  if ((stageB.reading === null) !== (stageB.completeBy === null)) {
+    problems.push("shadow-v2m.json's Stage B has a reading exactly when its counted set is complete");
+  }
+  if (stageB.reading !== null) {
+    if (!isRecord(stageB.reading) || !V2M_WORDS.includes(stageB.reading.word as (typeof V2M_WORDS)[number])) {
+      problems.push("shadow-v2m.json's Stage B reading is malformed");
+    } else if (JSON.stringify(stageB.reading) !== JSON.stringify(now.reading) || stageB.completeBy !== now.completeBy) {
+      problems.push("shadow-v2m.json's Stage B reading is not the one the ledger gives");
+    }
   }
   return problems;
 }
