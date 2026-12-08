@@ -163,10 +163,11 @@ export type InTestingLine = { modelShort: string; expectedMinutes: number; impac
 
 /**
  * The one labelled line for a model in testing (registration-v2m.md, "Wiring as built"):
- * "In testing (v2m): expected minutes 30.9, impact 3.29". Never the published number.
+ * "In testing (v2m): expected minutes 30.9, impact 3.3". Never the published number. Impact to
+ * one decimal, as the published 548 impact (`formatImpact`).
  */
 export function inTestingText(line: InTestingLine): string {
-  return `In testing (${line.modelShort}): expected minutes ${line.expectedMinutes.toFixed(1)}, impact ${line.impact.toFixed(2)}`;
+  return `In testing (${line.modelShort}): expected minutes ${line.expectedMinutes.toFixed(1)}, impact ${formatImpact(line.impact)}`;
 }
 
 /** 548 impact to one decimal, "–" when the model has no record of him. */

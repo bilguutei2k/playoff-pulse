@@ -454,3 +454,59 @@ byte-identical to `main`'s (proofs below).
 - **Not built here.** The Stage B reading code (section above: "built with the wiring (PR A), before the first
   counted date") is not in this PR; the Phase 3 brief did not list it. It is a question for the lead.
 - **Hash check of the files listed above**, at this section's commit: all 31 match their listed hashes.
+
+### Stage B code and the in-testing line's decimals (2026-12-08, appended before v2m's first seal; the lead's Stop 3 rulings)
+
+The reading's code is now built, in PR A as the section "Stage B, the live reading" promises, before the first
+counted date. It is ported from v2c's readout (`src/lib/season/v2c-readout.ts`, `scripts/live/score-v2c.ts` and their
+tests on `feature/v2c-calibration`, PR #48, read with `git show`, not merged). Nothing above this subsection is
+changed, and no hashed file is touched.
+
+- **Files.** `src/lib/season/v2m-readout.ts` (pure: no clock, files or network): `v2mCountedGames`, `v2mStanding`
+  (the shortest complete prefix), `v2mRunning`, `dateBootstrapMean`, `v2mWord`, `v2mReading` (throws before the
+  counted set is complete), and `stageBSummary` (what the site shows). `scripts/live/score-v2m.ts`
+  (`corepack pnpm score:v2m <ledger.jsonl> [--archive <file>]`) prints running numbers labelled "not a reading" until
+  the set is complete, then the reading; `--archive` writes `docs/live/evaluation-v2m-reading.json` once and refuses
+  to overwrite it (the counted games with both seals, the abandoned games, D and its interval, the word, the number of
+  ledger rows used and their sha256). Tests: `tests/v2m-readout.test.ts` (synthetic ledgers: eligibility, each
+  version's own scoring order, tip order and blocking, the window's last date, abandonment at seven days, the short
+  season, the frozen prefix under a late result and a corrected result, the ledger check, each of the three words
+  from a 500-game ledger and from intervals at their edges, `dateBootstrapMean` against `pairedDateBootstrap`, and
+  determinism).
+- **What had to be translated from v2c**, which reads one version's rows:
+  1. *Eligibility.* A game counts only with a scored v2m seal **and** a scored v2 seal, each chosen by `scoredSeal`
+     among that version's own rows dated inside the window. A game only one of them sealed (for example, a day v2m's
+     guard failed) never counts, never blocks and is never abandoned.
+  2. *Order and date.* The tip order, a game's ET date for the bootstrap, and the sealed tip used for blocking and
+     abandonment are taken from v2m's scored seal (v2c took v2's). The two versions seal a game in the same run, so
+     these agree unless a game is rescheduled between seals.
+  3. *The prefix search's start.* v2c starts at the first row by which `reading` eligible games have a result; here
+     "eligible" is the set of games sealed in the window by both versions anywhere in the ledger, a superset of the
+     set in any prefix, so the search never starts too late.
+  4. *Comparator by literal.* v2 is named as `V2M_STAGE_B_COMPARATOR = "live-2026.27-v2"`, as v2c names its base
+     version, so publishing v2m (which changes `LIVE_MODEL_VERSION`) cannot move the reading onto other rows.
+  5. *Ledger check.* The script refuses a ledger with no v2 seal or with seal rows dated outside 2026-10-01 to
+     2027-06-30 (v2c's rule). It does not require v2m rows, so it runs before the first seal and says "0 counted".
+  6. *Statistic and words.* Only D = mean (v2m Brier − v2 Brier) carries a rule, with v2c's date bootstrap (10,000
+     draws, seed `V2M_SEED` "20261208"). The log-loss difference is printed by the script and archived, marked
+     reported only. v2c's probit k and its `--all` descriptive line are v2c-specific and are not ported. The words
+     are this registration's, read in its order: "worse than v2" (interval lower end above zero), else "not worse
+     than v2 over 500 games" (D ≤ +0.0010, inclusive), else "not settled". In the short-season case the word keeps
+     its registered text, and the archive, the script and the site say how many games it was formed on.
+  7. *Where the site gets it.* v2c's `/record` lines read v2's rows from the site's month files. Those files carry
+     no v2m row, so the job computes `stageBSummary` on the whole ledger inside v2m's guard and writes it as `stageB`
+     in `shadow-v2m.json`; `shadowV2mFileProblems` (run by the job and `verify:live`) requires the registered window
+     and count, a counted number no larger than the ledger now gives (a stored file may be older), a reading exactly
+     when the set is complete, and a reading equal to the one recomputed from the ledger (it is frozen at its
+     prefix, so appended rows cannot change it). The site drops a malformed `stageB` and keeps the rest of the file.
+  8. *What `/record` shows.* Before the reading: one line, "Stage B: N of 500 games counted toward v2m's one
+     registered reading.", beside v2m's own running record, which keeps its "Running numbers, not a reading" label.
+     v2c's section also showed v2's Brier and log loss on the counted games; v2m's claims-ledger entry allows no
+     other version's numbers beside v2m's before the reading, so those are not shown. Once formed: the word, D with
+     its interval, the short-season note when it applies, and this registration's sentence that 500 games cannot
+     separate the two models.
+- **The in-testing line's impact is shown to one decimal**, as the published 548 impact (`formatImpact`): "In
+  testing (v2m): expected minutes 30.9, impact 3.3". The line quoted under "Site" above showed two decimals; the
+  registered numbers in the disclosure (3.29, 3.292) are unchanged.
+- `V2M_FIRST_ET_DATE` stays 2026-12-12. If PR A's merge slips, the lead moves it by one commit to `params-v2m.ts`
+  and the constants block, with a dated note giving the new hash.

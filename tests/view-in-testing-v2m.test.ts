@@ -15,12 +15,13 @@ import { siteFileContent } from "@/lib/season/site-files";
 import { SEASON_TEAMS } from "@/lib/season/teams";
 import type { SeasonGame } from "@/lib/season/types";
 import { buildPlayerPage, formatExpectedMinutes, inTestingText } from "@/lib/view/players";
-import { SHADOW_V2M_HEADING, shadowV2mLines } from "@/lib/view/shadow-v2m";
+import { SHADOW_V2M_HEADING, STAGE_B_CAVEAT, shadowV2mLines } from "@/lib/view/shadow-v2m";
 import { expectedMinutesFrom, impactFrom } from "../scripts/live/model-views";
 import { inTestingNumbers, inTestingOf, inTestingProblems } from "../scripts/live/v2m-shadow/in-testing";
 
-function view(scored: number, stopEtDate: string | null = null): ShadowV2mView {
+function view(scored: number, stopEtDate: string | null = null, stageB: ShadowV2mView["stageB"] = null): ShadowV2mView {
   return {
+    stageB,
     modelVersion: V2M_MODEL_VERSION,
     firstEtDate: "2026-12-12",
     stopEtDate,
@@ -59,6 +60,28 @@ describe("the /record section for v2m in testing", () => {
       const text = [lines?.heading.replace("(v2 with a new rule for expected minutes)", ""), lines?.lead, lines?.notAReading].join(" ");
       expect(text).not.toMatch(VERDICT);
     }
+  });
+
+  it("Stage B: progress only, with no word, difference or interval, until the reading is formed", () => {
+    const lines = shadowV2mLines(view(14, null, { registeredGames: 500, counted: 12, completeBy: null, reading: null }));
+    expect(lines?.stageB).toEqual({ progress: "Stage B: 12 of 500 games counted toward v2m's one registered reading.", reading: null });
+    expect(lines?.stageB?.progress).not.toMatch(VERDICT);
+    expect(lines?.notAReading).toMatch(/^Running numbers, not a reading\./);
+    expect(shadowV2mLines(view(14))?.stageB).toBeNull();
+  });
+
+  it("Stage B: the reading once formed, in its registered word, with D, its interval and the caveat", () => {
+    const formed = { registeredGames: 500, counted: 500, completeBy: "games" as const, reading: { games: 500, estimate: 0.00021, lower: -0.00213, upper: 0.0024, word: "not worse than v2 over 500 games" } };
+    const lines = shadowV2mLines(view(520, null, formed));
+    expect(lines?.stageB?.reading).toEqual({
+      word: "not worse than v2 over 500 games",
+      statistic: "Over 500 games, D (v2m's mean Brier score minus v2's, on the same games, each on its own sealed forecast) is +0.0002, 95% interval −0.0021 to +0.0024.",
+      shortSeason: null,
+      caveat: STAGE_B_CAVEAT,
+    });
+    expect(lines?.notAReading).not.toMatch(/not a reading/);
+    const short = shadowV2mLines(view(300, null, { ...formed, counted: 300, completeBy: "season-end", reading: { ...formed.reading, games: 300, word: "not settled" } }));
+    expect(short?.stageB?.reading?.shortSeason).toBe("Counting closed at the end of the regular season with 300 games, fewer than 500.");
   });
 
   it("after the stop switch, names both dates", () => {
@@ -135,8 +158,8 @@ describe("the player page's line", () => {
     ({ ...derivePlayerFiles({ ...base, expectedMinutes: minutes, inTesting: { modelVersion: V2M_MODEL_VERSION, of } }).index, ...extra }) as PlayerIndexFile;
 
   it("reads exactly as registered", () => {
-    expect(inTestingText({ modelShort: "v2m", expectedMinutes: 30.9, impact: 3.292 })).toBe("In testing (v2m): expected minutes 30.9, impact 3.29");
-    expect(inTestingText({ modelShort: "v2m", expectedMinutes: 14, impact: 0.357 })).toBe("In testing (v2m): expected minutes 14.0, impact 0.36");
+    expect(inTestingText({ modelShort: "v2m", expectedMinutes: 30.9, impact: 3.292 })).toBe("In testing (v2m): expected minutes 30.9, impact 3.3");
+    expect(inTestingText({ modelShort: "v2m", expectedMinutes: 14, impact: 0.357 })).toBe("In testing (v2m): expected minutes 14.0, impact 0.4");
   });
 
   it("shows the published minutes beside the published impact and v2m's line beneath", () => {
