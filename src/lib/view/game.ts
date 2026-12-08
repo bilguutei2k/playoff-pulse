@@ -3,6 +3,7 @@
 // are read; the margin parts come from `marginBreakdown`; the Brier score is the
 // record's own formula for one game.
 
+import { referenceVersionsOf } from "@/lib/season/params-v2m-publish";
 import { sealKindOf, scoredSeal } from "@/lib/season/live-state";
 import type { LiveState, SealRow, SeasonGame } from "@/lib/season/types";
 import type { DayGame } from "@/lib/view/day";
@@ -91,7 +92,7 @@ export function buildGameDetail(input: {
     byVersion.set(row.modelVersion, [...(byVersion.get(row.modelVersion) ?? []), row]);
   }
   const role = (version: string): VersionSeals["role"] =>
-    version === state.modelVersion ? "published" : version === state.referenceModelVersion ? "reference" : "other";
+    version === state.modelVersion ? "published" : referenceVersionsOf(state).includes(version) ? "reference" : "other";
   const order = { published: 0, reference: 1, other: 2 };
   const tipped = game.status === "in-progress" || game.status === "final";
   const versions: VersionSeals[] = [...byVersion.entries()]

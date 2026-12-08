@@ -1,3 +1,4 @@
+import { REFERENCE_MODEL_VERSION } from "@/lib/season/params";
 import type { Metadata } from "next";
 import { SiteLink } from "@/components/layout/SiteLink";
 import { TableScroll } from "@/components/layout/TableScroll";
@@ -256,7 +257,9 @@ function NumberCell({ row, modelVersion }: { row: TeamGameRow; modelVersion: str
                 ? "Projection with the injury term. Not sealed, never scored."
                 : "Projection from ratings alone, before injuries. Not sealed, never scored."
               : older
-                ? `Sealed by ${row.forecast.modelVersion}, which does not account for injuries`
+                ? row.forecast.modelVersion === REFERENCE_MODEL_VERSION
+                  ? `Sealed by ${row.forecast.modelVersion}, which does not account for injuries`
+                  : `Sealed by ${row.forecast.modelVersion}, the model published before this one`
                 : "Sealed before tip"
           }
         >

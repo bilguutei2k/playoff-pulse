@@ -371,6 +371,12 @@ export type LiveState = {
   modelVersion: string;
   /** The model still sealing beside it, whose record continues. */
   referenceModelVersion: string;
+  /**
+   * Every version sealing beside the published one, most recent first. Present only once v2m is
+   * published (`[v2, v1]`, src/lib/season/published-model.ts); a state without it has
+   * `referenceModelVersion` alone.
+   */
+  referenceModelVersions?: string[];
   paramsHash: string;
   /** The authoritative timestamp for the live path. */
   generatedAt: string;

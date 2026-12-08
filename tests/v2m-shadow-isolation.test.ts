@@ -146,7 +146,7 @@ describe("the job's structure", () => {
   });
 
   it("the in-testing numbers touch only the player index, inside a guard, after the files they read are written", () => {
-    const start = pipeline.indexOf("if (views && inV2mRange(slate)) {");
+    const start = pipeline.indexOf("if (views && inV2mRange(slate) && !v2mPublished) {");
     const end = pipeline.indexOf("publishModelViews(views);");
     expect(start).toBeGreaterThan(pipeline.indexOf("writeText(liveBoxScorePath(SEASON)"));
     expect(start).toBeGreaterThan(pipeline.indexOf("writeText(reportDayPath(LABEL, slate)"));

@@ -29,6 +29,8 @@ import { IMPACT_LABEL, SCORE_LABEL } from "@/lib/season/player-stats";
 import { V4_MODEL_VERSION } from "@/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "@/lib/season/params-v5";
 import { V2M_MINUTES, V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
+import { V2M_PUBLISH_ET_DATE } from "@/lib/season/params-v2m-publish";
+import { formatShortDay } from "@/lib/utils/dates";
 import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
 import { PROJECTION_WITH_INJURIES_LABEL } from "@/lib/season/projections";
 import { PROJECTION_LABEL } from "@/lib/view/projection";
@@ -105,6 +107,7 @@ const SECTIONS = [
   { id: "shortfalls", title: "Where it fell short" },
   { id: "roster-state", title: "In testing: roster-state models v4 and v5" },
   { id: "minutes-in-testing", title: "In testing: expected minutes" },
+  { id: "minutes", title: "Expected minutes: what changed" },
   { id: "score", title: "The 548 score" },
   { id: "glossary", title: "Glossary" },
 ] as const;
@@ -146,7 +149,14 @@ function Version({ children }: { children: string }) {
 }
 
 export default async function HowItWorksPage() {
-  const { generatedAt } = await getLiveState();
+  const { generatedAt, modelVersion } = await getLiveState();
+  // From V2M_PUBLISH_ET_DATE the published model is v2m (src/lib/season/params-v2m-publish.ts):
+  // the minutes rule is the model's, described in "Expected minutes: what changed", and the
+  // in-testing section goes. Before it, the page is as it was.
+  const v2mPublished = modelVersion === V2M_MODEL_VERSION;
+  const published = v2mPublished ? V2M_MODEL_VERSION : LIVE_MODEL_VERSION;
+  const publishedSince = V2M_PUBLISH_ET_DATE ? formatShortDay(V2M_PUBLISH_ET_DATE) : null;
+  const sections = SECTIONS.filter((section) => (v2mPublished ? section.id !== "minutes-in-testing" : section.id !== "minutes"));
   const gate = gameEvaluation.gameLevel.gateSeasons;
   const separate = gameEvaluation.gameLevel.reportedSeparately;
   const series = gameEvaluation.playoffs.seriesAgainstSrsHome;
@@ -181,7 +191,7 @@ export default async function HowItWorksPage() {
     <main className="pp-container pb-4 pt-7 sm:pt-11">
       <div className="grid gap-10 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
         <aside className="hidden lg:block">
-          <OnThisPage sections={SECTIONS} />
+          <OnThisPage sections={sections} />
         </aside>
 
         <div className="flex min-w-0 max-w-[50rem] flex-col gap-6">
@@ -199,7 +209,7 @@ export default async function HowItWorksPage() {
             </p>
             <p className="mt-4 max-w-[64ch] border-l-[3px] border-warn pl-3 text-[15px] leading-6 text-ink">
               <strong>Known issues.</strong> Three confirmed defects in{" "}
-              <Version>{LIVE_MODEL_VERSION}</Version>&apos;s injury handling stay until the next model version: a
+              <Version>{published}</Version>&apos;s injury handling{v2mPublished ? ", kept unchanged from v2," : null} stay until the next model version: a
               player still expected out when the regular season ends costs his team in every simulated playoff game,
               a player inferred out from box scores can stay counted after he has left the team or the rotation, and
               the return table assumes an absent player misses at least one more game.{" "}
@@ -231,15 +241,25 @@ export default async function HowItWorksPage() {
               </SiteLink>{" "}
               is a separate project and stays as it was.
             </p>
-            <p className="mt-4 text-[13px] leading-6 text-ink-3">
-              Published model <Version>{LIVE_MODEL_VERSION}</Version>, policy revision {CURRENT_REVISION.revision}, with
-              injuries.{" "}
-              <Version>{REFERENCE_MODEL_VERSION}</Version>, without them, keeps sealing beside it and keeps its own
-              record.
-            </p>
+            {v2mPublished ? (
+              <p className="mt-4 text-[13px] leading-6 text-ink-3">
+                Published model <Version>{V2M_MODEL_VERSION}</Version>
+                {publishedSince ? ` since ${publishedSince}` : null}, with injuries and a new rule for expected minutes.{" "}
+                <Version>{LIVE_MODEL_VERSION}</Version>, the model it replaced (policy revision {CURRENT_REVISION.revision}), and{" "}
+                <Version>{REFERENCE_MODEL_VERSION}</Version>, without injuries, keep sealing beside it and keep their own
+                records.
+              </p>
+            ) : (
+              <p className="mt-4 text-[13px] leading-6 text-ink-3">
+                Published model <Version>{LIVE_MODEL_VERSION}</Version>, policy revision {CURRENT_REVISION.revision}, with
+                injuries.{" "}
+                <Version>{REFERENCE_MODEL_VERSION}</Version>, without them, keeps sealing beside it and keeps its own
+                record.
+              </p>
+            )}
             <nav id="hiw-sections" aria-label="On this page" className="mt-5 lg:hidden">
               <ul className="flex flex-wrap gap-2 text-[13px]">
-                {SECTIONS.map((section) => (
+                {sections.map((section) => (
                   <li key={section.id}>
                     <a href={`#${section.id}`} className="pp-pill hover:border-ink hover:text-ink">
                       {section.title}
@@ -250,7 +270,7 @@ export default async function HowItWorksPage() {
             </nav>
           </header>
           {/* Phones and tablets: the same list, reachable from any depth once this one scrolls away. */}
-          <ContentsBar sections={SECTIONS} listId="hiw-sections" />
+          <ContentsBar sections={sections} listId="hiw-sections" />
 
           <Section id="limits">
             <ul className="grid list-disc gap-2 pl-5">
@@ -316,6 +336,13 @@ export default async function HowItWorksPage() {
               Three confirmed defects in <Version>{LIVE_MODEL_VERSION}</Version>&apos;s injury handling, found by an
               independent review on 2026-11-05. They stay until the next model version, because fixing them changes
               the forecasts, and that needs a new version with its own record.
+              {v2mPublished ? (
+                <>
+                  {" "}
+                  <Version>{V2M_MODEL_VERSION}</Version>, published since {publishedSince}, changes only expected minutes,
+                  so it keeps all three.
+                </>
+              ) : null}
             </p>
             <ul className="mt-2 grid list-disc gap-1 pl-5">
               <li>
@@ -342,6 +369,16 @@ export default async function HowItWorksPage() {
               {INJURY_PARAMS.k.toLocaleString("en-US")} minutes, times the minutes he has been playing
               lately. A player at or below replacement level is worth nothing, so listing him changes
               nothing.
+              {v2mPublished ? (
+                <>
+                  {" "}
+                  How those minutes are counted changed on {publishedSince}:{" "}
+                  <a href="#minutes" className="pp-link">
+                    what changed
+                  </a>
+                  .
+                </>
+              ) : null}
             </p>
             <p>
               <strong className="text-ink">Status weights.</strong> Each
@@ -516,8 +553,16 @@ export default async function HowItWorksPage() {
               every seal, morning, reissued or final, treats a team that has not filed yet the same way:
               it counts the players who missed the team&apos;s last game.
             </p>
+            {v2mPublished ? (
+              <p>
+                <Version>{LIVE_MODEL_VERSION}</Version>, the model <Version>{V2M_MODEL_VERSION}</Version> replaced on{" "}
+                {publishedSince}, keeps writing its morning, reissued and final seals for every game exactly as before,
+                so its record, with its policy revisions, continues beside v2m&apos;s. v2m&apos;s own record starts at
+                its first seal.
+              </p>
+            ) : null}
             <p>
-              <Version>{REFERENCE_MODEL_VERSION}</Version>, the model this one replaced, keeps writing its own morning
+              <Version>{REFERENCE_MODEL_VERSION}</Version>, the model {v2mPublished ? "v2" : "this one"} replaced, keeps writing its own morning
               seal for every game, so its record continues and stays on the{" "}
               <SiteLink href="/record" className="pp-link">
                 record page
@@ -830,7 +875,7 @@ export default async function HowItWorksPage() {
           <Section id="roster-state">
             <p className="font-medium text-ink">
               Unproven, and not the published forecast: every forecast on this site is still{" "}
-              <Version>{LIVE_MODEL_VERSION}</Version>&apos;s.
+              <Version>{published}</Version>&apos;s.
             </p>
             <p>
               <strong className="text-ink">What it is.</strong> <Version>{V4_MODEL_VERSION}</Version> rates players
@@ -874,6 +919,63 @@ export default async function HowItWorksPage() {
               page; it changes no published number.
             </p>
           </Section>
+          {v2mPublished ? (
+            <Section id="minutes">
+              <p className="font-medium text-ink">
+                What changed{publishedSince ? ` on ${publishedSince}` : null}: the published model is now{" "}
+                <Version>{V2M_MODEL_VERSION}</Version>, which is <Version>{LIVE_MODEL_VERSION}</Version> with one thing
+                changed, how many minutes a player is expected to play. That is half of what his {IMPACT_LABEL} is made of,
+                so {IMPACT_LABEL}, the injury lists, the game forecasts and the season odds all moved with it.
+              </p>
+              <p>
+                <strong className="text-ink">The rule.</strong> A player&apos;s expected minutes are a weighted average of
+                the minutes he has played, with three rules:
+              </p>
+              <ul className="grid list-disc gap-2 pl-5">
+                <li>
+                  <strong className="text-ink">Recent games count more.</strong> A game counts half as much after{" "}
+                  {V2M_MINUTES.halfLife} more games (v2 used 3), so the last three games carry about a third of the
+                  weight.
+                </li>
+                <li>
+                  <strong className="text-ink">Blowouts count less.</strong> A game decided by {V2M_MINUTES.fullMargin}{" "}
+                  points or fewer counts in full; beyond that it counts less and less, down to a fifth of a normal game at{" "}
+                  {V2M_MINUTES.floorMargin} points or more, because starters sit late in lopsided games.
+                </li>
+                <li>
+                  <strong className="text-ink">An injury exit is thrown out.</strong> A game in which he plays far less
+                  than usual is held back. If he then misses his team&apos;s next game while listed on the NBA injury
+                  report, the short game is never counted. If he plays the next game, or misses it without being listed,
+                  it counts after all.
+                </li>
+              </ul>
+              <p>
+                How well he plays per minute is unchanged, and so is everything else in the model. Nothing in the rule was
+                fitted to results: every number was fixed before it was tested.
+              </p>
+              <p>
+                <strong className="text-ink">How it was checked.</strong> Before it was wired, v2m passed a registered
+                check (in its{" "}
+                <a href={V2M_REGISTRATION_URL} className="pp-link">
+                  registration
+                </a>
+                ) on the 2021-22 to 2023-24 seasons: not worse than v2 on those seasons within margins fixed in
+                advance. v2&apos;s half-life was fitted on those games and v2m has no fitted parameter. That check
+                could only rule out a mistake; it does not show that v2m forecasts better.
+              </p>
+              <p>
+                <strong className="text-ink">The record.</strong> v2m&apos;s record starts at its first seal and is
+                labelled a small sample until 500 games are scored. v2 keeps sealing every game as before, and its record,
+                with its policy revisions, stays on the{" "}
+                <SiteLink href="/record" className="pp-link">
+                  record page
+                </SiteLink>{" "}
+                beside v2m&apos;s and v1&apos;s. One registered reading against v2 is formed once, at 500 games; it is a
+                guard against a mistake, not a test of an improvement.
+              </p>
+            </Section>
+          ) : null}
+          {v2mPublished ? null : (
           <Section id="minutes-in-testing">
             <p className="font-medium text-ink">
               In testing, and not the published forecast: this changes no published number. Every forecast, seal and
@@ -925,6 +1027,7 @@ export default async function HowItWorksPage() {
               Whether it becomes the published model is the owner&apos;s decision.
             </p>
           </Section>
+          )}
           <Section id="score">
             <p className="font-medium text-ink">{SCORE_LABEL}</p>
             <p>
