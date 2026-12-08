@@ -153,6 +153,22 @@ export function formatAverage(value: number | null): string {
   return value === null ? "–" : value.toFixed(1);
 }
 
+/** The published model's expected minutes to one decimal, null when the index has none for him. */
+export function formatExpectedMinutes(minutes: number | null | undefined): string | null {
+  return minutes === null || minutes === undefined ? null : minutes.toFixed(1);
+}
+
+/** A model in testing's numbers for one player, as the player page shows them. */
+export type InTestingLine = { modelShort: string; expectedMinutes: number; impact: number };
+
+/**
+ * The one labelled line for a model in testing (registration-v2m.md, "Wiring as built"):
+ * "In testing (v2m): expected minutes 30.9, impact 3.29". Never the published number.
+ */
+export function inTestingText(line: InTestingLine): string {
+  return `In testing (${line.modelShort}): expected minutes ${line.expectedMinutes.toFixed(1)}, impact ${line.impact.toFixed(2)}`;
+}
+
 /** 548 impact to one decimal, "–" when the model has no record of him. */
 export function formatImpact(impact: number | null): string {
   return impact === null ? "–" : impact.toFixed(1);
@@ -410,6 +426,10 @@ export type PlayerPage = {
   status: CurrentStatus | null;
   /** From the index, or the team list when he is not in it. */
   impact: number | null;
+  /** The published model's expected minutes behind that impact, from the index; null when it has none. */
+  expectedMinutes: number | null;
+  /** A model in testing's numbers for him, from the index; null when it carries none (the line is hidden). */
+  inTesting: InTestingLine | null;
   /** 548 score and the share of its box part from this season, from the index; null without one. */
   score: number | null;
   scoreShare: number | null;
@@ -489,6 +509,11 @@ export function buildPlayerPage(input: {
     listings,
     status,
     impact: entry?.impact ?? null,
+    expectedMinutes: entry?.impact !== null && entry?.impact !== undefined ? (entry.expectedMinutes ?? null) : null,
+    inTesting:
+      input.index?.inTestingModel !== undefined && entry?.inTesting
+        ? { modelShort: input.index.inTestingModel.split("-").at(-1) ?? input.index.inTestingModel, ...entry.inTesting }
+        : null,
     score: entry?.score ?? null,
     scoreShare: entry?.score !== null && entry?.score !== undefined ? (entry.scoreShare ?? null) : null,
     scoreBox: entry?.score !== null && entry?.score !== undefined ? (entry.scoreBox ?? entry.score) : null,

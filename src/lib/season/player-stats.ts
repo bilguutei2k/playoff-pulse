@@ -401,7 +401,21 @@ export type PlayerIndexEntry = {
   scoreOnCourt: number | null;
   /** ET date of his latest stored game or listing. */
   lastEtDate: string;
+  /**
+   * The published model's expected minutes for him, the minutes behind his 548 impact, to one
+   * decimal; null when the model has no record of him (as `impact`). Older files lack the key.
+   */
+  expectedMinutes?: number | null;
+  /**
+   * The model in testing's numbers for him (`PlayerIndexFile.inTestingModel`), null when it has
+   * no record of him. Present only while a model is in testing and its numbers were computed
+   * this run; never the published forecast's numbers.
+   */
+  inTesting?: InTestingNumbers | null;
 };
+
+/** A model in testing's expected minutes (one decimal) and impact (three decimals) for one player. */
+export type InTestingNumbers = { expectedMinutes: number; impact: number };
 
 export type PlayerIndexFile = {
   version: 1;
@@ -426,6 +440,11 @@ export type PlayerIndexFile = {
   scoreCheckpoint: string | null;
   /** Sorted by name, then athlete ID. */
   players: PlayerIndexEntry[];
+  /**
+   * The model in testing whose numbers each entry's `inTesting` carries
+   * (docs/live/registration-v2m.md, "Wiring as built"). Absent when no entry carries them.
+   */
+  inTestingModel?: string;
 };
 
 /** One game of a player's log for one team. */
@@ -495,6 +514,10 @@ export function derivePlayerFiles(input: {
   days: readonly PlayerGamesDay[];
   listings: readonly ResolvedListing[];
   impact: (athleteId: string) => number | null;
+  /** The published model's expected minutes (one decimal). Absent: the entries carry no `expectedMinutes` key. */
+  expectedMinutes?: (athleteId: string) => number | null;
+  /** A model in testing and its numbers. Absent or null: the index carries no in-testing keys (`withInTesting`). */
+  inTesting?: { modelVersion: string; of: (athleteId: string) => InTestingNumbers | null } | null;
   score: (athleteId: string) => { score: number; share: number; box?: number; onCourt?: number | null } | null;
   scoreModel: string | null;
   scoreLabel?: string;
@@ -704,6 +727,7 @@ export function derivePlayerFiles(input: {
       scoreBox: score ? (score.box ?? score.score) : null,
       scoreOnCourt: score ? (score.onCourt ?? null) : null,
       lastEtDate: player.lastEtDate,
+      ...(input.expectedMinutes ? { expectedMinutes: input.expectedMinutes(player.athleteId) } : {}),
     };
   });
   entries.sort((a, b) => a.name.localeCompare(b.name) || a.athleteId.localeCompare(b.athleteId));
@@ -723,20 +747,38 @@ export function derivePlayerFiles(input: {
     teamFiles.set(teamId, team.file);
   }
 
+  const index: PlayerIndexFile = {
+    version: 1,
+    season: input.season,
+    seasonLabel: input.seasonLabel,
+    throughEtDate: days.filter((day) => Object.keys(day.games).length > 0).at(-1)?.etDate ?? null,
+    storedGames: games.length,
+    impactLabel: IMPACT_LABEL,
+    scoreLabel: input.scoreLabel ?? SCORE_LABEL,
+    scoreModel: input.scoreModel,
+    scoreCheckpoint: input.scoreModel === null ? null : (input.scoreCheckpoint ?? null),
+    players: entries,
+  };
   return {
-    index: {
-      version: 1,
-      season: input.season,
-      seasonLabel: input.seasonLabel,
-      throughEtDate: days.filter((day) => Object.keys(day.games).length > 0).at(-1)?.etDate ?? null,
-      storedGames: games.length,
-      impactLabel: IMPACT_LABEL,
-      scoreLabel: input.scoreLabel ?? SCORE_LABEL,
-      scoreModel: input.scoreModel,
-      scoreCheckpoint: input.scoreModel === null ? null : (input.scoreCheckpoint ?? null),
-      players: entries,
-    },
+    index: input.inTesting ? withInTesting(index, input.inTesting.modelVersion, input.inTesting.of) : index,
     teams: teamFiles,
+  };
+}
+
+/**
+ * The index with a model in testing's numbers added: `inTestingModel` after the players, and
+ * each entry's `inTesting` after its other keys. Every other key and value is left exactly as
+ * it was, so removing the added keys gives back the index byte for byte. Pure.
+ */
+export function withInTesting(
+  index: PlayerIndexFile,
+  modelVersion: string,
+  of: (athleteId: string) => InTestingNumbers | null,
+): PlayerIndexFile {
+  return {
+    ...index,
+    players: index.players.map((player) => ({ ...player, inTesting: of(player.athleteId) })),
+    inTestingModel: modelVersion,
   };
 }
 
