@@ -32,6 +32,7 @@
     "refresh-data": "tsx scripts/refresh-data.ts",
     "live:pipeline": "tsx scripts/live/pipeline.ts",
     "verify:ledger": "tsx scripts/live/verify-ledger.ts",
+    "score:v2c": "tsx scripts/live/score-v2c.ts",
     "score:v2m": "tsx scripts/live/score-v2m.ts",
     "verify:live": "tsx scripts/verify/live-checks.ts",
     "verify:rendering": "tsx scripts/verify/rendering.ts",

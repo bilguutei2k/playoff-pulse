@@ -37,6 +37,7 @@ import {
 import { RECORD_CSV_COLUMNS } from "@/lib/view/record-csv";
 import { shadowV4Lines, type ShadowV4Lines } from "@/lib/view/shadow-v4";
 import { shadowV5Lines, type ShadowV5Lines } from "@/lib/view/shadow-v5";
+import { v2cRecordLines, type V2cLines } from "@/lib/view/v2c-record";
 import { shadowV2mLines, type ShadowV2mLines, type StageBLines } from "@/lib/view/shadow-v2m";
 
 export const metadata: Metadata = {
@@ -187,6 +188,57 @@ function ShadowV4Section({ lines }: { lines: ShadowV4Lines }) {
   );
 }
 
+/** v2c in testing, after v5's: computed from v2's sealed rows; running numbers, no comparison drawn. */
+function V2cSection({ lines }: { lines: V2cLines }) {
+  return (
+    <section aria-labelledby="v2c-title" className="mt-16 lg:mt-[72px]">
+      <div className="sh">
+        <h2 id="v2c-title">{lines.heading}</h2>
+        <span>Not the published forecast</span>
+      </div>
+      <p className="max-w-[68ch] text-[15px]">{lines.lead}</p>
+      {lines.scored ? (
+        <>
+          <p className="mt-4 max-w-[68ch] text-[15px]">
+            <b>{lines.scored.status}</b> <span className="text-ink-2">{lines.scored.progress}.</span>
+          </p>
+          <div className="mt-6 max-w-[560px]">
+            <h3 className="text-[16px] font-bold">The same {lines.scored.games} games</h3>
+            <TableScroll label="v2c and v2 on the same games" className="mt-2">
+              <table className="tb">
+                <caption className="sr-only">
+                  Brier score and log loss of v2c and v2 on the counted games, v2c computed from v2&apos;s sealed forecast.
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Version</th>
+                    <th scope="col" className="nm">Brier</th>
+                    <th scope="col" className="nm">Log loss</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lines.scored.rows.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row" className="text-left">{row.label}</th>
+                      <td className="nm num">{row.brier}</td>
+                      <td className="nm num">{row.logLoss}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+            <p className="mt-3 text-[13px] text-ink-2">
+              Lower is better for both measures. No version is claimed to beat another here.
+            </p>
+          </div>
+          {lines.scored.smallSample ? <SmallSampleLine label={lines.scored.smallSample} /> : null}
+        </>
+      ) : null}
+      <p className="mt-4 max-w-[68ch] text-[13px] text-ink-2">{lines.what}</p>
+    </section>
+  );
+}
+
 /** v5 in testing, after v4's section: plain numbers, no comparison drawn. */
 function ShadowV5Section({ lines }: { lines: ShadowV5Lines }) {
   return (
@@ -276,7 +328,7 @@ function StageBBlock({ lines }: { lines: StageBLines }) {
   );
 }
 
-/** v2m in testing, after v5's section: its own running numbers only, no comparison drawn, no word. */
+/** v2m in testing, after v2c's section: its own running numbers only, no comparison drawn, no word. */
 function ShadowV2mSection({ lines }: { lines: ShadowV2mLines }) {
   return (
     <section aria-labelledby="shadow-v2m-title" className="mt-16 lg:mt-[72px]">
@@ -329,6 +381,7 @@ export default async function RecordPage() {
   ]);
   const shadowLines = shadowV4Lines(shadow, V4_FIRST_ET_DATE);
   const shadowV5LinesShown = shadowV5Lines(shadowV5, V5_FIRST_ET_DATE);
+  const v2cLines = v2cRecordLines(ledger);
   const shadowV2mLinesShown = shadowV2mLines(shadowV2m);
   const versions = [
     liveState.modelVersion,
@@ -682,6 +735,7 @@ export default async function RecordPage() {
         </div>
         {shadowLines ? <ShadowV4Section lines={shadowLines} /> : null}
         {shadowV5LinesShown ? <ShadowV5Section lines={shadowV5LinesShown} /> : null}
+        <V2cSection lines={v2cLines} />
         {shadowV2mLinesShown ? <ShadowV2mSection lines={shadowV2mLinesShown} /> : null}
       </main>
     </>
