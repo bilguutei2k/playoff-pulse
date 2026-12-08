@@ -126,6 +126,30 @@ At 31.6 expected minutes, Curry's impact would be about 3.37 (about 8th). At Hal
     minutes error). The builder printed and read only the numbers listed here.
   - Nothing in the design changed after the smoke run.
 
+### The lead's review before the freeze (2026-12-08)
+
+- The planned outside review (one capped Codex review) did not run: the model was not available. The lead
+  reviewed the registration instead, read-only, and ran no rules-on v2m number.
+- **Point in time:** the review found no leak.
+  - Each day is forecast from one state before any of that day's games is learned.
+  - A held game is judged only after his team's next recorded game, using that game's final-point report (pre-tip).
+  - Until it is judged, a held game is left out of the role, which only withholds information.
+  - M5's replays stop before each checkpoint date (`game.etDate < throughEtDate`).
+- **Closed seasons:** every input comes through `scripts/live/v4/dev-data.ts` (`assertOpen`, last open season
+  2023-24) or `references.ts`.
+  - Report seasons are 2021-22 to 2023-24.
+  - Box scores are 2020-21 to 2023-24.
+- **Computability:** every number agrees between this file, `params-v2m.ts` and `evaluate-v2m.ts`:
+  - the R1 and R2 values and the M1 to M6 limits;
+  - the seed, 10,000 draws, 4,000 iterations and the uncertainty scale of 1.5;
+  - the checkpoints and the test list.
+  - All 31 file hashes below matched the files at review.
+  - The engine is byte-identical to `injury-model.ts` outside its marked blocks.
+- **Rulings:**
+  - Haliburton's 33.9 minutes stand: the spec's rule applies in every season, and the difference is disclosed above.
+  - `V2M_FIRST_ET_DATE` stays provisional as worded below.
+  - The builder's disclosure of v2's smoke-run diagnostics is sufficient.
+
 ## Why a new version (decisions.md, section 2)
 
 `docs/live/registration.md` says any parameter change needs a new version with its own record, and `lM` is a
