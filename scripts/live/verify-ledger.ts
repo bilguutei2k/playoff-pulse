@@ -140,7 +140,7 @@ export function ledgerProblems(rows: readonly LedgerRow[]): string[] {
         problems.push(`v5 missed row for ${row.gameId} on ${row.etDate}, outside v5's ET dates (${v5RangeText()})`);
       }
       // Nor v2m, which never sealed before its first ET date or after its stop switch.
-      if (missedVersionOf(row) === V2M_MODEL_VERSION && !inV2mRange(row.etDate)) {
+      if (missedVersionOf(row) === V2M_MODEL_VERSION && !inV2mRange(row.etDate, V2M_FIRST_ET_DATE, V2M_STOP_ET_DATE)) {
         problems.push(`v2m missed row for ${row.gameId} on ${row.etDate}, outside v2m's ET dates (${v2mRangeText()})`);
       }
       continue;
@@ -210,7 +210,7 @@ export function ledgerProblems(rows: readonly LedgerRow[]): string[] {
       // as built"): never before V2M_FIRST_ET_DATE nor after the stop switch, in v2's row shape
       // with v1's reference, never with a policy revision (v2's revisions 1 to 3 are its base
       // policy, not revisions of it).
-      if (!inV2mRange(row.etDate)) {
+      if (!inV2mRange(row.etDate, V2M_FIRST_ET_DATE, V2M_STOP_ET_DATE)) {
         problems.push(`v2m seal for ${row.gameId} on ${row.etDate}, outside v2m's ET dates (${v2mRangeText()})`);
       }
       if (row.sealKind === undefined) problems.push(`v2m seal for ${row.gameId} has no seal kind`);
