@@ -88,8 +88,12 @@ import type { LedgerRow, LiveState, SeasonGame, SealRow } from "../../src/lib/se
 import { seasonLabel } from "../../src/lib/season/formats";
 import { LIVE_SEASON } from "../live/game-store";
 import { runSeedingCheck } from "../live/seeding-check";
-import { expectedSiteFiles, isShadowPath, publishedSiteFiles } from "../live/site-files";
+import { expectedSiteFiles, isShadowPath, publishedSiteFiles, shadowV2mPath } from "../live/site-files";
 import { shadowV5FileProblems, v5ParamsProblems } from "../live/v5-shadow/check";
+import { shadowV2mFileProblems } from "../live/v2m-shadow/check";
+import { inTestingFromDisk, inTestingProblems } from "../live/v2m-shadow/in-testing";
+import { checkV2mInvariants } from "../live/v2m-shadow/invariants";
+import { V2M_FIRST_ET_DATE, V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
 import { ledgerProblems } from "../live/verify-ledger";
 import { upgradeLiveState } from "../../src/lib/season/state-schema";
 import { checkOddsHistoryOnDisk } from "../live/odds-history-disk";
@@ -942,6 +946,12 @@ function checkModelViews(state: LiveState, games: readonly SeasonGame[], ledger:
     : [];
   const impact = new Map(index.players.map((player) => [player.athleteId, player.impact]));
   const names = new Map(index.players.map((player) => [player.athleteId, player.name]));
+  // The published model's expected minutes and v2m's in-testing numbers (registration-v2m.md,
+  // "Wiring as built") are taken as published here, as "548 impact" is; `checkShadowV2m`
+  // recomputes them. Files written before them lack the keys and are compared without them.
+  const withMinutes = index.players.some((player) => "expectedMinutes" in player);
+  const minutes = new Map(index.players.map((player) => [player.athleteId, player.expectedMinutes ?? null]));
+  const inTesting = new Map(index.players.map((player) => [player.athleteId, player.inTesting ?? null]));
   // The 548 score. Four shapes:
   //  - written before the score: no score keys, compared without them;
   //  - Stage 2 (`SCORE_MODEL_VERSION_S2`): every score, box part and on-court part exactly
@@ -996,6 +1006,9 @@ function checkModelViews(state: LiveState, games: readonly SeasonGame[], ledger:
     days,
     listings,
     impact: (athleteId) => impact.get(athleteId) ?? null,
+    expectedMinutes: withMinutes ? (athleteId) => minutes.get(athleteId) ?? null : undefined,
+    inTesting:
+      index.inTestingModel === undefined ? null : { modelVersion: index.inTestingModel, of: (athleteId) => inTesting.get(athleteId) ?? null },
     score: (athleteId) => expectedScores?.get(athleteId) ?? null,
     scoreModel,
     scoreLabel,
@@ -1017,6 +1030,21 @@ function checkModelViews(state: LiveState, games: readonly SeasonGame[], ledger:
   }
   for (const player of index.players) {
     assert.ok(player.impact === null || player.impact >= 0, "A 548 impact is never negative.");
+    if (withMinutes) {
+      assert.ok(
+        (player.expectedMinutes === null) === (player.impact === null) &&
+          (player.expectedMinutes === null || (player.expectedMinutes !== undefined && player.expectedMinutes >= 0 && player.expectedMinutes <= 60)),
+        `${player.name}'s expected minutes must be present exactly when his 548 impact is, and between 0 and 60.`,
+      );
+    }
+    if (index.inTestingModel !== undefined) {
+      const numbers = player.inTesting;
+      assert.ok(
+        numbers === null ||
+          (numbers !== undefined && numbers.expectedMinutes >= 0 && numbers.expectedMinutes <= 60 && numbers.impact >= 0 && Number.isFinite(numbers.impact)),
+        `${player.name}'s in-testing numbers must be present, with minutes between 0 and 60 and a non-negative impact.`,
+      );
+    }
     if (legacy) continue;
     assert.ok(
       player.score === null || (Number.isFinite(player.score) && Math.abs(player.score) <= SCORE_BOUND),
@@ -1232,6 +1260,7 @@ export function runLiveChecks(): void {
   checkScoreInvariants();
   checkOnCourtInvariants();
   checkV3Invariants();
+  checkV2mInvariants();
 
   assert.ok(raw.schemaVersion === 1 || raw.schemaVersion === 2, "Unknown live state schema.");
   if (raw.schemaVersion === 2) checkSchemaTwoState(raw);
@@ -1339,10 +1368,12 @@ export function runLiveChecks(): void {
         .map((line) => JSON.parse(line) as LedgerRow)
     : [];
   assert.deepEqual(ledgerProblems(ledgerRows), [], "Ledger rows must be valid.");
-  // v4's and v5's shadow rows are not part of v1's or v2's record or views (registration-v4.md,
-  // W2; registration-v5.md, "Wiring as built").
+  // v4's, v5's and v2m's shadow rows are not part of v1's or v2's record or views
+  // (registration-v4.md, W2; registration-v5.md and registration-v2m.md, "Wiring as built").
   const publishedRows = ledgerRows.filter(
-    (row) => row.type === "result" || (row.modelVersion !== V4_MODEL_VERSION && row.modelVersion !== V5_MODEL_VERSION),
+    (row) =>
+      row.type === "result" ||
+      (row.modelVersion !== V4_MODEL_VERSION && row.modelVersion !== V5_MODEL_VERSION && row.modelVersion !== V2M_MODEL_VERSION),
   );
   if (raw.schemaVersion === 2) checkRecordSplit(raw, publishedRows);
   checkSiteFiles();
@@ -1350,6 +1381,47 @@ export function runLiveChecks(): void {
   if (raw.schemaVersion === 2) checkOddsHistory(upgradeLiveState(state));
   checkShadowV4(raw as LiveState, ledgerRows);
   checkShadowV5(raw as LiveState, ledgerRows);
+  checkShadowV2m(raw as LiveState, ledgerRows);
+}
+
+/**
+ * v2m, the shadow model with a new rule for expected minutes (registration-v2m.md, "Wiring as
+ * built"): the published state is v2's, no v2m key reaches state.json or the projections, no
+ * v2m seal precedes its first ET date, the shadow file passes the check the job runs before
+ * writing it (scripts/live/v2m-shadow/check.ts), and the player index's in-testing numbers, when
+ * it carries them, are recomputed from the stored files by the very function the job used
+ * (scripts/live/v2m-shadow/in-testing.ts), together with the published expected minutes.
+ */
+function checkShadowV2m(state: LiveState, ledgerRows: readonly LedgerRow[]): void {
+  assert.equal(state.modelVersion, LIVE_MODEL_VERSION, "The published state must stay v2's.");
+  const stateText = fs.readFileSync(path.join(process.cwd(), "data/live/state.json"), "utf-8");
+  assert.ok(!stateText.includes(V2M_MODEL_VERSION), "No v2m key may appear in state.json.");
+  const label = seasonLabel(LIVE_SEASON);
+  const projections = path.join(process.cwd(), "data/live", siteProjectionsPath(label));
+  if (fs.existsSync(projections)) {
+    assert.ok(!fs.readFileSync(projections, "utf-8").includes(V2M_MODEL_VERSION), "No v2m key may appear in the projections.");
+  }
+  const v2mSeals = ledgerRows.filter((row): row is SealRow => row.type === "seal" && row.modelVersion === V2M_MODEL_VERSION);
+  assert.ok(v2mSeals.every((row) => row.etDate >= V2M_FIRST_ET_DATE), "No v2m seal may precede v2m's first ET date.");
+  const shadowFile = path.join(process.cwd(), "data/live", shadowV2mPath(label));
+  if (fs.existsSync(shadowFile)) {
+    const shadow: unknown = JSON.parse(fs.readFileSync(shadowFile, "utf-8"));
+    assert.deepEqual(shadowV2mFileProblems(shadow, ledgerRows), [], "The v2m shadow file must pass its check.");
+    console.log(`Shadow v2m: ${v2mSeals.length} seal rows, ${(shadow as { record: { scored: number } }).record.scored} scored games.`);
+  } else {
+    console.log(`Shadow v2m: ${v2mSeals.length} seal rows, no shadow file yet.`);
+  }
+  const index = readLiveJson<PlayerIndexFile>(sitePlayerIndexPath(label));
+  if (!index || index.inTestingModel === undefined) {
+    console.log("Player index carries no in-testing numbers.");
+    return;
+  }
+  const started = Date.now();
+  const numbers = inTestingFromDisk(LIVE_SEASON);
+  assert.deepEqual(inTestingProblems(index, numbers), [], "The player index's in-testing numbers must be v2m's, recomputed from the stored files.");
+  console.log(
+    `In testing (v2m): ${index.players.filter((player) => player.inTesting).length} players' numbers recomputed from the stored files in ${((Date.now() - started) / 1000).toFixed(1)}s.`,
+  );
 }
 
 /**

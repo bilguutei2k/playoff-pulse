@@ -126,8 +126,16 @@ export const V4 = Object.freeze({ modelVersion: "live-2026.27-v4", firstEtDate: 
  */
 export const V5 = Object.freeze({ modelVersion: "live-2026.27-v5", firstEtDate: "2026-11-25", lastEtDate: null });
 
-/** Keys of the missing-seal conditions (v2's, v4's and v5's), each followed by a game ID. */
-const UNSEALED_PREFIXES = ["unsealed-", "shadow-unsealed-", "shadow-v5-unsealed-"];
+/**
+ * The shadow model v2m (docs/live/registration-v2m.md, "Wiring as built"): its version, first ET
+ * date and stop switch, kept equal to src/lib/season/params-v2m.ts and params-v2m-live.ts by a
+ * test. Its seals are expected only from the first date to the stop date, inclusive; a missing
+ * one is reported under its own `shadow-v2m-unsealed-` key, labelled as a model in testing.
+ */
+export const V2M = Object.freeze({ modelVersion: "live-2026.27-v2m", firstEtDate: "2026-12-12", stopEtDate: null });
+
+/** Keys of the missing-seal conditions (v2's, v4's, v5's and v2m's), each followed by a game ID. */
+const UNSEALED_PREFIXES = ["unsealed-", "shadow-unsealed-", "shadow-v5-unsealed-", "shadow-v2m-unsealed-"];
 const unsealedGameOf = (key) => {
   const prefix = UNSEALED_PREFIXES.find((candidate) => key.startsWith(candidate));
   return prefix === undefined ? null : key.slice(prefix.length);
@@ -171,10 +179,12 @@ export function failureStreak(runs) {
  * @param {Array<object> | null} input.ledger live-data's ledger rows for the season, or null.
  * @param {{modelVersion: string, firstEtDate: string | null, lastEtDate: string | null}} [input.v5]
  *   v5's constants (tests only; `V5` otherwise).
+ * @param {{modelVersion: string, firstEtDate: string | null, stopEtDate: string | null}} [input.v2m]
+ *   v2m's constants (tests only; `V2M` otherwise).
  * @returns {{paused: boolean, dispatch: boolean, active: boolean | null, recent: boolean | null,
  *   streak: number | null, alerts: Array<{key: string, text: string}>}}
  */
-export function decideWatchdog({ now, workflowState, runs, state, games, ledger, v5 = V5 }) {
+export function decideWatchdog({ now, workflowState, runs, state, games, ledger, v5 = V5, v2m = V2M }) {
   const time = Date.parse(now);
   if (!Number.isFinite(time)) throw new Error(`Invalid watchdog clock: ${now}`);
   if (workflowState === "disabled_manually") {
@@ -296,6 +306,31 @@ export function decideWatchdog({ now, workflowState, runs, state, games, ledger,
           alerts.push({ kind: "state",
             key: `shadow-v5-unsealed-${game.id}`,
             text: `Second shadow model v5 (not published): game ${game.id} (${game.awayId ?? "?"} at ${game.homeId ?? "?"}, ET ${game.etDate}) tipped at ${game.tipUtc} and has neither a v5 final nor a v5 morning seal.`,
+          });
+        }
+      }
+    }
+    if (v2m.firstEtDate !== null) {
+      const v2mSealed = new Set(
+        ledger
+          .filter((row) => row.type === "seal" && row.modelVersion === v2m.modelVersion && (row.sealKind === "final" || row.sealKind === "morning"))
+          .map((row) => row.gameId),
+      );
+      for (const game of games) {
+        const tip = Date.parse(game.tipUtc);
+        if (
+          game.etDate >= v2m.firstEtDate &&
+          (v2m.stopEtDate === null || game.etDate <= v2m.stopEtDate) &&
+          game.status !== "canceled" &&
+          game.status !== "postponed" &&
+          Number.isFinite(tip) &&
+          tip < time - LIMITS.tipGraceMinutes * MINUTE &&
+          tip >= time - LIMITS.tipLookbackHours * 60 * MINUTE &&
+          !v2mSealed.has(game.id)
+        ) {
+          alerts.push({ kind: "state",
+            key: `shadow-v2m-unsealed-${game.id}`,
+            text: `Shadow model v2m (in testing, not published): game ${game.id} (${game.awayId ?? "?"} at ${game.homeId ?? "?"}, ET ${game.etDate}) tipped at ${game.tipUtc} and has neither a v2m final nor a v2m morning seal.`,
           });
         }
       }

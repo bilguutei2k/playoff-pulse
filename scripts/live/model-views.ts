@@ -222,6 +222,19 @@ export function impactFrom(tracker: AvailabilityTracker, model: InjuryModel): (a
       : null;
 }
 
+/**
+ * The published model's expected minutes, the minutes `lostValue` multiplies (v2: decayed
+ * minutes per game, half-life `lM` games), to one decimal; null when the model has no record,
+ * as `impactFrom`. Read from the same book, so it always matches the published impact.
+ */
+export function expectedMinutesFrom(tracker: AvailabilityTracker): (athleteId: string) => number | null {
+  return (athleteId) => {
+    const track = tracker.book.get(athleteId);
+    if (!track) return null;
+    return Number((track.gameWeight === 0 ? 0 : track.gameMinutes / track.gameWeight).toFixed(1));
+  };
+}
+
 export function buildModelViews(input: {
   season: number;
   seasonLabel: string;
@@ -298,6 +311,7 @@ export function buildModelViews(input: {
     days: input.playerDays,
     listings,
     impact: impactFrom(input.tracker, input.model),
+    expectedMinutes: expectedMinutesFrom(input.tracker),
     score: (athleteId) => score.scores?.get(athleteId) ?? null,
     scoreModel: score.model,
     scoreLabel: score.label,

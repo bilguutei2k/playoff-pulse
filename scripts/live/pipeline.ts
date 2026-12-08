@@ -74,7 +74,7 @@ import {
 } from "../../src/lib/season/params";
 import { ratingsHash, toRatingState } from "../../src/lib/season/ratings";
 import { simulateSeason } from "../../src/lib/season/simulate";
-import { isModelViewPath, siteOddsHistoryPath } from "../../src/lib/season/site-files";
+import { isModelViewPath, siteFileContent, siteOddsHistoryPath, sitePlayerIndexPath } from "../../src/lib/season/site-files";
 import { upgradeLiveState } from "../../src/lib/season/state-schema";
 import type { PlayerGamesDay } from "../../src/lib/season/player-stats";
 import { SEASON_TEAMS, teamById } from "../../src/lib/season/teams";
@@ -124,6 +124,13 @@ import { ledgerProblems } from "./verify-ledger";
 import { isV4Row, SHADOW_FILE, shadowV4 } from "./v4/live-v4";
 import { shadowV5FileOnDiskProblems, shadowV5FileProblems, v5ParamsProblems } from "./v5-shadow/check";
 import { isV5Row, SHADOW_V5_FILE, shadowV5 } from "./v5-shadow/live-v5";
+import { shadowV2mFileOnDiskProblems, shadowV2mFileProblems } from "./v2m-shadow/check";
+import { inTestingFromDisk, inTestingOf, inTestingProblems } from "./v2m-shadow/in-testing";
+import { isV2mRow, SHADOW_V2M_FILE, shadowV2m } from "./v2m-shadow/live-v2m";
+import { V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
+import { inV2mRange } from "../../src/lib/season/params-v2m-live";
+import { withInTesting } from "../../src/lib/season/player-stats";
+import { VIEW_FILE_LIMIT_BYTES } from "./model-views";
 
 const SEASON = LIVE_SEASON;
 const LABEL = seasonLabel(SEASON);
@@ -581,11 +588,11 @@ async function main(): Promise<void> {
   if (injuryReportProblem) log(`report problem: ${injuryReportProblem}`);
 
   // Ledger: seals, then misses, then results. Rows are only ever appended.
-  // v4's and v5's shadow rows (registration-v4.md, W1; registration-v5.md, "Wiring as built")
-  // never reach v1's or v2's path: everything below reads the ledger without them, exactly as
-  // before v4.
+  // v4's, v5's and v2m's shadow rows (registration-v4.md, W1; registration-v5.md and
+  // registration-v2m.md, "Wiring as built") never reach v1's or v2's path: everything below
+  // reads the ledger without them, exactly as before v4.
   const ledgerAll = readLedger();
-  const ledger = ledgerAll.filter((row) => !isV4Row(row) && !isV5Row(row));
+  const ledger = ledgerAll.filter((row) => !isV4Row(row) && !isV5Row(row) && !isV2mRow(row));
   const marketById = new Map<string, MarketReference | null>(
     scoreboardRows.map((row) => [row.game.id, row.market]),
   );
@@ -1021,9 +1028,65 @@ async function main(): Promise<void> {
     log(`shadow v5 not written, v1, v2 and v4 unaffected: ${shadowV5Problem}`);
   }
 
+  // v2m, the shadow model with a new rule for expected minutes (registration-v2m.md, "Wiring as
+  // built"): last, after v5, in its own guard. A failure of any kind writes no v2m row, keeps the
+  // previous shadow-v2m.json and sets `shadowV2mProblem` in health.json; every other model's rows
+  // and everything published are already fixed, and a v4 or v5 failure does not stop it. Its
+  // seals are v2's seal rules on its own replay (one replay per sealed ET date, plus v1's number
+  // at the same instant, as v2's seals). Before anything is kept, the rows go through the ledger
+  // rules and the file through `verify:live`'s own v2m check, on exactly the ledger and bytes this
+  // run writes.
+  let v2mRows: LedgerRow[] = [];
+  let shadowV2mContent: string | null = null;
+  let shadowV2mProblem: string | null = null;
+  try {
+    const started = Date.now();
+    const before = [...ledgerAll, ...newRows, ...v4Rows, ...v5Rows];
+    const v2m = shadowV2m({
+      season: SEASON,
+      seasonLabel: LABEL,
+      slate,
+      nowIso,
+      runId,
+      history,
+      seasonGames,
+      ledger: before,
+      report: reportInUse,
+      source: live.source,
+      nameOf: live.nameOf,
+      marketFor,
+      priorHomeWinRate,
+    });
+    for (const row of v2m.seals) log(`${dryRun ? "dry run, would write " : ""}shadow v2m ${describeSeal(row)}`);
+    const rows: LedgerRow[] = [...v2m.seals, ...v2m.missed];
+    // The ledger as this run leaves it (in a dry run, as it would): the rules apply to it.
+    const after = [...before, ...rows];
+    const v2mProblems = ledgerProblems(after);
+    if (v2mProblems.length > 0) throw new Error(`v2m rows failed validation: ${v2mProblems.join("; ")}`);
+    const content = v2m.shadow ? `${JSON.stringify(v2m.shadow)}\n` : null;
+    if (content) {
+      const fileProblems = shadowV2mFileProblems(JSON.parse(content), after);
+      if (fileProblems.length > 0) throw new Error(`shadow-v2m.json failed its check: ${fileProblems.join("; ")}`);
+    }
+    // A dry run writes no row, so it keeps the previous file too: the file on disk always
+    // matches the ledger on disk.
+    v2mRows = dryRun ? [] : rows;
+    shadowV2mContent = dryRun ? null : content;
+    if (v2m.shadow) log(`shadow v2m: ${v2m.seals.length} sealed, ${v2m.missed.length} missed, in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+  } catch (error) {
+    shadowV2mProblem = error instanceof Error ? error.message : String(error);
+    v2mRows = [];
+    shadowV2mContent = null;
+    log(`shadow v2m not written, v1, v2, v4 and v5 unaffected: ${shadowV2mProblem}`);
+  }
+  const noteV2mProblem = (note: string) => {
+    shadowV2mProblem = shadowV2mProblem ? `${shadowV2mProblem}; ${note}` : note;
+    log(`shadow v2m: ${note}`);
+  };
+
   // Everything validated. Only now does anything get written.
   writeText(gamesPath(SEASON), `${JSON.stringify(seasonGames.map(withoutLiveScores))}\n`);
-  const appended = [...newRows, ...v4Rows, ...v5Rows];
+  const appended = [...newRows, ...v4Rows, ...v5Rows, ...v2mRows];
   if (appended.length > 0) {
     fs.mkdirSync(path.dirname(LEDGER_PATH), { recursive: true });
     fs.appendFileSync(
@@ -1083,6 +1146,29 @@ async function main(): Promise<void> {
       log(`shadow v5: ${note}`);
     }
   }
+  // v2m's file, exactly as v5's: written in its own guard, and a stored file that this run's
+  // check would reject is withdrawn, so a shadow file can never block a push that carries seals.
+  let shadowV2mWritten = false;
+  if (shadowV2mContent) {
+    try {
+      writeText(path.join(LIVE_DIRECTORY, SHADOW_V2M_FILE(LABEL)), shadowV2mContent);
+      shadowV2mWritten = true;
+    } catch (error) {
+      noteV2mProblem(`shadow-v2m.json could not be written: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (!shadowV2mWritten) {
+    const stored = path.join(LIVE_DIRECTORY, SHADOW_V2M_FILE(LABEL));
+    const stale = shadowV2mFileOnDiskProblems(stored, [...ledgerAll, ...appended]);
+    if (stale && stale.length > 0) {
+      try {
+        fs.rmSync(stored, { force: true, recursive: true });
+      } catch (error) {
+        log(`shadow v2m: the stored file could not be removed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      noteV2mProblem(`stored shadow-v2m.json withdrawn: ${stale.join("; ")}`);
+    }
+  }
   if (boxRun.added.length > 0) {
     writeText(liveBoxScorePath(SEASON), `${JSON.stringify(liveBox)}\n`);
   }
@@ -1123,6 +1209,27 @@ async function main(): Promise<void> {
   writeText(path.join(SNAPSHOT_DIRECTORY, `${slate}.json`), `${JSON.stringify(forecast)}\n`);
   const changed = publishState(state);
   log(changed ? "state published" : "state unchanged");
+  // v2m's numbers on the player index, for the one "In testing (v2m)" line on player pages
+  // (registration-v2m.md, "Wiring as built"), only inside v2m's ET dates. After the games, box
+  // scores and report days are on disk, from those files, by the same function and check
+  // `verify:live` runs, so the two agree by construction. Any failure publishes the index
+  // without them (the line is hidden) and says why in `shadowV2mProblem`; nothing else changes.
+  if (views && inV2mRange(slate)) {
+    try {
+      const started = Date.now();
+      const numbers = inTestingFromDisk(SEASON);
+      const index = withInTesting(views.players.index, V2M_MODEL_VERSION, (athleteId) => inTestingOf(numbers, athleteId));
+      const problems = inTestingProblems(index, numbers);
+      if (problems.length > 0) throw new Error(problems.slice(0, 5).join("; "));
+      const content = siteFileContent(index);
+      const bytes = Buffer.byteLength(content);
+      if (bytes > VIEW_FILE_LIMIT_BYTES) throw new Error(`the player index would be ${bytes} bytes, over ${VIEW_FILE_LIMIT_BYTES}`);
+      views.files.set(sitePlayerIndexPath(LABEL), content);
+      log(`in testing (v2m): numbers for ${index.players.filter((player) => player.inTesting).length} of ${index.players.length} players on the player index, in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+    } catch (error) {
+      noteV2mProblem(`player index published without v2m's numbers: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
   publishModelViews(views);
   // After the snapshot and the state are on disk, and before the manifest: published only
   // if the check `verify:live` will run accepts it, withdrawn otherwise.
@@ -1147,6 +1254,8 @@ async function main(): Promise<void> {
     ...(shadowProblem ? { shadowProblem } : {}),
     // Only when v5 failed, independent of v4's: absent otherwise, so health.json is unchanged by v5.
     ...(shadowV5Problem ? { shadowV5Problem } : {}),
+    // Only when v2m failed, independent of v4's and v5's: absent otherwise, so health.json is unchanged by v2m.
+    ...(shadowV2mProblem ? { shadowV2mProblem } : {}),
     // Only when the published odds history left stored snapshots out: absent otherwise. Not an alert.
     ...(oddsHistorySkipped.length > 0 ? { oddsHistorySkipped } : {}),
   };

@@ -15,10 +15,12 @@ import {
   buildPlayerPage,
   espnReason,
   formatAverage,
+  formatExpectedMinutes,
   formatImpact,
   formatMinutes,
   formatScore,
   formatShooting,
+  inTestingText,
   listingOutcome,
   madeAttempted,
   reportReason,
@@ -423,10 +425,15 @@ export default async function PlayerPage({ params }: Params) {
           548 impact <span className="font-normal text-ink-2">· what the forecast uses</span>
         </h3>
         <div className="mt-2 grid gap-x-10 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start">
-          <p>
-            <span className="num text-21 font-bold text-ink">{formatImpact(page.impact)}</span>
-            {page.impact !== null ? <span className="ml-2 text-13 text-ink-2">points per game</span> : null}
-          </p>
+          <div>
+            <p>
+              <span className="num text-21 font-bold text-ink">{formatImpact(page.impact)}</span>
+              {page.impact !== null ? <span className="ml-2 text-13 text-ink-2">points per game</span> : null}
+            </p>
+            {formatExpectedMinutes(page.expectedMinutes) !== null ? (
+              <p className="num mt-0.5 text-13 text-ink-2">from {formatExpectedMinutes(page.expectedMinutes)} expected minutes</p>
+            ) : null}
+          </div>
           <div className="max-w-[64ch] text-13 leading-5 text-ink-2">
             <p>
               What the forecast subtracts from his team&apos;s expected margin in a game he sits. It still comes from the
@@ -442,6 +449,14 @@ export default async function PlayerPage({ params }: Params) {
             </p>
           </div>
         </div>
+        {page.inTesting ? (
+          <p className="num mt-3 text-13 text-ink-2">
+            {inTestingText(page.inTesting)}. Not what the forecast uses.{" "}
+            <SiteLink href="/how-it-works#minutes-in-testing" className="pp-link">
+              What this is
+            </SiteLink>
+          </p>
+        ) : null}
       </section>
 
       <section aria-labelledby="log-title" className="mt-12">

@@ -28,6 +28,7 @@ import {
 import { IMPACT_LABEL, SCORE_LABEL } from "@/lib/season/player-stats";
 import { V4_MODEL_VERSION } from "@/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "@/lib/season/params-v5";
+import { V2M_MINUTES, V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
 import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
 import { PROJECTION_WITH_INJURIES_LABEL } from "@/lib/season/projections";
 import { PROJECTION_LABEL } from "@/lib/view/projection";
@@ -51,6 +52,7 @@ const REGISTRATION_URL =
   "https://github.com/bilguutei2k/playoff-pulse/blob/main/docs/live/registration.md";
 const V4_REGISTRATION_URL = "https://github.com/bilguutei2k/playoff-pulse/blob/main/docs/live/registration-v4.md";
 const V5_REGISTRATION_URL = "https://github.com/bilguutei2k/playoff-pulse/blob/main/docs/live/registration-v5.md";
+const V2M_REGISTRATION_URL = "https://github.com/bilguutei2k/playoff-pulse/blob/main/docs/live/registration-v2m.md";
 const SCORE_REGISTRATION_URL =
   "https://github.com/bilguutei2k/playoff-pulse/blob/main/docs/score/registration.md";
 const SCORE_STAGE2_REGISTRATION_URL =
@@ -102,6 +104,7 @@ const SECTIONS = [
   { id: "testing", title: "How it tested" },
   { id: "shortfalls", title: "Where it fell short" },
   { id: "roster-state", title: "In testing: roster-state models v4 and v5" },
+  { id: "minutes-in-testing", title: "In testing: expected minutes" },
   { id: "score", title: "The 548 score" },
   { id: "glossary", title: "Glossary" },
 ] as const;
@@ -869,6 +872,57 @@ export default async function HowItWorksPage() {
               ) was a development check on seasons already studied, and it reproduced a result that had been seen
               before the model was registered. It passed. v5 seals beside v4 and keeps its own record on the record
               page; it changes no published number.
+            </p>
+          </Section>
+          <Section id="minutes-in-testing">
+            <p className="font-medium text-ink">
+              In testing, and not the published forecast: this changes no published number. Every forecast, seal and
+              548 impact on this site is still <Version>{LIVE_MODEL_VERSION}</Version>&apos;s.
+            </p>
+            <p>
+              <strong className="text-ink">What it is.</strong> <Version>{V2M_MODEL_VERSION}</Version> is the published
+              model with one thing changed: how many minutes a player is expected to play, which is half of what his
+              548 impact is made of. Today the model gives his last three games as much weight as all his games before
+              them, so one odd night can move the number a lot. v2m changes that in three ways.
+            </p>
+            <ul className="grid list-disc gap-2 pl-5">
+              <li>
+                <strong className="text-ink">A longer memory.</strong> A game counts half as much after{" "}
+                {V2M_MINUTES.halfLife} more games instead of after 3, so the last three games carry about a third of the
+                weight instead of half.
+              </li>
+              <li>
+                <strong className="text-ink">Blowouts count less.</strong> A game decided by {V2M_MINUTES.fullMargin}{" "}
+                points or fewer counts in full. Beyond that it counts less and less, down to a fifth of a normal game at{" "}
+                {V2M_MINUTES.floorMargin} points or more, because starters sit late in lopsided games.
+              </li>
+              <li>
+                <strong className="text-ink">An injury exit is thrown out.</strong> A game in which he plays far less than
+                usual is held back. If he then misses his team&apos;s next game while listed on the NBA injury report, the
+                short game is never counted: he left hurt, and it says nothing about his normal role. If he plays the next
+                game, or misses it without being listed, the short game counts after all.
+              </li>
+            </ul>
+            <p>
+              <strong className="text-ink">Why.</strong> A player who left a game hurt after a few minutes, or sat the
+              fourth quarter of a 40-point win, was being priced as if his role had shrunk. How well he plays per minute
+              is unchanged. Nothing here was fitted to results: every number was fixed before v2m was tested.
+            </p>
+            <p>
+              <strong className="text-ink">How it was checked.</strong> Before it was wired, v2m passed a registered check
+              (in its{" "}
+              <a href={V2M_REGISTRATION_URL} className="pp-link">
+                registration
+              </a>
+              ) on the 2021-22 to 2023-24 seasons: its forecasts were not worse than the published model&apos;s within
+              margins fixed in advance. That check could only rule out a mistake. It does not show that v2m forecasts
+              better.
+            </p>
+            <p>
+              <strong className="text-ink">Where it shows.</strong> v2m seals every game beside the published model and
+              keeps its own record on the record page. Each player page shows one labelled line, &ldquo;In
+              testing (v2m)&rdquo;, with v2m&apos;s expected minutes and impact for him, under the published 548 impact.
+              Whether it becomes the published model is the owner&apos;s decision.
             </p>
           </Section>
           <Section id="score">

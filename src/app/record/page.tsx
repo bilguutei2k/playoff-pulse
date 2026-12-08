@@ -10,7 +10,7 @@ import {
 } from "@/components/live/RecordParts";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 import { Ticker } from "@/components/live/Ticker";
-import { getLiveState, getSeasonLedger, getShadowV4, getShadowV5 } from "@/lib/live-data/published";
+import { getLiveState, getSeasonLedger, getShadowV2m, getShadowV4, getShadowV5 } from "@/lib/live-data/published";
 import { V4_FIRST_ET_DATE } from "@/lib/season/params-v4";
 import { V5_FIRST_ET_DATE } from "@/lib/season/params-v5-live";
 import { POLICY_REVISIONS, currentPolicyRevision, modelPolicyLabel } from "@/lib/season/policy-revisions";
@@ -38,6 +38,7 @@ import { RECORD_CSV_COLUMNS } from "@/lib/view/record-csv";
 import { shadowV4Lines, type ShadowV4Lines } from "@/lib/view/shadow-v4";
 import { shadowV5Lines, type ShadowV5Lines } from "@/lib/view/shadow-v5";
 import { v2cRecordLines, type V2cLines } from "@/lib/view/v2c-record";
+import { shadowV2mLines, type ShadowV2mLines, type StageBLines } from "@/lib/view/shadow-v2m";
 
 export const metadata: Metadata = {
   title: "Track record",
@@ -311,12 +312,77 @@ function ShadowV5Section({ lines }: { lines: ShadowV5Lines }) {
   );
 }
 
+/** v2m's Stage B: progress until the one reading is formed, then the reading in its registered words. */
+function StageBBlock({ lines }: { lines: StageBLines }) {
+  if (!lines.reading) return <p className="mt-2 max-w-[68ch] text-[13px] text-ink-2">{lines.progress}</p>;
+  return (
+    <div className="mt-6 max-w-[68ch]">
+      <h3 className="text-[16px] font-bold">Stage B reading</h3>
+      <p className="mt-2 text-[15px]">
+        <b>{lines.reading.word}</b>
+      </p>
+      <p className="mt-2 text-[13px] text-ink-2">{lines.reading.statistic}</p>
+      {lines.reading.shortSeason ? <p className="mt-2 text-[13px] text-ink-2">{lines.reading.shortSeason}</p> : null}
+      <p className="mt-2 text-[13px] text-ink-2">{lines.reading.caveat}</p>
+    </div>
+  );
+}
+
+/** v2m in testing, after v2c's section: its own running numbers only, no comparison drawn, no word. */
+function ShadowV2mSection({ lines }: { lines: ShadowV2mLines }) {
+  return (
+    <section aria-labelledby="shadow-v2m-title" className="mt-16 lg:mt-[72px]">
+      <div className="sh">
+        <h2 id="shadow-v2m-title">{lines.heading}</h2>
+        <span>Not the published forecast</span>
+      </div>
+      <p className="max-w-[68ch] text-[15px]">{lines.lead}</p>
+      {lines.scored ? (
+        <>
+          <dl className="mt-6 grid max-w-[560px] grid-cols-3 gap-6">
+            <div>
+              <dt className="text-[13px] text-ink-2">Scored games</dt>
+              <dd className="figure mt-1 text-[28px] [font-variant-numeric:normal]">{lines.scored.games}</dd>
+            </div>
+            <div>
+              <dt className="text-[13px] text-ink-2">Brier score</dt>
+              <dd className="figure mt-1 text-[28px] [font-variant-numeric:normal]">{lines.scored.brier}</dd>
+            </div>
+            <div>
+              <dt className="text-[13px] text-ink-2">Log loss</dt>
+              <dd className="figure mt-1 text-[28px] [font-variant-numeric:normal]">{lines.scored.logLoss}</dd>
+            </div>
+          </dl>
+          {lines.scored.smallSample ? <SmallSampleLine label={lines.scored.smallSample} /> : null}
+        </>
+      ) : null}
+      <p className="mt-4 max-w-[68ch] text-[13px] text-ink-2">{lines.notAReading}</p>
+      {lines.stageB ? <StageBBlock lines={lines.stageB} /> : null}
+      <p className="mt-2 max-w-[68ch] text-[13px] text-ink-2">
+        v2m is v2 with a new rule for a player&apos;s expected minutes. It seals every game beside v2 and keeps its own
+        record from its first seal. It changes no published number.{" "}
+        <SiteLink className="pp-link" href="/how-it-works#minutes-in-testing">
+          What v2m is
+        </SiteLink>
+        .
+      </p>
+    </section>
+  );
+}
+
 export default async function RecordPage() {
   // The season's rows from the job's month files (no driver lists; this page needs none).
-  const [liveState, ledger, shadow, shadowV5] = await Promise.all([getLiveState(), getSeasonLedger(), getShadowV4(), getShadowV5()]);
+  const [liveState, ledger, shadow, shadowV5, shadowV2m] = await Promise.all([
+    getLiveState(),
+    getSeasonLedger(),
+    getShadowV4(),
+    getShadowV5(),
+    getShadowV2m(),
+  ]);
   const shadowLines = shadowV4Lines(shadow, V4_FIRST_ET_DATE);
   const shadowV5LinesShown = shadowV5Lines(shadowV5, V5_FIRST_ET_DATE);
   const v2cLines = v2cRecordLines(ledger);
+  const shadowV2mLinesShown = shadowV2mLines(shadowV2m);
   const versions = [
     liveState.modelVersion,
     ...(liveState.referenceModelVersion !== liveState.modelVersion ? [liveState.referenceModelVersion] : []),
@@ -670,6 +736,7 @@ export default async function RecordPage() {
         {shadowLines ? <ShadowV4Section lines={shadowLines} /> : null}
         {shadowV5LinesShown ? <ShadowV5Section lines={shadowV5LinesShown} /> : null}
         <V2cSection lines={v2cLines} />
+        {shadowV2mLinesShown ? <ShadowV2mSection lines={shadowV2mLinesShown} /> : null}
       </main>
     </>
   );

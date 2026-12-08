@@ -202,3 +202,33 @@ three seasons. Live timing facts (no result read): all 211 v2 final seals were w
 tip, and a usable report existed in every 15-minute slot of the last hour. May be retested only with seasons that
 have 15-minute reports.
 
+### 2026-12-08, `live-2026.27-v2m` (a new rule for expected minutes): development check and shadow wiring
+
+Record: `docs/live/registration-v2m.md` (disclosure, estimator, check, Stage B, "Wiring as built"),
+`docs/live/evaluation-v2m-stage-a.json`, and the decision record `docs/live/research/2026-12-08-minutes/`
+(`brief.md`, `decisions.md` and the reference scripts in `fable-reference/`).
+
+- **Protocol, fixed before the check.** v2 with only its expected-minutes rule changed: a decayed mean per game at
+  half-life 5, blowout weights 1 to a 15-point margin falling to 0.2 at 25 and beyond, and a game in which the
+  player played under 70% of his expectation (expected at least 20, at least 3 prior games) held until his team's
+  next game, and discarded if he misses it and its final-point report lists him (any reason but G League or a
+  coach's decision). No fitted parameter. One registered run on 2021-22 to 2023-24 (2020-21 warm-up), against v2's 3,690 qualifying games at
+  the final point; reproductions R1 (v2's numbers) and R2 (rules off returns v2's probabilities) blocking; gates
+  M1 to M6 hard.
+- **Forms looked at before registration, live 2026-27 season only, minutes only** (no forecast, rating or result
+  computed or scored): 17 forms in `forms.py` (decayed means at half-lives 3, 5 and 10, with and without blowout
+  weights and a box-only exit rule, and three kinds of median) and 14 in `forms2.py` (the registered mechanics at
+  half-lives 3, 4, 5, 7 and 10, and variants of the blowout scale and the short share), plus the lead's six rules
+  for eight players in `brief.md`. What they changed: half-life 10 dropped for 5; decay per game, not per weight;
+  an exit confirmed by a report row, not by a missed game alone; medians rejected. Disclosed against the choice:
+  half-life 3 was marginally better than 5 on four of five minutes-error columns. Nothing was computed on any
+  development or closed season before the check.
+- **Result: passed** (R1, R2 and M1 to M6), worded "not worse than v2 on the development seasons within the
+  registered margins; v2's half-life was fitted on these games and v2m has no fitted parameter". Brier difference
+  v2m − v2 +0.0000149 (95% interval −0.000186 to +0.000215, 489 ET dates); log loss +0.000165; by season −0.000139,
+  +0.000198 and −0.000014; calibration slope 0.832 against v2's 0.838; season-level odds within every limit at
+  Dec 1, Feb 1 and Apr 1. This is not evidence that v2m forecasts better than v2.
+- **Wired as a third shadow model** (PR A, the registration's "Wiring as built"): it seals beside v2, v1, v4 and
+  v5 from 2026-12-12 and keeps its own record from its first seal; its one reading is taken once at 500 games.
+  It is not published; whether it is, is the owner's decision. No number on a game already played was computed
+  for it.
