@@ -208,7 +208,15 @@ rating model. Each version's sealed record is reported separately.
   scores, and the season odds count those inferred absences too. Ratings are adjusted for who
   missed past games, intended to approximate full strength, not guaranteed to; a game whose box
   score is not stored yet updates them on its plain margin. A final seal in the hour before tip,
-  and return estimates in the season simulation from the return table only. It does not simulate
+  and return estimates in the season simulation from the return table only, with one exception
+  since policy revision 4: a player on the hand-kept not-expected-back list
+  (`src/lib/season/absence-adjustments.ts`, changed only by a reviewed pull request; today Kristaps
+  Porziņģis) is charged in the season odds for every remaining game. That list is the owner's
+  judgement from public news, not a model output, and must be described that way. Since revision 4
+  the season odds, projections and team injury lists also stop charging a player to his old team
+  once another team's report lists him; seals are unchanged, so an old team that has not filed its
+  report is still charged for him at a seal (and in that slate's projection), and the ratings
+  credit his absence to the old team until he plays for the new one. It does not simulate
   unknown future injuries (no claim that they cancel out), redistribute minutes, or model
   matchups. ESPN's return dates are stored and never used. v1 does not account for injuries, and
   any number from v1 must say so.
@@ -216,16 +224,18 @@ rating model. Each version's sealed record is reported separately.
   among the 2023-2026 seasons seen when v1's form was chosen, and v2 keeps that form. That can move
   the comparison either way, so the test is not conservative. Only two test seasons exist. The
   sealed ledger is the real test.
-- v2 keeps one version and one record, with policy revisions 0 to 3 for the behaviour changes made
+- v2 keeps one version and one record, with policy revisions 0 to 4 for the behaviour changes made
   after its test (`src/lib/season/policy-revisions.ts`; times and changes in
-  `docs/live/registration.md`, 2026-11-06). The registered test covers revision 0's final-point
+  `docs/live/registration.md`, 2026-11-06 and 2026-12-08). Revision 4 changes only the season odds,
+  projections and team injury lists, never a seal. The registered test covers revision 0's final-point
   endpoint only: its T1-T4 numbers are unaffected by the later changes, but no test covers the
   later morning, reissue, unfiled-team or evening-report policy. The unfiled-team comparison on the
   test seasons reused their outcomes and is exploratory. The per-revision numbers on `/record` are
   descriptive, never a comparison of policies.
 - Known defects until the next model version, shown as "Known issues" on `/how-it-works`: an
   absence still running when the regular season ends costs its team in every simulated playoff
-  game; a box-score-inferred absence can outlive the player's time on the team or in the rotation;
+  game; a box-score-inferred absence can outlive the player's time on the team or in the rotation
+  (since revision 4, not in the season odds once another team's report lists him);
   the return table conditions on another missed game, so an inferred absence always costs the next
   game in full. The return table is a heuristic, not a validated medical estimate.
 - In the test, the market remained ahead on the 978 games with a stored ESPN spread (its timing
@@ -282,7 +292,8 @@ rating model. Each version's sealed record is reported separately.
   with the paired reference stored on each v2 seal.
 - That the injury test is a prospective result, that it validates the policy revisions after
   revision 0, or that return estimates use reported return dates or are validated medical
-  predictions.
+  predictions; or that the not-expected-back list (revision 4) is the model's own finding or is
+  validated: it is a hand-kept judgement from public news.
 - That unknown future injuries cancel out, or that injury-adjusted ratings remove double counting.
 - That the ledger alone proves every seal existed before tip: its times are the job's own clock
   and the git history, with no independent receipt.

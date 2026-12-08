@@ -40,6 +40,8 @@ export type InjuryRowView = {
   points: number;
   /** "−2.1", "<0.1" or "0". */
   pointsText: string;
+  /** Since policy revision 4, for a player not expected back: "Stepped away (Nov 6) · not expected back". */
+  notExpectedBack?: string;
 };
 
 export type InjuryBlock = {
@@ -190,6 +192,7 @@ export function blockFromList(list: TeamInjuryList): InjuryBlock | null {
       reason: reportReason(row.reason),
       points: row.points,
       pointsText: listPoints(row.points),
+      ...(row.notExpectedBack ? { notExpectedBack: row.notExpectedBack.label } : {}),
     };
   });
   return {

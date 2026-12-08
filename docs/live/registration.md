@@ -537,3 +537,41 @@ published: v2 stays `LIVE_MODEL_VERSION`, and v1's and v2's rows, v2's record an
 breakdown, `state.json` and the projections are unchanged by it. Nothing in this entry changes
 v2, its parameters or its record. v4 becomes published only by the owner's separate decision
 after 500 scored shadow games (Stage B in `registration-v4.md`).
+
+## 2026-12-08, policy revision 4: season-odds absence adjustments
+
+Approved by the owner on 2026-12-08. `live-2026.27-v2` keeps its version and its one record; this is
+policy revision 4 in `src/lib/season/policy-revisions.ts`, in force from its pull request's merge.
+It changes the season odds, the state's absence list, projections and team injury lists. It changes
+no seal, no ledger row, no rating and no frozen file: `injury-model.ts`, `live-injury.ts` and every
+registered v2, v2c, v2m, v4 and v5 file are untouched. The job and `verify:live` pass the engine's
+`currentAbsences` through `adjustAbsences` (`src/lib/season/absence-adjustments.ts`):
+
+1. **Moved players.** A team's absence is dropped when its own latest report rows do not list the
+   player and another team's latest rows do. The engine drops such a player only when his box-score
+   team changes, which never happens before his first game for the new team: Dejounte Murray last
+   played for New Orleans on Nov 11, has been on Phoenix's report since Dec 5, and was charged to
+   both. A player both teams list stays with both: each team's own report is its word on its roster,
+   and the rule only removes a charge inferred from box scores.
+2. **Not expected back.** A hand-kept list, changed only by a reviewed pull request, of players the
+   owner judges from public news will not play again this season. While his team has him as an
+   absence he is charged for every remaining game, regular season and postseason, instead of the
+   return table's estimate, and the lists say so ("Stepped away (Nov 6) · not expected back"). The
+   entry stops applying once he appears in a box score after its date; the job logs that and records
+   it in `health.json`. The first entry is Kristaps Porziņģis (Warriors), listed "Not With Team"
+   since he stepped away on Nov 6.
+
+**Not changed, and disclosed.** Seals count report-listed players by status as before, so a
+not-expected-back player listed Out is already charged in full. A team the report marks NOT YET
+SUBMITTED still takes its unadjusted current absences at a seal, so an old team that has not filed is
+charged for a moved player there, and that slate's projection follows the seal. The rating replay
+still credits a moved player's absences to his old team until he plays for the new one; that is in
+the frozen engine and is a known, temporary limitation.
+
+**Merge time.** A seal stores `policyRevisionAt(issuedAt)` from the code it ran, and `verify:ledger`
+rejects a stored revision the table disagrees with. The pull request therefore carries a provisional
+`effectiveAt` at 09:00 UTC on the planned merge night, inside the daily window with no seals (04:00
+to 10:00 UTC, 11 PM to 5 AM Eastern: the last final seals fall before 04:00 UTC and the morning seals
+from 11:00 UTC). It is merged in that window before the provisional time, and a follow-up commit
+sets `effectiveAt` to the pull request's `mergedAt`. No v2 seal falls between the merge and the
+provisional time, so every stored row agrees with the table before and after the follow-up.
