@@ -364,6 +364,49 @@ changes no published number. No other page mentions it.
   "548 impact".
 - That any single player's v5 strength, plus/minus reading or points are validated.
 
+## Expected-minutes model v2m (`live-2026.27-v2m`; in testing, not published)
+
+Sources: `docs/live/registration-v2m.md` (the development check, Stage B and "Wiring as built"),
+`docs/live/evaluation-v2m-stage-a.json`, v2m's shadow file `site/{season}/shadow-v2m.json` and the
+`inTesting` fields of `site/{season}/players/index.json` on `live-data`. These claims appear on
+`/record` (the "In testing" section for v2m, after v5's), on `/players/{athleteId}` (one labelled
+line under 548 impact) and in `/how-it-works#minutes-in-testing`. v2m seals beside v2, v1, v4 and
+v5 in the ledger from `V2M_FIRST_ET_DATE` (`src/lib/season/params-v2m.ts`); it is not the
+published forecast and changes no published number. "548 impact" stays the published model's
+number everywhere.
+
+**May be stated:**
+
+- What it is: v2 with a new rule for a player's expected minutes. Recent games count more (a
+  five-game half-life), minutes in blowouts count less (full weight to a 15-point margin, a fifth
+  of it from 25), and a game he left hurt, confirmed by the next injury report, is set aside.
+  Everything else is v2's.
+- That it is a registered candidate that passed a not-worse check against v2 on the development
+  seasons 2021-22 to 2023-24, always worded as the registration words it: "not worse than v2 on
+  the development seasons within the registered margins; v2's half-life was fitted on these games
+  and v2m has no fitted parameter". Never shown without that wording.
+- That it is unproven and is not the published forecast.
+- On a player page, his v2m expected minutes and impact, labelled "In testing (v2m)" and "Not
+  what the forecast uses", beside the published model's expected minutes and impact.
+- Its own running record from its first seal, with scored games, Brier score and log loss,
+  labelled small-sample below 500 scored games and "running numbers, not a reading", with no
+  other version's numbers beside it.
+- After the stop switch is set (`V2M_STOP_ET_DATE` in `src/lib/season/params-v2m-live.ts`), that
+  it sealed from its first to its last ET date and then stopped.
+- A Stage B reading only once it is formed, and only in its registered words ("worse than v2",
+  "not worse than v2 over 500 games", "not settled"), always with D and its interval and the
+  registration's sentence that 500 games cannot separate the two models.
+
+**Never claim:**
+
+- That v2m is better or more accurate than v2, v1, v4, v5 or the market, or more accurate than
+  anything, from the development check, the minutes comparisons in its registration or its live
+  record. The development check was a not-worse check on seasons v2 was fitted on.
+- That its expected minutes or any single player's v2m impact are validated or correct.
+- That v2m fixes the under-priced star absences.
+- That v2m is the published forecast, or feeds any published forecast, seal, injury list, season
+  odds or "548 impact".
+
 ## 548 score (Stage 1, `score-2026.27-s1`; display only)
 
 Since Stage 2 shipped, the published score is Stage 1's box-score value plus Stage 2's on-court

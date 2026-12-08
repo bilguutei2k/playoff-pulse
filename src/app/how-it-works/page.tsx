@@ -882,8 +882,8 @@ export default async function HowItWorksPage() {
             <p>
               <strong className="text-ink">What it is.</strong> <Version>{V2M_MODEL_VERSION}</Version> is the published
               model with one thing changed: how many minutes a player is expected to play, which is half of what his
-              548 impact is made of. Today the model looks mostly at his last three games, so one odd night can move
-              the number a lot. v2m changes that in three ways.
+              548 impact is made of. Today the model gives his last three games as much weight as all his games before
+              them, so one odd night can move the number a lot. v2m changes that in three ways.
             </p>
             <ul className="grid list-disc gap-2 pl-5">
               <li>
