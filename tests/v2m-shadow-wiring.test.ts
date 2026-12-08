@@ -231,7 +231,7 @@ describe("shadowV2m", () => {
     // The tipped game is not missed: a version misses only games after its own first seal.
     expect(out.missed).toEqual([]);
     // Nothing before the first date is ever v2m's, sealed or missed.
-    expect([...out.seals, ...out.missed].every((entry) => entry.etDate >= "2026-12-12")).toBe(true);
+    expect([...out.seals, ...out.missed].every((entry) => entry.type !== "result" && entry.etDate >= "2026-12-12")).toBe(true);
     expect(ledgerProblems([...out.seals, ...out.missed])).toEqual([]);
     expect(out.shadow).toMatchObject({ version: 1, modelVersion: V2M_MODEL_VERSION, firstEtDate: "2026-12-12", stopEtDate: null, slate: "2026-12-12" });
     expect(out.shadow?.record).toMatchObject({ modelVersion: V2M_MODEL_VERSION, sealed: 1, scored: 0, missed: 0, brier: null });
