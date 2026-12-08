@@ -1,0 +1,41 @@
+name | candidate impact (rank) | v2 impact (rank) | expected minutes v2 -> candidate
+Victor Wembanyama          4.64 (1)   4.58 (1)   33.4 -> 33.9
+Nikola Jokic               4.51 (2)   4.49 (4)   37.0 -> 37.1
+Luka Doncic                4.50 (3)   4.51 (3)   36.9 -> 36.9
+Giannis Antetokounmpo      4.49 (4)   4.52 (2)   32.6 -> 32.4
+Shai Gilgeous-Alexander    4.23 (5)   4.22 (5)   36.1 -> 36.2
+Anthony Davis              3.58 (6)   3.64 (6)   36.6 -> 36.0
+Kawhi Leonard              3.46 (7)   3.34 (7)   30.8 -> 31.9
+Joel Embiid                3.29 (8)   3.24 (8)   32.7 -> 33.2
+Stephen Curry              3.29 (9)   2.74 (22)   25.7 -> 30.9
+Zion Williamson            3.15 (10)   3.15 (9)   33.9 -> 33.9
+Scottie Barnes             3.09 (11)   3.09 (10)   37.2 -> 37.1
+Jamal Murray               3.07 (12)   3.01 (12)   35.2 -> 35.9
+Cooper Flagg               3.06 (13)   3.01 (11)   36.3 -> 36.8
+Jayson Tatum               3.03 (14)   2.97 (14)   35.6 -> 36.3
+Donovan Mitchell           2.98 (15)   3.01 (13)   35.2 -> 34.8
+Alperen Sengun             2.96 (16)   2.96 (15)   34.2 -> 34.2
+Cade Cunningham            2.93 (17)   2.91 (16)   35.9 -> 36.2
+Karl-Anthony Towns         2.86 (18)   2.84 (17)   33.0 -> 33.2
+Tyrese Haliburton          2.82 (19)   2.36 (32)   26.4 -> 31.6
+Anthony Edwards            2.80 (20)   2.78 (18)   34.2 -> 34.6
+Tyrese Maxey               2.80 (21)   2.70 (24)   34.9 -> 36.2
+Franz Wagner               2.78 (22)   2.75 (21)   36.0 -> 36.3
+Jalen Brunson              2.77 (23)   2.75 (20)   36.1 -> 36.3
+Deni Avdija                2.74 (24)   2.75 (19)   33.1 -> 33.0
+Bam Adebayo                2.71 (25)   2.72 (23)   34.7 -> 34.6
+492 244 mean abs minute change (20+): 1.02 mean signed: 0.57
+mean abs impact change (20+): 0.044 sum of impact v2 395.6 candidate 404.5
+biggest minute movers (20+):
+  Kon Knueppel             25.8 -> 32.0  impact 1.25 -> 1.55
+  Caleb Wilson             27.5 -> 33.3  impact 0.50 -> 0.61
+  Ben Saraf                20.7 -> 26.3  impact 0.15 -> 0.19
+  Stephen Curry            25.7 -> 30.9  impact 2.74 -> 3.29
+  Tyrese Haliburton        26.4 -> 31.6  impact 2.36 -> 2.82
+  Naji Marshall            19.1 -> 24.1  impact 0.85 -> 1.07
+  Jaylen Brown             29.4 -> 33.9  impact 2.17 -> 2.51
+  Collin Murray-Boyles     22.7 -> 27.3  impact 0.94 -> 1.13
+  Kevin Porter Jr.         24.9 -> 29.3  impact 1.47 -> 1.73
+  Luguentz Dort            22.2 -> 26.1  impact 0.16 -> 0.18
+  Jerami Grant             19.0 -> 22.9  impact 0.78 -> 0.94
+  Josh Green               19.2 -> 22.8  impact 0.01 -> 0.02
