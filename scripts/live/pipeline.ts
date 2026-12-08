@@ -1225,7 +1225,7 @@ async function main(): Promise<void> {
       const bytes = Buffer.byteLength(content);
       if (bytes > VIEW_FILE_LIMIT_BYTES) throw new Error(`the player index would be ${bytes} bytes, over ${VIEW_FILE_LIMIT_BYTES}`);
       views.files.set(sitePlayerIndexPath(LABEL), content);
-      log(`in testing (v2m): ${numbers.size} players' numbers on the player index, in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+      log(`in testing (v2m): numbers for ${index.players.filter((player) => player.inTesting).length} of ${index.players.length} players on the player index, in ${((Date.now() - started) / 1000).toFixed(1)}s`);
     } catch (error) {
       noteV2mProblem(`player index published without v2m's numbers: ${error instanceof Error ? error.message : String(error)}`);
     }
