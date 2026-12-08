@@ -1,0 +1,61 @@
+{
+  "asOf": "2026-12-01",
+  "rule": "Out long = an absence that has lasted, or is officially expected to last, more than six weeks in total. Stated timeline when one exists, otherwise days absent so far.",
+  "outForSeason": [],
+  "outLong": [
+    {
+      "athleteId": "4594268",
+      "name": "Anthony Edwards",
+      "injury": "Right knee arthroscopic debridement on 2026-10-29; last played 2026-10-26; reported recovery of up to two months",
+      "expectedReturn": "late December 2026",
+      "source": "https://www.nba.com/timberwolves/news/anthony-edwards-injury-update-7",
+      "sourceDate": "2026-10-29"
+    },
+    {
+      "athleteId": "4433255",
+      "name": "Chet Holmgren",
+      "injury": "Small right patellar tendon tear; last played 2026-10-25; expected back in 8 to 10 weeks from 2026-10-30",
+      "expectedReturn": "2026-12-25 to 2027-01-08",
+      "source": "https://www.nba.com/news/chet-holmgren-out-8-10-weeks-with-patellar-tendon-tear",
+      "sourceDate": "2026-10-31"
+    },
+    {
+      "athleteId": "4593803",
+      "name": "Jalen Williams",
+      "injury": "Broken left fibula and dislocated ankle on 2026-10-25, surgery 2026-10-28; to be re-evaluated before the end of the regular season",
+      "expectedReturn": "no timetable",
+      "source": "https://www.tsn.ca/nba/article/thunders-williams-has-surgery-to-be-reevaluated-before-end-of-season-n1-50312370/",
+      "sourceDate": "2026-10-28"
+    },
+    {
+      "athleteId": "6430",
+      "name": "Jimmy Butler III",
+      "injury": "Right ACL repair; has not played in 2026-27",
+      "expectedReturn": "January 2027 at the earliest (ESPN's listed date)",
+      "source": "https://www.espn.com/nba/injuries",
+      "sourceDate": "2026-12-01"
+    },
+    {
+      "athleteId": "4683692",
+      "name": "Cason Wallace",
+      "injury": "Surgery; has not played since late October",
+      "expectedReturn": "March 2027 (ESPN's listed date)",
+      "source": "https://www.espn.com/nba/injuries",
+      "sourceDate": "2026-12-01"
+    }
+  ],
+  "notOutLong": [
+    {
+      "name": "Kawhi Leonard",
+      "note": "Left knee swelling; last played 2026-10-23 (39 days on 2026-12-01); no stated timeline beyond weekly re-evaluation, so the six-week line is not yet crossed. It is crossed on 2026-12-05 if he has not played."
+    },
+    {
+      "name": "Stephen Curry",
+      "note": "Torn right oblique on 2026-11-11; could return 2026-12-07 (about four weeks)."
+    },
+    {
+      "name": "Tyrese Haliburton",
+      "note": "Left hamstring strain; last played 2026-10-26; listed available 2026-12-01 (five weeks)."
+    }
+  ]
+}

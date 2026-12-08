@@ -1,0 +1,482 @@
+{
+ "4066261": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 8.0
+  },
+  "opus": {
+   "scalability": 6.5,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 7.5
+  }
+ },
+ "3032977": {
+  "fable": {
+   "scalability": 4.5,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 8.0
+  },
+  "opus": {
+   "scalability": 3.5,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 8.0
+  }
+ },
+ "3934719": {
+  "fable": {
+   "scalability": 9.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 8.5
+  },
+  "opus": {
+   "scalability": 8.5,
+   "playoffTranslatability": 7.5,
+   "defensiveVersatility": 7.5
+  }
+ },
+ "4683021": {
+  "fable": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 5.0
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 5.5
+  }
+ },
+ "4432816": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 3.5
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 3.0
+  }
+ },
+ "4433134": {
+  "fable": {
+   "scalability": 4.5,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 8.5
+  },
+  "opus": {
+   "scalability": 5.5,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 8.5
+  }
+ },
+ "3136193": {
+  "fable": {
+   "scalability": 5.5,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 4.5
+  },
+  "opus": {
+   "scalability": 5.5,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 4.5
+  }
+ },
+ "3934672": {
+  "fable": {
+   "scalability": 5.0,
+   "playoffTranslatability": 9.0,
+   "defensiveVersatility": 3.0
+  },
+  "opus": {
+   "scalability": 4.5,
+   "playoffTranslatability": 9.0,
+   "defensiveVersatility": 2.5
+  }
+ },
+ "6430": {
+  "fable": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 5.0
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 5.0
+  }
+ },
+ "2991350": {
+  "fable": {
+   "scalability": 7.0,
+   "playoffTranslatability": 7.5,
+   "defensiveVersatility": 8.0
+  },
+  "opus": {
+   "scalability": 7.0,
+   "playoffTranslatability": 8.0,
+   "defensiveVersatility": 8.0
+  }
+ },
+ "4432166": {
+  "fable": {
+   "scalability": 4.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 6.5
+  },
+  "opus": {
+   "scalability": 4.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 7.0
+  }
+ },
+ "3975": {
+  "fable": {
+   "scalability": 9.5,
+   "playoffTranslatability": 7.0,
+   "defensiveVersatility": 3.5
+  },
+  "opus": {
+   "scalability": 9.5,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 2.5
+  }
+ },
+ "4869342": {
+  "fable": {
+   "scalability": 4.0,
+   "playoffTranslatability": 3.5,
+   "defensiveVersatility": 8.5
+  },
+  "opus": {
+   "scalability": 3.5,
+   "playoffTranslatability": 4.5,
+   "defensiveVersatility": 8.5
+  }
+ },
+ "3945274": {
+  "fable": {
+   "scalability": 3.5,
+   "playoffTranslatability": 7.0,
+   "defensiveVersatility": 4.5
+  },
+  "opus": {
+   "scalability": 4.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 5.5
+  }
+ },
+ "3202": {
+  "fable": {
+   "scalability": 9.0,
+   "playoffTranslatability": 7.5,
+   "defensiveVersatility": 6.5
+  },
+  "opus": {
+   "scalability": 9.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 7.0
+  }
+ },
+ "4594268": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 6.0
+  },
+  "opus": {
+   "scalability": 6.5,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 6.0
+  }
+ },
+ "3059318": {
+  "fable": {
+   "scalability": 4.5,
+   "playoffTranslatability": 4.0,
+   "defensiveVersatility": 6.0
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 3.5,
+   "defensiveVersatility": 6.5
+  }
+ },
+ "5041939": {
+  "fable": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 7.0
+  },
+  "opus": {
+   "scalability": 5.5,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 7.5
+  }
+ },
+ "4278073": {
+  "fable": {
+   "scalability": 4.0,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 7.0
+  },
+  "opus": {
+   "scalability": 3.5,
+   "playoffTranslatability": 4.5,
+   "defensiveVersatility": 7.0
+  }
+ },
+ "4396993": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 4.0
+  },
+  "opus": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 4.5
+  }
+ },
+ "5037871": {
+  "fable": {
+   "scalability": 5.5,
+   "playoffTranslatability": 7.0,
+   "defensiveVersatility": 5.0
+  },
+  "opus": {
+   "scalability": 6.5,
+   "playoffTranslatability": 7.5,
+   "defensiveVersatility": 5.5
+  }
+ },
+ "4433255": {
+  "fable": {
+   "scalability": 8.5,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 9.5
+  },
+  "opus": {
+   "scalability": 7.5,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 9.0
+  }
+ },
+ "6442": {
+  "fable": {
+   "scalability": 7.0,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 4.0
+  },
+  "opus": {
+   "scalability": 7.5,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 4.0
+  }
+ },
+ "1966": {
+  "fable": {
+   "scalability": 5.5,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 5.0
+  },
+  "opus": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 5.5
+  }
+ },
+ "3112335": {
+  "fable": {
+   "scalability": 8.5,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 4.5
+  },
+  "opus": {
+   "scalability": 8.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 6.0
+  }
+ },
+ "6450": {
+  "fable": {
+   "scalability": 6.5,
+   "playoffTranslatability": 7.0,
+   "defensiveVersatility": 6.0
+  },
+  "opus": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 5.5
+  }
+ },
+ "6606": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 3.0
+  },
+  "opus": {
+   "scalability": 6.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 2.5
+  }
+ },
+ "4431678": {
+  "fable": {
+   "scalability": 7.0,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 4.5
+  },
+  "opus": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 4.5
+  }
+ },
+ "3908809": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 4.5
+  },
+  "opus": {
+   "scalability": 6.0,
+   "playoffTranslatability": 7.5,
+   "defensiveVersatility": 5.0
+  }
+ },
+ "4432158": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 9.0
+  },
+  "opus": {
+   "scalability": 6.5,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 9.0
+  }
+ },
+ "3936299": {
+  "fable": {
+   "scalability": 8.0,
+   "playoffTranslatability": 4.0,
+   "defensiveVersatility": 3.5
+  },
+  "opus": {
+   "scalability": 7.5,
+   "playoffTranslatability": 4.0,
+   "defensiveVersatility": 4.0
+  }
+ },
+ "4871144": {
+  "fable": {
+   "scalability": 4.0,
+   "playoffTranslatability": 4.5,
+   "defensiveVersatility": 5.0
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.0,
+   "defensiveVersatility": 6.0
+  }
+ },
+ "3149673": {
+  "fable": {
+   "scalability": 6.0,
+   "playoffTranslatability": 8.0,
+   "defensiveVersatility": 5.5
+  },
+  "opus": {
+   "scalability": 6.5,
+   "playoffTranslatability": 8.0,
+   "defensiveVersatility": 5.5
+  }
+ },
+ "4065648": {
+  "fable": {
+   "scalability": 5.5,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 7.5
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 7.0
+  }
+ },
+ "3136195": {
+  "fable": {
+   "scalability": 8.5,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 5.0
+  },
+  "opus": {
+   "scalability": 8.5,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 5.0
+  }
+ },
+ "2991230": {
+  "fable": {
+   "scalability": 7.0,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 3.0
+  },
+  "opus": {
+   "scalability": 8.0,
+   "playoffTranslatability": 7.0,
+   "defensiveVersatility": 3.0
+  }
+ },
+ "4566434": {
+  "fable": {
+   "scalability": 5.0,
+   "playoffTranslatability": 4.5,
+   "defensiveVersatility": 6.0
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 4.5,
+   "defensiveVersatility": 5.5
+  }
+ },
+ "5104157": {
+  "fable": {
+   "scalability": 7.5,
+   "playoffTranslatability": 6.5,
+   "defensiveVersatility": 10.0
+  },
+  "opus": {
+   "scalability": 7.0,
+   "playoffTranslatability": 6.0,
+   "defensiveVersatility": 9.5
+  }
+ },
+ "3078576": {
+  "fable": {
+   "scalability": 7.0,
+   "playoffTranslatability": 7.5,
+   "defensiveVersatility": 8.5
+  },
+  "opus": {
+   "scalability": 6.5,
+   "playoffTranslatability": 7.5,
+   "defensiveVersatility": 8.5
+  }
+ },
+ "4593803": {
+  "fable": {
+   "scalability": 5.5,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 7.5
+  },
+  "opus": {
+   "scalability": 5.0,
+   "playoffTranslatability": 5.5,
+   "defensiveVersatility": 6.5
+  }
+ }
+}
