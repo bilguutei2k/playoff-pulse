@@ -81,3 +81,124 @@ gpt-6-astra before v5's first seal: two ways its shadow file could have blocked 
 state's pass through 2024-25 and 2025-26 was ruled filter state, as v4's is (`docs/live/registration-v5.md`,
 "review of PR #44"). On the owner's decision the same day, v4's Stage B wording was amended as v5's had been
 (`docs/live/registration-v4.md`, Amendment 2).
+
+### 2026-11-30, the lead's scorecard looks (development seasons and the live record)
+
+Record: none in the repository; scripts and outputs are in the owner's review folder
+(`/Users/bilguutei/Desktop/548-reviews/2026-11-30-scorecard/`: `analyze_live.py`, `analyze_hist.py`,
+`analyze_blend.py`). Run by the session lead for a performance report the owner asked for. Listed here because they
+are looks at the development seasons and at live results, and because two of them led to the protocols below. No
+protocol was written before these looks: they are descriptive, and nothing in them is a test.
+
+- **Live record, 204 games to 2026-11-29** (v2's final seals against results and the stored line): Brier, log loss,
+  calibration slope (0.74, SE 0.14), splits by disagreement with the line, by team and by week; v2's sealed margins
+  rescored on a grid of spreads (10.5 to 14 points) and its probabilities on a grid of logit shrinks; an in-sample
+  recalibration. These looks motivated `live-2026.27-v2c` and are disclosed in its registration. No game in them can
+  count toward its reading.
+- **Development seasons, from the residual study's per-game table:** calibration slopes of v1, v2 and v4; a logit
+  recalibration fitted on the other seasons (v1 −0.00035 on 10,749 games, v2 −0.00026 on 3,690); fixed logit shrinks
+  for v2.
+- **FiveThirtyEight's archived game forecasts** (Elo, CARM-Elo, RAPTOR; a Wayback copy of `nba_elo.csv`) joined to that
+  table on date and teams: 9,519 games of 2015-16 to 2022-23 matched, every matched result agreeing. Brier on the same
+  games: v4's replay 0.2131, FiveThirtyEight's published forecast 0.2151, v1's replay 0.2169, its Elo 0.2200. On the
+  2,460 spread games: spread 0.2123, v4 0.2173, v2 0.2178, RAPTOR 0.2186. 548's numbers are replays on seasons that
+  shaped its design; FiveThirtyEight's were issued live. This is a description, not a claim.
+- **A fixed 50/50 log-odds blend of v4's replay with RAPTOR:** −0.0021 Brier against v4 (−0.0036 to −0.0006) on 4,599
+  games of 2019-20 to 2022-23, lower in 4 of 4 seasons. This look led to protocol C.
+
+### 2026-11-30, gap run, protocol C: a second forecast from the 548 score, blended with v4
+
+Record: `2026-11-30-gap-run/` (`protocol-C-second-model.md`, `protocol-C-amendment-1.md`, and `C/`: `scoping.md`,
+`report.md`, `results.json`, `departures.md`). Run by a research agent for the session lead; the scripts are outside
+the repository (`/Users/bilguutei/dev/548-gap-out/C/`). Protocol and construction were fixed in writing before any
+forecast existed; the amendment moved the primary reading to the four seasons outside the score's fitting data
+(2020-21 to 2023-24) before any result, because the score's constants were fitted on 2010-11 to 2019-20.
+
+Question: does a forecast built from the 548 score (box value plus lineup part, weighted by v4's own expected
+minutes), averaged 50/50 with v4 on the probit scale, score lower than v4?
+
+| Arm (minus v4; Brier, negative is lower) | 2020-21 to 2023-24, 4,770 games | Seasons lower |
+|---|---|---|
+| **50/50 blend (primary)** | **−0.000918 (−0.001883, +0.000051)** | 4 of 4 |
+| The second forecast alone | +0.000489 (−0.001411, +0.002415) | 1 of 4 |
+| Blend with weights fitted on earlier seasons (secondary) | −0.000745 (−0.001263, −0.000225) | 4 of 4 |
+| 50/50 blend without the lineup part (diagnostic) | −0.000389 (−0.001404, +0.000640) | 3 of 4 |
+| Blend with the lineup part minus blend without it | −0.000529 (−0.001013, −0.000055) | 3 of 4 |
+
+**Standing: a null by the rule fixed in advance** (the primary interval had to lie wholly below zero; its upper end is
++0.000051). The lead recomputed the primary number independently (own probit fit and blend from the agent's rating
+sums): the point and all four season values are identical. Secondary readings: six seasons including two that fitted
+the score's constants, −0.000613 (−0.001380, +0.000150), lower in 5 of 6; the spread's lead on 2,460 spread games is
+0.005002 over v4 and 0.003993 over the blend; the correlation of (second forecast − v4) with (RAPTOR − v4) is 0.25.
+
+Closed on the development seasons: they have now been read for this question, and a second construction on them
+would be a new protocol with these results already seen. Only games not yet played could settle it. Not tried: a
+comparison against v5; any construction with its own playing-time model.
+
+### 2026-11-30 to 2026-12-01, gap run, protocol A: a calibrated scale for v2, registered as `live-2026.27-v2c`
+
+Record: `docs/live/registration-v2c.md`, `docs/live/evaluation-v2c-stage-a.json`, and `2026-11-30-gap-run/`
+(`protocol-A-calibration.md`, `build-brief-A.md`, `research.md`, `research.json`, `departures.md`,
+`v2c-operating-characteristics.json`, the outside review). Research scripts are outside the repository
+(`/Users/bilguutei/dev/548-gap-out/A/`); the gate and the property tests reproduce from the repository alone.
+
+Question: v1 and v2 turn a margin into a probability with a spread of about 10.9 points, and final margins miss by
+about 13.4. Does one number that widens the spread, `p_c = Phi(k * Phi^-1(p))`, correct it?
+
+| Tried | Result | Standing |
+|---|---|---|
+| k by no-intercept probit on v2's 3,690 development games | 0.8528 (0.7792, 0.9304); by season 0.877, 0.787, 0.884 | k = 0.85 by the rule fixed in advance |
+| The same for v1 on 10,749 games | 0.873 (0.828, 0.920); below 1 in 8 of 9 seasons | Robustness line |
+| An intercept; six month groups; thirds of the favourite's size; the logit scale | Intercept +0.014 (−0.031, +0.057); month and size intervals wide and overlapping; logit 0.844 | Diagnostics, not candidates |
+| v2 with k fitted on the other two seasons | Brier −0.000560 (−0.001304, +0.000170), 3 of 3 seasons; logit slope 0.838 → 0.996 | Retrospective cross-validation |
+| v1 with k fitted on earlier seasons only | −0.000492 (−0.000804, −0.000187) on 8,289 games, 7 of 7 seasons; slope 0.837 → 0.928 | The one forward check |
+| The same wider spread in the season simulator (12.35 points) | Make-playoffs Brier +0.000221, −0.000157, +0.000741 at Dec 1, Feb 1, Apr 1; pooled higher | **Null: not in the candidate.** Widening the simulator does not improve season odds |
+| Design of the live reading, by simulation | A real effect of the estimated size reads "confirmed" 10% of the time at 500 games and "supported, not established" 59%; no effect reads "supported" 21% | The reading is a description in fixed words, not a test with power |
+
+The registered development check (a reproduction, run once in a fresh clone of the frozen head on 2026-12-01) passed
+C1 to C4 with the numbers above. gpt-6-astra reviewed the registration before the freeze; its seven findings (the
+eligibility window, cancelled games, a reading that later rows cannot move, and four wordings) were all applied.
+v2c is a registered candidate: it writes no seal, the job is unchanged, and its one live reading is taken at the
+500th counted game from 2026-12-02. Publishing it is the owner's decision.
+
+Looks at the development seasons in this run: the lead's scorecard looks, protocol A (research, one smoke run of the
+gate, the registered gate), protocol C (one measurement and the lead's recomputation of its primary number), and
+protocol B, entered separately when its numbers exist.
+
+### 2026-11-30 to 2026-12-01, gap run, protocol B: what a later reading of the injury report is worth
+
+Record: `2026-11-30-gap-run/` (`protocol-B-late-report.md`, and `B/`: `timing.md`, `report.md`, `results.json`).
+Run by a research agent for the session lead; scripts, the per-game outputs and 1,084 newly downloaded report files
+are outside the repository (`/Users/bilguutei/dev/548-gap-out/B/`). The arms, endpoints and decision rule were fixed
+before any number; the availability rule was fixed in `timing.md` before any arm ran.
+
+Question: v2, v4 and v5 seal their final forecast with the report at 60 minutes before tip. On the report-era
+development seasons (2021-22 to 2023-24, 3,690 games), how much lower does the same model score when it reads the
+latest report available 30, 15 or 0 minutes before tip?
+
+Timing facts established first: the host records each report's upload time; 3,225 of 3,226 files were uploaded within
+six seconds of their stamp (hourly, at :30), and the one late file was held back. The rebuilt 60-minute arm equals the
+registered final report for all 3,962 games, and both baselines reproduce exactly (v4 0.212932, v2 0.213927).
+
+| Arm (minus the 60-minute read; Brier, negative is lower) | v4, 3,690 games | Seasons lower | v2 |
+|---|---|---|---|
+| 30 minutes | −0.000121 (−0.000484, +0.000247) | 3 of 3 | not lower |
+| **15 minutes (primary)** | **−0.000127 (−0.000490, +0.000242)** | 3 of 3 | −0.000002 (−0.000553, +0.000556) |
+| 0 minutes (an upper arm; no seal can be made at tip) | −0.000470 (−0.000907, −0.000033) | 3 of 3 | −0.000478 (−0.001151, +0.000195) |
+
+**Standing: not a candidate to build**, by the rule fixed in advance (the 15-minute interval had to lie wholly below
+zero with a gain of at least 0.0003; neither holds). The lead recomputed every arm's Brier and the per-season
+differences from the agent's per-game outputs: identical. With hourly reports the 30- and 15-minute arms read a later
+report only for tips on the hour (−0.000182 there, interval −0.000720 to +0.000351); the 0-minute arm's gain sits in
+half-hour tips, where it reads the report stamped at tip (−0.001132, interval −0.001916 to −0.000368). On the 2,460
+spread games the spread's lead over v4 is 0.005002 at 60 minutes, 0.004834 at 15 and 0.004659 at 0. Between the
+60- and 15-minute reports: Questionable to Available 1,543, Questionable to Out 1,278, Probable to Available 785,
+Doubtful to Out 315, new listings 366.
+
+Finding: most of what "telling v4 who played" was worth (register, 2026-11-23) is not in any report a seal could
+read; a later report recovers about a tenth of it. Limits: reports were hourly in these seasons and are every
+15 minutes now, which this replay cannot price; v4's status table was fitted on 60-minute reports and not refitted;
+three seasons. Live timing facts (no result read): all 211 v2 final seals were written 59.5 to 59.8 minutes before
+tip, and a usable report existed in every 15-minute slot of the last hour. May be retested only with seasons that
+have 15-minute reports.
+
