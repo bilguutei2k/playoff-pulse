@@ -28,6 +28,7 @@ import {
   SCORE_ON_COURT_REPLACEMENT,
 } from "../../src/lib/score/params";
 import type { InjuryModel } from "../../src/lib/season/live-injury";
+import type { PublishedEngine } from "../../src/lib/season/published-model";
 import {
   buildOddsHistory,
   oddsHistoryProblems,
@@ -214,11 +215,15 @@ export function scoresWithOnCourt(input: {
   }
 }
 
-/** 548 impact: beta times `lostValue` in the published replay's book, or null if the model has no record. */
-export function impactFrom(tracker: AvailabilityTracker, model: InjuryModel): (athleteId: string) => number | null {
+/**
+ * 548 impact: beta times `lostValue` in the published replay's book, or null if the model has no
+ * record. `engine` is the published model's (src/lib/season/published-model.ts); absent, v2's.
+ */
+export function impactFrom(tracker: AvailabilityTracker, model: InjuryModel, engine?: PublishedEngine): (athleteId: string) => number | null {
+  const valueOf = engine ? engine.lostValue : lostValue;
   return (athleteId) =>
     tracker.book.has(athleteId)
-      ? Number((model.injury.beta * lostValue(tracker.book, athleteId, model.injury)).toFixed(3))
+      ? Number((model.injury.beta * valueOf(tracker.book, athleteId, model.injury)).toFixed(3))
       : null;
 }
 
@@ -227,10 +232,15 @@ export function impactFrom(tracker: AvailabilityTracker, model: InjuryModel): (a
  * minutes per game, half-life `lM` games), to one decimal; null when the model has no record,
  * as `impactFrom`. Read from the same book, so it always matches the published impact.
  */
-export function expectedMinutesFrom(tracker: AvailabilityTracker): (athleteId: string) => number | null {
+export function expectedMinutesFrom(
+  tracker: AvailabilityTracker,
+  published?: { model: InjuryModel; engine: PublishedEngine },
+): (athleteId: string) => number | null {
   return (athleteId) => {
     const track = tracker.book.get(athleteId);
     if (!track) return null;
+    // v2m (once published): the minutes its own `lostValue` multiplies, from its module.
+    if (published) return Number(published.engine.expectedMinutes(tracker.book, athleteId, published.model.injury).toFixed(1));
     return Number((track.gameWeight === 0 ? 0 : track.gameMinutes / track.gameWeight).toFixed(1));
   };
 }
@@ -243,6 +253,8 @@ export function buildModelViews(input: {
   slate: string;
   state: Pick<LiveState, "ratings" | "ratingsHash" | "ratingsThroughUtc" | "params">;
   model: InjuryModel;
+  /** The published model's book-reading functions; absent, v2's (src/lib/season/published-model.ts). */
+  engine?: PublishedEngine;
   tracker: AvailabilityTracker;
   current: readonly CurrentAbsence[];
   /** The current slate's report in use for seals, when there is one. */
@@ -282,6 +294,7 @@ export function buildModelViews(input: {
     current: input.current,
     reports,
     nameOf: input.nameOf,
+    ...(input.engine ? { engine: input.engine } : {}),
   };
   const projections = projectUpcomingGames(projectionInput);
   const files = new Map([input.slateReport, input.nextReport].flatMap((report) => (report ? [[report.etDate, report.file]] : [])));
@@ -310,8 +323,8 @@ export function buildModelViews(input: {
     seasonLabel: input.seasonLabel,
     days: input.playerDays,
     listings,
-    impact: impactFrom(input.tracker, input.model),
-    expectedMinutes: expectedMinutesFrom(input.tracker),
+    impact: impactFrom(input.tracker, input.model, input.engine),
+    expectedMinutes: expectedMinutesFrom(input.tracker, input.engine ? { model: input.model, engine: input.engine } : undefined),
     score: (athleteId) => score.scores?.get(athleteId) ?? null,
     scoreModel: score.model,
     scoreLabel: score.label,

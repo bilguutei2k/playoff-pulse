@@ -114,7 +114,21 @@ export type ProjectionInput = {
   current: readonly CurrentAbsence[];
   reports: readonly SlateReport[];
   nameOf: (athleteId: string) => string | undefined;
+  /**
+   * The published model's functions that read its book (src/lib/season/published-model.ts).
+   * Absent: v2's, exactly as before v2m could be published.
+   */
+  engine?: ProjectionEngine;
 };
+
+/** What projections read from a model's player book: v2's functions, or v2m's from its own module. */
+export type ProjectionEngine = {
+  lostValue: typeof lostValue;
+  absenceDetail: typeof absenceDetail;
+  nextGameAbsenceDetail: typeof nextGameAbsenceDetail;
+};
+
+const V2_PROJECTION_ENGINE: ProjectionEngine = { lostValue, absenceDetail, nextGameAbsenceDetail };
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits));
 
@@ -174,9 +188,10 @@ export function reportSideTerm(
   tracker: AvailabilityTracker,
   model: InjuryModel,
   nameOf: (athleteId: string) => string | undefined,
+  engine: ProjectionEngine = V2_PROJECTION_ENGINE,
 ): SideTerm {
   const unfiled = unfiledOn(point, teamId);
-  const detail = (unfiled ? nextGameAbsenceDetail : absenceDetail)(point, teamId, tracker, model, nameOf);
+  const detail = (unfiled ? engine.nextGameAbsenceDetail : engine.absenceDetail)(point, teamId, tracker, model, nameOf);
   return { absencePoints: model.injury.beta * detail.absence, unfiled, drivers: detail.drivers };
 }
 
@@ -220,7 +235,7 @@ function sideTermFor(
   if (report) {
     return {
       basis: { kind: "report", reportAt: report.point.at, stale: report.stale },
-      term: reportSideTerm(report.point, teamId, input.tracker, input.model, input.nameOf),
+      term: reportSideTerm(report.point, teamId, input.tracker, input.model, input.nameOf, input.engine),
       report,
     };
   }
@@ -353,6 +368,7 @@ export function teamInjuryLists(
   const ordinals = pendingOrdinals(input.games);
   const pending = pendingRegularGames(input.games);
   const book = input.tracker.book;
+  const valueOf = (input.engine ?? V2_PROJECTION_ENGINE).lostValue;
   const teams: TeamInjuryList[] = input.teamIds.map((teamId) => {
     const game =
       input.games.find(
@@ -389,7 +405,7 @@ export function teamInjuryLists(
           points:
             row.athleteId === null
               ? 0
-              : round(input.model.statusTable[row.status] * input.model.injury.beta * lostValue(book, row.athleteId, input.model.injury), 3),
+              : round(input.model.statusTable[row.status] * input.model.injury.beta * valueOf(book, row.athleteId, input.model.injury), 3),
         });
       }
     }
@@ -416,7 +432,7 @@ export function teamInjuryLists(
       const athleteId = key.slice(prefix.length);
       if (listed.has(athleteId) || others.has(athleteId)) continue;
       if (book.get(athleteId)?.lastTeamId !== teamId) continue;
-      if (lostValue(book, athleteId, input.model.injury) <= 0) continue;
+      if (valueOf(book, athleteId, input.model.injury) <= 0) continue;
       const earlierRow = report ? undefined : earlier.find((row) => row.athleteId === athleteId);
       others.set(athleteId, {
         athleteId,

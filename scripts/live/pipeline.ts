@@ -23,12 +23,7 @@ import {
 import { addDays, etWallClockOf } from "../../src/lib/season/dates";
 import { seasonFormat, seasonLabel } from "../../src/lib/season/formats";
 import {
-  applyLatestReport,
-  forgetEarlierSeasonReports,
   injuryModelHash,
-  publishAbsences,
-  replayFullStrength,
-  seasonAvailability,
   sealInjuryGames,
   type InjuryModel,
   type InjurySealDecision,
@@ -128,6 +123,7 @@ import { shadowV2mFileOnDiskProblems, shadowV2mFileProblems } from "./v2m-shadow
 import { inTestingFromDisk, inTestingOf, inTestingProblems } from "./v2m-shadow/in-testing";
 import { isV2mRow, SHADOW_V2M_FILE, shadowV2m } from "./v2m-shadow/live-v2m";
 import { V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
+import { publishedModelAt } from "../../src/lib/season/published-model";
 import { inV2mRange } from "../../src/lib/season/params-v2m-live";
 import { withInTesting } from "../../src/lib/season/player-stats";
 import { VIEW_FILE_LIMIT_BYTES } from "./model-views";
@@ -407,6 +403,11 @@ function loadHistoryPoints(forecast: SeasonForecast, slate: string): TeamHistory
 async function main(): Promise<void> {
   const slate = slateDateAt(nowIso);
   log(`now ${nowIso}, slate ${slate}, run ${runId}${dryRun ? ", dry run" : ""}`);
+  // The published model (src/lib/season/published-model.ts): v2 before V2M_PUBLISH_ET_DATE,
+  // exactly as before; v2m from it. v2 and v1 seal on unchanged either way.
+  const published = publishedModelAt(slate);
+  const v2mPublished = published.modelVersion === V2M_MODEL_VERSION;
+  if (v2mPublished) log(`published model: ${published.modelVersion} (v2 and v1 seal beside it)`);
 
   // Standings first: results fetched afterward can only be ahead of them.
   const standings = await fetchStandings(fetchJson, SEASON);
@@ -660,18 +661,21 @@ async function main(): Promise<void> {
 
   // Published ratings are full strength and include everything final so far. The run's
   // report is the latest word on teams whose game today has not finished.
-  const display = replayFullStrength([...history, ...seasonGames], MODEL, live.source, {
+  // The published model's replay: v2's engine and model before V2M_PUBLISH_ET_DATE (the same
+  // functions as ever), v2m's from it.
+  const engine = published.engine;
+  const display = engine.replayFullStrength([...history, ...seasonGames], published.model, live.source, {
     asOfEtDate: slate,
   });
-  forgetEarlierSeasonReports(display.tracker, seasonGames, live.source);
-  applyLatestReport(
+  engine.forgetEarlierSeasonReports(display.tracker, seasonGames, live.source);
+  engine.applyLatestReport(
     display.tracker,
     reportInUse.point,
     slateGames
       .filter((game) => game.status !== "final")
       .flatMap((game) => [game.homeId, game.awayId]),
   );
-  const availability = seasonAvailability(display.tracker, MODEL, seasonGames);
+  const availability = engine.seasonAvailability(display.tracker, published.model, seasonGames);
   const forecast = roundForecast(
     simulateSeason({
       season: SEASON,
@@ -687,7 +691,7 @@ async function main(): Promise<void> {
       absences: availability.simulation,
     }),
   );
-  const absences = publishAbsences(availability.current, display.tracker, live.nameOf);
+  const absences = engine.publishAbsences(availability.current, display.tracker, live.nameOf);
   const absencePoints = Object.fromEntries(
     SEASON_TEAMS.map((team) => [team.id, roundValue(availability.absencePoints[team.id], 3)]),
   );
@@ -737,9 +741,11 @@ async function main(): Promise<void> {
     schemaVersion: 2,
     season: SEASON,
     seasonLabel: LABEL,
-    modelVersion: LIVE_MODEL_VERSION,
+    modelVersion: published.modelVersion,
     referenceModelVersion: REFERENCE_MODEL_VERSION,
-    paramsHash: injuryModelHash(MODEL),
+    // Additive, only once v2m is published: the versions sealing beside it, v2 first.
+    ...(published.referenceModelVersions ? { referenceModelVersions: published.referenceModelVersions } : {}),
+    paramsHash: injuryModelHash(published.model),
     generatedAt: nowIso,
     scheduleRefreshedEtDate: needsFullRefresh
       ? slate
@@ -750,7 +756,7 @@ async function main(): Promise<void> {
     ratings: roundedRatings,
     teamGameDates: teamGameDatesAround(seasonGames, slate),
     params: LIVE_PARAMS,
-    injury: { params: INJURY_PARAMS, statusTable: INJURY_STATUS_TABLE, survival: INJURY_SURVIVAL },
+    injury: { params: published.model.injury, statusTable: published.model.statusTable, survival: published.model.survival },
     availability: { reportAt: chosen.at, stale: chosen.stale, missing: chosen.missing },
     absences,
     absencePoints,
@@ -852,11 +858,13 @@ async function main(): Promise<void> {
     views = buildModelViews({
       season: SEASON,
       seasonLabel: LABEL,
-      modelVersion: LIVE_MODEL_VERSION,
+      modelVersion: published.modelVersion,
       games: seasonGames,
       slate,
       state,
-      model: MODEL,
+      model: published.model,
+      // Only once v2m is published: before, the views call v2's functions exactly as before.
+      ...(v2mPublished ? { engine } : {}),
       tracker: display.tracker,
       current: availability.current,
       slateReport:
@@ -1056,8 +1064,9 @@ async function main(): Promise<void> {
       nameOf: live.nameOf,
       marketFor,
       priorHomeWinRate,
+      published: v2mPublished,
     });
-    for (const row of v2m.seals) log(`${dryRun ? "dry run, would write " : ""}shadow v2m ${describeSeal(row)}`);
+    for (const row of v2m.seals) log(`${dryRun ? "dry run, would write " : ""}${v2mPublished ? "" : "shadow "}v2m ${describeSeal(row)}`);
     const rows: LedgerRow[] = [...v2m.seals, ...v2m.missed];
     // The ledger as this run leaves it (in a dry run, as it would): the rules apply to it.
     const after = [...before, ...rows];
@@ -1074,6 +1083,10 @@ async function main(): Promise<void> {
     shadowV2mContent = dryRun ? null : content;
     if (v2m.shadow) log(`shadow v2m: ${v2m.seals.length} sealed, ${v2m.missed.length} missed, in ${((Date.now() - started) / 1000).toFixed(1)}s`);
   } catch (error) {
+    // Once v2m is the published model its seals are the published forecast: a failure fails the
+    // run before anything is written, as a failure of v2's seals always has, and the last good
+    // state stays up.
+    if (v2mPublished) throw error;
     shadowV2mProblem = error instanceof Error ? error.message : String(error);
     v2mRows = [];
     shadowV2mContent = null;
@@ -1084,9 +1097,24 @@ async function main(): Promise<void> {
     log(`shadow v2m: ${note}`);
   };
 
+  const appended = [...newRows, ...v4Rows, ...v5Rows, ...v2mRows];
+  // Once v2m is published, the state's records and seals are the published model's and its
+  // references', from the ledger as this run leaves it (v4's and v5's rows stay out, as ever).
+  // v2's and v1's records are the same as they would be without v2m's rows: each is per version.
+  if (v2mPublished) {
+    const publishedLedger = [...ledgerAll, ...appended].filter((row) => !isV4Row(row) && !isV5Row(row));
+    const publishedRecords = {
+      [V2M_MODEL_VERSION]: summarizeRecord(publishedLedger, V2M_MODEL_VERSION, priorHomeWinRate, { finalSeals: true }),
+      [LIVE_MODEL_VERSION]: summarizeRecord(publishedLedger, LIVE_MODEL_VERSION, priorHomeWinRate, { finalSeals: true }),
+      [REFERENCE_MODEL_VERSION]: summarizeRecord(publishedLedger, REFERENCE_MODEL_VERSION, priorHomeWinRate, { finalSeals: false }),
+    };
+    state.records = publishedRecords;
+    state.record = publishedRecords[V2M_MODEL_VERSION];
+    state.seals = sealsByGame(publishedLedger, windowFirst, windowLast);
+  }
+
   // Everything validated. Only now does anything get written.
   writeText(gamesPath(SEASON), `${JSON.stringify(seasonGames.map(withoutLiveScores))}\n`);
-  const appended = [...newRows, ...v4Rows, ...v5Rows, ...v2mRows];
   if (appended.length > 0) {
     fs.mkdirSync(path.dirname(LEDGER_PATH), { recursive: true });
     fs.appendFileSync(
@@ -1214,7 +1242,7 @@ async function main(): Promise<void> {
   // scores and report days are on disk, from those files, by the same function and check
   // `verify:live` runs, so the two agree by construction. Any failure publishes the index
   // without them (the line is hidden) and says why in `shadowV2mProblem`; nothing else changes.
-  if (views && inV2mRange(slate)) {
+  if (views && inV2mRange(slate) && !v2mPublished) {
     try {
       const started = Date.now();
       const numbers = inTestingFromDisk(SEASON);

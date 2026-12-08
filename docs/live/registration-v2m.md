@@ -510,3 +510,53 @@ changed, and no hashed file is touched.
   registered numbers in the disclosure (3.29, 3.292) are unchanged.
 - `V2M_FIRST_ET_DATE` stays 2026-12-12. If PR A's merge slips, the lead moves it by one commit to `params-v2m.ts`
   and the constants block, with a dated note giving the new hash.
+
+## Publication as built (2026-12-08, appended before v2m's first seal; PR B, stacked on PR A)
+
+decisions.md section 6, as built on `feature/v2m-publish`. Nothing above this heading is changed, and none of
+the 31 hashed files is touched (they still match the hashes above).
+
+- **One date.** `V2M_PUBLISH_ET_DATE` in `src/lib/season/params-v2m-publish.ts`, provisionally 2026-12-15,
+  read against the run's slate (ET), inclusive. Before it the job's output is byte for byte what PR A's job
+  writes (proved on pinned inputs, PR B's body). From it, v2m is the published model. Moving the date is one
+  commit to that file; setting it to `null` never publishes.
+- **Why not `LIVE_MODEL_VERSION`.** `src/lib/season/params.ts` is among the hashed files, so
+  `LIVE_MODEL_VERSION` stays `"live-2026.27-v2"` and keeps meaning v2 wherever it is used: v2's seals, misses
+  and reissues; v2's record and its policy revisions (`policy-revisions.ts`); v4's and v5's shadow comparisons
+  ("the published model" there means v2, as their registrations name it); v2c's code; Stage B's comparator
+  (`V2M_STAGE_B_COMPARATOR`, item 4 above, whose reason now reads "publishing v2m does not move
+  `LIVE_MODEL_VERSION`, and the literal makes sure of it"). Everything that means "the published model" asks
+  `publishedModelAt(slate)` (`src/lib/season/published-model.ts`) or reads `state.json`'s `modelVersion`.
+  `REFERENCE_MODEL_VERSION` stays v1 everywhere, including v2m's seals' `referenceModelVersion`.
+- **Engines.** The published model carries its engine: the book-reading functions from its own modules (v2's
+  from `live-injury.ts` and `injury-model.ts`, v2m's from `live-injury-v2m.ts` and `injury-model-v2m.ts`).
+  The display replay, season availability, absences, projections' side terms and drivers, team injury lists,
+  548 impact and the index's expected minutes all go through it, so a v2m book is never read with v2's
+  `lostValue`. Before the date the views get no engine and call v2's functions as before. From the date the
+  published impact and expected minutes equal the numbers the in-testing line showed (`inTestingNumbers`,
+  tested).
+- **state.json from the date.** `modelVersion` v2m; `referenceModelVersion` v1 (unchanged, for readers that
+  know only it); the additive `referenceModelVersions: ["live-2026.27-v2", "live-2026.27-v1"]`; `paramsHash`
+  and `injury` from `V2M_MODEL`; `records` keyed by v2m, v2 and v1 (v2m's and v2's from their final seals,
+  v1's as ever); `record` is v2m's; `seals` include v2m's rows. v2's and v1's records are exactly what they
+  would be without v2m's rows (each is per version), and v2's rows, revision table and record are never
+  restated.
+- **v2m's sealing.** Unchanged: its own guard, its own rows, from `V2M_FIRST_ET_DATE` (2026-12-12). Its record
+  therefore includes the seals it wrote as a shadow from Dec 12 to the publish date. From the date a failure
+  inside the guard fails the run before anything is written, as a v2 failure always has; before, it stays a
+  shadow's failure (`shadowV2mProblem`). The shadow file `shadow-v2m.json` is kept, with Stage B's progress
+  and reading, and its label becomes `PUBLISHED_V2M_LABEL`; the watchdog key stays `shadow-v2m-unsealed-*`.
+- **The in-testing line ends** on the date: the index carries no `inTestingModel` or `inTesting`, and the
+  published impact and expected minutes are v2m's.
+- **Site files.** The day and month files carry v2m's rows once `state.json` names v2m (all of them, from its
+  first seal); v4's and v5's stay out. A game shows v2m's seal, else v2's own choice (final, else morning),
+  else v1's (`displayedSeal`, through `referenceModelVersions` in order).
+- **Site.** `/record` leads with v2m's record (labelled small-sample below 500 games), then v2's with its
+  revision breakdown, then v1's; Stage B's progress (and later its reading) moves to a section of its own;
+  the in-testing section for v2m goes. `/how-it-works` gains "Expected minutes: what changed" (`#minutes`),
+  dated, and drops the in-testing section; `IMPACT_LABEL` is unchanged. The footer and team pages name v2m as
+  published and v2 and v1 as references. `record.csv` lists v2m, v2 and v1.
+- **Checks.** `verify:live` takes the published model from the state's slate: the state's version, hash,
+  injury tables, records and references; the index's expected minutes and impact recomputed with v2m's
+  engine; no in-testing fields once published; v2m's rows in the published rows. `verify:ledger` is
+  unchanged.

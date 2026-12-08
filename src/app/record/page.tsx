@@ -29,6 +29,7 @@ import {
 } from "@/lib/view/record";
 import {
   favoriteSummary,
+  firstSealEtDate,
   firstScoredDate,
   hasInjuryTerm,
   sameScoredGames,
@@ -37,7 +38,9 @@ import {
 import { RECORD_CSV_COLUMNS } from "@/lib/view/record-csv";
 import { shadowV4Lines, type ShadowV4Lines } from "@/lib/view/shadow-v4";
 import { shadowV5Lines, type ShadowV5Lines } from "@/lib/view/shadow-v5";
-import { shadowV2mLines, type ShadowV2mLines, type StageBLines } from "@/lib/view/shadow-v2m";
+import { shadowV2mLines, stageBLines, type ShadowV2mLines, type StageBLines } from "@/lib/view/shadow-v2m";
+import { V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
+import { V2M_PUBLISH_ET_DATE, referenceVersionsOf } from "@/lib/season/params-v2m-publish";
 
 export const metadata: Metadata = {
   title: "Track record",
@@ -276,6 +279,35 @@ function StageBBlock({ lines }: { lines: StageBLines }) {
   );
 }
 
+/**
+ * Once v2m is published: its one registered reading against v2 (Stage B), progress until it is
+ * formed. v2m's record itself leads the page.
+ */
+function PublishedStageBSection({ lines }: { lines: StageBLines }) {
+  return (
+    <section aria-labelledby="stage-b-title" className="mt-16 lg:mt-[72px]">
+      <div className="sh">
+        <h2 id="stage-b-title">Stage B: v2m against v2</h2>
+        <span>One registered reading, at 500 games</span>
+      </div>
+      <p className="max-w-[68ch] text-[15px]">
+        v2m&apos;s one registered check against v2, the model it replaced, on the same games, each on its own sealed
+        forecast. It is formed once and never recomputed.
+      </p>
+      <StageBBlock lines={lines} />
+      {lines.reading ? null : (
+        <p className="mt-2 max-w-[68ch] text-[13px] text-ink-2">
+          Until it is formed, no difference between the two is shown here.{" "}
+          <SiteLink className="pp-link" href="/how-it-works#minutes">
+            What changed in v2m
+          </SiteLink>
+          .
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** v2m in testing, after v5's section: its own running numbers only, no comparison drawn, no word. */
 function ShadowV2mSection({ lines }: { lines: ShadowV2mLines }) {
   return (
@@ -329,11 +361,12 @@ export default async function RecordPage() {
   ]);
   const shadowLines = shadowV4Lines(shadow, V4_FIRST_ET_DATE);
   const shadowV5LinesShown = shadowV5Lines(shadowV5, V5_FIRST_ET_DATE);
-  const shadowV2mLinesShown = shadowV2mLines(shadowV2m);
-  const versions = [
-    liveState.modelVersion,
-    ...(liveState.referenceModelVersion !== liveState.modelVersion ? [liveState.referenceModelVersion] : []),
-  ];
+  // Once v2m is published (src/lib/season/params-v2m-publish.ts) it leads the page, v2 and v1
+  // follow as references, and v2m's section is Stage B's alone.
+  const v2mPublished = liveState.modelVersion === V2M_MODEL_VERSION;
+  const shadowV2mLinesShown = v2mPublished ? null : shadowV2mLines(shadowV2m);
+  const stageBShown = v2mPublished && shadowV2m?.stageB ? stageBLines(shadowV2m.stageB) : null;
+  const versions = [liveState.modelVersion, ...referenceVersionsOf(liveState)];
   const records = versions.map((version) => ({
     version,
     short: versionShort(version),
@@ -343,7 +376,8 @@ export default async function RecordPage() {
     ledger: versionLedger(ledger, version),
   }));
   const headline = records[0];
-  const reference = records[1] ?? null;
+  const references = records.slice(1);
+  const reference = references[0] ?? null;
   const record = headline.record;
   const scored = headline.ledger.scored;
   const scoredCount = record?.scored ?? scored.length;
@@ -352,11 +386,22 @@ export default async function RecordPage() {
   const bins = calibrationBins(scored);
   const favorites = favoriteSummary(scored);
   const since = firstScoredDate(scored);
-  const started = liveState.ledgerStartedAt ? formatShortDay(liveState.ledgerStartedAt.slice(0, 10)) : null;
+  // The headline's own first seal once v2m is published (its record restarts at zero); before,
+  // the ledger's first seal, as ever.
+  const headlineFirst = v2mPublished ? firstSealEtDate(ledger, headline.version) : null;
+  const started = v2mPublished
+    ? headlineFirst
+      ? formatShortDay(headlineFirst)
+      : null
+    : liveState.ledgerStartedAt
+      ? formatShortDay(liveState.ledgerStartedAt.slice(0, 10))
+      : null;
   const smallSample = records.some((entry) => (entry.record?.scored ?? 0) < SMALL_SAMPLE_GAMES);
-  const same = reference ? sameScoredGames(headline.ledger, reference.ledger) : false;
+  const same = reference ? references.every((entry) => sameScoredGames(headline.ledger, entry.ledger)) : false;
   const revision = currentPolicyRevision(liveState.modelVersion, liveState.generatedAt);
-  const revisions = headline.record?.policyRevisions ?? null;
+  // v2's record by policy revision, whether v2 is published or a reference.
+  const revised = records.find((entry) => entry.record?.policyRevisions) ?? null;
+  const revisions = revised?.record?.policyRevisions ?? null;
   const utc = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
   const columnLabel = (entry: (typeof records)[number]) =>
     `${entry.short} ${entry.published ? "published" : entry.injuries ? "reference" : "no injuries"}`;
@@ -455,7 +500,7 @@ export default async function RecordPage() {
 
             <section aria-labelledby="models-title" className="order-1 mt-16 lg:order-2 lg:mt-[72px]">
               <div className="sh">
-                <h2 id="models-title">Both models</h2>
+                <h2 id="models-title">{records.length > 2 ? "Every model" : "Both models"}</h2>
                 {reference ? (
                   <span>
                     {same
@@ -464,7 +509,7 @@ export default async function RecordPage() {
                   </span>
                 ) : null}
               </div>
-              <TableScroll label="Both models">
+              <TableScroll label={records.length > 2 ? "Every model" : "Both models"}>
                 <table className="tb">
                   <caption className="sr-only">Each version&apos;s record: counts, Brier score, log loss and accuracy.</caption>
                   <thead>
@@ -503,29 +548,38 @@ export default async function RecordPage() {
                     {index > 0 ? " " : ""}
                     <span className="num text-ink">{entry.short}</span> is{" "}
                     {entry.published ? modelPolicyLabel(entry.version, revision) : entry.version}
-                    {entry.published ? ", the published model" : ", the reference beside it"}
+                    {entry.published
+                      ? v2mPublished && V2M_PUBLISH_ET_DATE
+                        ? `, the published model since ${formatShortDay(V2M_PUBLISH_ET_DATE)}`
+                        : ", the published model"
+                      : references.length > 1
+                        ? ", a reference beside it"
+                        : ", the reference beside it"}
                     {entry.injuries ? "." : ", without the injury term."}
                   </span>
                 ))}{" "}
                 Each version keeps its own record
-                {revisions ? `; ${headline.short}'s spans policy revisions 0 to ${POLICY_REVISIONS.at(-1)!.revision}, listed below` : ""}.
+                {revisions && revised ? `; ${revised.short}'s spans policy revisions 0 to ${POLICY_REVISIONS.at(-1)!.revision}, listed below` : ""}.
+                {v2mPublished
+                  ? ` ${headline.short}'s record starts at its first seal${started ? `, ${started}` : ""}; ${references.map((entry) => entry.short).join("'s and ")}'s continue unchanged.`
+                  : null}
               </p>
-              {reference ? (
-                <details className="group mt-8">
+              {references.map((entry) => (
+                <details key={entry.version} className="group mt-8">
                   <summary className="cursor-pointer list-none text-[15px] font-bold">
                     <span aria-hidden className="mr-2 inline-block transition-transform group-open:rotate-90">›</span>
-                    {reference.short}&apos;s {reference.ledger.scored.length} scored seals and its missed seals
+                    {entry.short}&apos;s {entry.ledger.scored.length} scored seals and its missed seals
                   </summary>
                   <div className="mt-4">
-                    {reference.ledger.scored.length === 0 ? (
+                    {entry.ledger.scored.length === 0 ? (
                       <p className="notice-quiet">No scored games yet.</p>
                     ) : (
                       <ScoredSeals
-                        games={reference.ledger.scored.slice(0, LIST_LIMIT)}
-                        caption={`Every scored seal of ${reference.version}, most recent first.`}
+                        games={entry.ledger.scored.slice(0, LIST_LIMIT)}
+                        caption={`Every scored seal of ${entry.version}, most recent first.`}
                       />
                     )}
-                    {reference.ledger.scored.length > LIST_LIMIT ? (
+                    {entry.ledger.scored.length > LIST_LIMIT ? (
                       <p className="mt-2 text-[13px] text-ink-2">
                         The latest {LIST_LIMIT} shown. Every row is in the{" "}
                         <a className="pp-link" href={LEDGER_URL}>
@@ -536,23 +590,23 @@ export default async function RecordPage() {
                     ) : null}
                     <h3 className="mt-6 text-[16px] font-bold">Missed seals</h3>
                     <div className="mt-2">
-                      <MissedSeals missed={reference.ledger.missed} version={reference.version} />
+                      <MissedSeals missed={entry.ledger.missed} version={entry.version} />
                     </div>
                   </div>
                 </details>
-              ) : null}
+              ))}
             </section>
 
             {revisions ? (
               <section aria-labelledby="revisions-title" className="order-3 mt-16 lg:mt-[72px]">
                 <div className="sh">
                   <h2 id="revisions-title">Policy revisions</h2>
-                  <span>One {headline.short} record · descriptive, not a comparison</span>
+                  <span>One {revised!.short} record · descriptive, not a comparison</span>
                 </div>
                 <TableScroll label="Policy revisions">
                   <table className="tb">
                     <caption className="sr-only">
-                      {headline.version}&apos;s record by policy revision: when each took effect, its seal rows, the games
+                      {revised!.version}&apos;s record by policy revision: when each took effect, its seal rows, the games
                       filed under it, how many are scored and their Brier score.
                     </caption>
                     <thead>
@@ -586,7 +640,7 @@ export default async function RecordPage() {
                   </table>
                 </TableScroll>
                 <p className="mt-3 text-[13px] text-ink-2">
-                  {headline.short} keeps one version and one record; changes made after its registered test are labeled as
+                  {revised!.short} keeps one version and one record; changes made after its registered test are labeled as
                   revisions, each in force from its pull request&apos;s merge. Seals counts every morning, reissued and final
                   seal issued under a revision. Each game is filed once, under the seal it is scored on (final, else
                   reissued, else original morning), so a game sealed in the morning under one revision and finally under
@@ -683,6 +737,7 @@ export default async function RecordPage() {
         {shadowLines ? <ShadowV4Section lines={shadowLines} /> : null}
         {shadowV5LinesShown ? <ShadowV5Section lines={shadowV5LinesShown} /> : null}
         {shadowV2mLinesShown ? <ShadowV2mSection lines={shadowV2mLinesShown} /> : null}
+        {stageBShown ? <PublishedStageBSection lines={stageBShown} /> : null}
       </main>
     </>
   );

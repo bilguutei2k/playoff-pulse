@@ -94,6 +94,7 @@ import { shadowV2mFileProblems } from "../live/v2m-shadow/check";
 import { inTestingFromDisk, inTestingProblems } from "../live/v2m-shadow/in-testing";
 import { checkV2mInvariants } from "../live/v2m-shadow/invariants";
 import { V2M_FIRST_ET_DATE, V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
+import { publishedModelAt } from "../../src/lib/season/published-model";
 import { ledgerProblems } from "../live/verify-ledger";
 import { upgradeLiveState } from "../../src/lib/season/state-schema";
 import { checkOddsHistoryOnDisk } from "../live/odds-history-disk";
@@ -333,20 +334,25 @@ function checkSchemaOneState(state: { modelVersion: string; paramsHash: string }
 }
 
 function checkSchemaTwoState(state: LiveState): void {
-  assert.equal(state.modelVersion, LIVE_MODEL_VERSION, "State comes from another model version.");
+  // The published model on the state's slate (src/lib/season/published-model.ts): v2 before
+  // V2M_PUBLISH_ET_DATE, v2m from it, with v2 and v1 sealing beside it.
+  const published = publishedModelAt(state.slateEtDate);
+  assert.equal(state.modelVersion, published.modelVersion, "State comes from another model version than its slate publishes.");
   assert.equal(state.referenceModelVersion, REFERENCE_MODEL_VERSION, "Unexpected reference model.");
-  assert.equal(state.paramsHash, injuryModelHash(MODEL), "State comes from other parameters.");
+  assert.deepEqual(state.referenceModelVersions, published.referenceModelVersions ?? undefined, "Unexpected reference models.");
+  assert.equal(state.paramsHash, injuryModelHash(published.model), "State comes from other parameters.");
   assert.deepEqual(state.params, LIVE_PARAMS, "Published rating parameters differ from the frozen ones.");
   assert.deepEqual(
     state.injury,
-    { params: INJURY_PARAMS, statusTable: INJURY_STATUS_TABLE, survival: INJURY_SURVIVAL },
+    { params: published.model.injury, statusTable: INJURY_STATUS_TABLE, survival: INJURY_SURVIVAL },
     "Published injury model differs from the frozen one.",
   );
-  for (const version of [LIVE_MODEL_VERSION, REFERENCE_MODEL_VERSION]) {
+  for (const version of [published.modelVersion, ...(published.referenceModelVersions ?? [REFERENCE_MODEL_VERSION])]) {
     assert.ok(state.records[version], `No record for ${version}.`);
     assert.equal(state.records[version].modelVersion, version, `Record for ${version} is mislabeled.`);
   }
-  assert.deepEqual(state.record, state.records[LIVE_MODEL_VERSION], "The headline record must be v2's.");
+  assert.deepEqual(state.record, state.records[published.modelVersion], "The headline record must be the published model's.");
+  assert.ok(state.records[published.modelVersion].noFinalSeal !== null, "The published model must count games with no final seal.");
   assert.ok(state.records[LIVE_MODEL_VERSION].noFinalSeal !== null, "v2 must count games with no final seal.");
   if (state.availability.missing) {
     assert.equal(state.availability.reportAt, null, "Missing availability cannot name a report.");
@@ -1370,10 +1376,12 @@ export function runLiveChecks(): void {
   assert.deepEqual(ledgerProblems(ledgerRows), [], "Ledger rows must be valid.");
   // v4's, v5's and v2m's shadow rows are not part of v1's or v2's record or views
   // (registration-v4.md, W2; registration-v5.md and registration-v2m.md, "Wiring as built").
+  // Once v2m is published its rows are published rows too.
+  const v2mPublished = raw.schemaVersion === 2 && raw.modelVersion === V2M_MODEL_VERSION;
   const publishedRows = ledgerRows.filter(
     (row) =>
       row.type === "result" ||
-      (row.modelVersion !== V4_MODEL_VERSION && row.modelVersion !== V5_MODEL_VERSION && row.modelVersion !== V2M_MODEL_VERSION),
+      (row.modelVersion !== V4_MODEL_VERSION && row.modelVersion !== V5_MODEL_VERSION && (v2mPublished || row.modelVersion !== V2M_MODEL_VERSION)),
   );
   if (raw.schemaVersion === 2) checkRecordSplit(raw, publishedRows);
   checkSiteFiles();
@@ -1393,13 +1401,16 @@ export function runLiveChecks(): void {
  * (scripts/live/v2m-shadow/in-testing.ts), together with the published expected minutes.
  */
 function checkShadowV2m(state: LiveState, ledgerRows: readonly LedgerRow[]): void {
-  assert.equal(state.modelVersion, LIVE_MODEL_VERSION, "The published state must stay v2's.");
-  const stateText = fs.readFileSync(path.join(process.cwd(), "data/live/state.json"), "utf-8");
-  assert.ok(!stateText.includes(V2M_MODEL_VERSION), "No v2m key may appear in state.json.");
+  const published = state.modelVersion === V2M_MODEL_VERSION;
+  assert.equal(state.modelVersion, publishedModelAt(state.slateEtDate).modelVersion, "The published state must be the model its slate publishes.");
   const label = seasonLabel(LIVE_SEASON);
-  const projections = path.join(process.cwd(), "data/live", siteProjectionsPath(label));
-  if (fs.existsSync(projections)) {
-    assert.ok(!fs.readFileSync(projections, "utf-8").includes(V2M_MODEL_VERSION), "No v2m key may appear in the projections.");
+  if (!published) {
+    const stateText = fs.readFileSync(path.join(process.cwd(), "data/live/state.json"), "utf-8");
+    assert.ok(!stateText.includes(V2M_MODEL_VERSION), "No v2m key may appear in state.json.");
+    const projections = path.join(process.cwd(), "data/live", siteProjectionsPath(label));
+    if (fs.existsSync(projections)) {
+      assert.ok(!fs.readFileSync(projections, "utf-8").includes(V2M_MODEL_VERSION), "No v2m key may appear in the projections.");
+    }
   }
   const v2mSeals = ledgerRows.filter((row): row is SealRow => row.type === "seal" && row.modelVersion === V2M_MODEL_VERSION);
   assert.ok(v2mSeals.every((row) => row.etDate >= V2M_FIRST_ET_DATE), "No v2m seal may precede v2m's first ET date.");
@@ -1412,6 +1423,27 @@ function checkShadowV2m(state: LiveState, ledgerRows: readonly LedgerRow[]): voi
     console.log(`Shadow v2m: ${v2mSeals.length} seal rows, no shadow file yet.`);
   }
   const index = readLiveJson<PlayerIndexFile>(sitePlayerIndexPath(label));
+  if (published) {
+    // Once v2m is published, 548 impact and expected minutes on the index are v2m's, recomputed
+    // here by the function that computed the in-testing numbers, and there is no in-testing line.
+    if (!index) return;
+    assert.equal(index.inTestingModel, undefined, "A published v2m has no in-testing numbers.");
+    const started = Date.now();
+    const numbers = inTestingFromDisk(LIVE_SEASON);
+    const wrong = index.players.filter((player) => {
+      const expected = numbers.get(player.athleteId) ?? null;
+      return expected === null
+        ? player.impact !== null || (player.expectedMinutes ?? null) !== null
+        : player.impact !== expected.impact || (player.expectedMinutes !== undefined && player.expectedMinutes !== expected.expectedMinutes);
+    });
+    assert.deepEqual(
+      wrong.slice(0, 5).map((player) => `${player.name}: ${String(player.impact)}, ${String(player.expectedMinutes)}`),
+      [],
+      "The published 548 impact and expected minutes must be v2m's, recomputed from the stored files.",
+    );
+    console.log(`Published v2m: ${index.players.length} players' 548 impact and expected minutes recomputed from the stored files in ${((Date.now() - started) / 1000).toFixed(1)}s.`);
+    return;
+  }
   if (!index || index.inTestingModel === undefined) {
     console.log("Player index carries no in-testing numbers.");
     return;
@@ -1431,7 +1463,7 @@ function checkShadowV2m(state: LiveState, ledgerRows: readonly LedgerRow[]): voi
  */
 function checkShadowV5(state: LiveState, ledgerRows: readonly LedgerRow[]): void {
   assert.deepEqual(v5ParamsProblems(), [], "v5's s3 must equal docs/live/v5-fit.json.");
-  assert.equal(state.modelVersion, LIVE_MODEL_VERSION, "The published state must stay v2's.");
+  assert.equal(state.modelVersion, publishedModelAt(state.slateEtDate).modelVersion, "The published state must be v2's (v2m's from its publication date), never v5's.");
   const stateText = fs.readFileSync(path.join(process.cwd(), "data/live/state.json"), "utf-8");
   assert.ok(!stateText.includes(V5_MODEL_VERSION), "No v5 key may appear in state.json.");
   const projections = path.join(process.cwd(), "data/live", siteProjectionsPath(seasonLabel(LIVE_SEASON)));
@@ -1462,7 +1494,7 @@ function checkShadowV4(state: LiveState, ledgerRows: readonly LedgerRow[]): void
   const fit = JSON.parse(fs.readFileSync(path.join(process.cwd(), "docs/live/v4-fit.json"), "utf-8"));
   assert.deepEqual(V4_FROZEN.ratings, fit.frozen.ratings, "v4 rating parameters must equal docs/live/v4-fit.json.");
   assert.deepEqual(V4_FROZEN.hazards, fit.hazards.frozen, "v4 hazards must equal docs/live/v4-fit.json.");
-  assert.equal(state.modelVersion, LIVE_MODEL_VERSION, "The published state must stay v2's.");
+  assert.equal(state.modelVersion, publishedModelAt(state.slateEtDate).modelVersion, "The published state must be v2's (v2m's from its publication date), never v4's.");
   const stateText = fs.readFileSync(path.join(process.cwd(), "data/live/state.json"), "utf-8");
   assert.ok(!stateText.includes(V4_MODEL_VERSION), "No v4 key may appear in state.json.");
   const projections = path.join(process.cwd(), "data/live", siteProjectionsPath(seasonLabel(LIVE_SEASON)));

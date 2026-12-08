@@ -177,7 +177,9 @@ Sources: `docs/live/registration.md`, `docs/live/evaluation-games.json`,
 `docs/live/evaluation-injury.json`, and `data/live/ledger/` (on the `live-data` branch since the cutover; `main` keeps the rows up to then). These claims appear on `/` (games and
 track record), `/odds` (season forecast) and `/how-it-works` (methodology). v2 is v1 with the
 injury adjustment; every rating parameter is shared, so the v1 claims below still describe the
-rating model. Each version's sealed record is reported separately.
+rating model. Each version's sealed record is reported separately. From `V2M_PUBLISH_ET_DATE`
+the published model is v2m (section "Expected-minutes model v2m" below); v2's claims here
+still hold for v2, which keeps sealing as a reference beside v1.
 
 **May be stated plainly, with the numbers:**
 
@@ -364,7 +366,7 @@ changes no published number. No other page mentions it.
   "548 impact".
 - That any single player's v5 strength, plus/minus reading or points are validated.
 
-## Expected-minutes model v2m (`live-2026.27-v2m`; in testing, not published)
+## Expected-minutes model v2m (`live-2026.27-v2m`; in testing, then published from `V2M_PUBLISH_ET_DATE`)
 
 Sources: `docs/live/registration-v2m.md` (the development check, Stage B and "Wiring as built"),
 `docs/live/evaluation-v2m-stage-a.json`, v2m's shadow file `site/{season}/shadow-v2m.json` and the
@@ -408,7 +410,25 @@ number everywhere.
 - That its expected minutes or any single player's v2m impact are validated or correct.
 - That v2m fixes the under-priced star absences.
 - That v2m is the published forecast, or feeds any published forecast, seal, injury list, season
-  odds or "548 impact".
+  odds or "548 impact" (until the publish date; below).
+
+**From the publish date** (`V2M_PUBLISH_ET_DATE` in `src/lib/season/params-v2m-publish.ts`,
+2026-12-15 provisionally; the registration's "Publication as built"), v2m is the published model.
+The items above that rest on its not being published (that it is not the published forecast, the
+"In testing" labels and the in-testing line on player pages) no longer apply; every other item
+still does. In addition:
+
+- May be stated: that v2m is the published model since that date, that v2 and v1 keep sealing beside
+  it as references with their own records, and that "548 impact", expected minutes, injury lists,
+  game forecasts and season odds are v2m's from that date. `/how-it-works#minutes` says what
+  changed, dated, in the words of "May be stated" above (the rule, the development check in its
+  registered wording, the record and Stage B).
+- `/record` leads with v2m's record from its first seal (Dec 12, including the seals it wrote before
+  it was published), labelled small-sample below 500 scored games, beside v2's (with its revision
+  breakdown) and v1's. Showing the three records side by side is not a comparison claim: no copy may
+  say one is ahead, and Stage B's progress and reading follow the rules above.
+- Never claim that v2m was chosen because it forecasts better, that the switch improved the
+  forecast, or that v2's record or revisions were restated (they were not).
 
 ## 548 score (Stage 1, `score-2026.27-s1`; display only)
 
