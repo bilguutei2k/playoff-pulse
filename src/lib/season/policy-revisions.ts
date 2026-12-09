@@ -55,8 +55,7 @@ export const POLICY_REVISIONS: readonly PolicyRevision[] = Object.freeze([
   }),
   Object.freeze({
     revision: 4,
-    // Provisional: replaced by the pull request's mergedAt right after the merge.
-    effectiveAt: "2026-12-10T09:00:00Z",
+    effectiveAt: "2026-12-09T05:32:40Z",
     pullRequest: 52,
     description:
       "Season odds: players not expected back charged for the rest of the season; a player on another team's report no longer charged to his old team.",
