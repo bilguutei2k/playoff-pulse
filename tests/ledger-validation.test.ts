@@ -272,7 +272,7 @@ describe("policy revisions", () => {
       [1, "2026-11-02T16:27:31Z", 8],
       [2, "2026-11-03T05:35:03Z", 9],
       [3, "2026-11-04T06:13:03Z", 15],
-      [4, "2026-12-10T09:00:00Z", 52],
+      [4, "2026-12-09T05:32:40Z", 52],
     ]);
     expect(Object.isFrozen(POLICY_REVISIONS) && POLICY_REVISIONS.every(Object.isFrozen)).toBe(true);
   });
