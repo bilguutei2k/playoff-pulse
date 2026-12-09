@@ -8,6 +8,7 @@ import * as path from "node:path";
 import {
   adjustAbsences,
   lastAppearances,
+  latestListings,
   MAX_POSTSEASON_GAMES,
   NOT_EXPECTED_BACK,
   notExpectedBackProblems,
@@ -15,7 +16,7 @@ import {
   type NotExpectedBack,
 } from "../../src/lib/season/absence-adjustments";
 import type { StoredBoxScores } from "../../src/lib/season/box-scores";
-import type { CurrentAbsence } from "../../src/lib/season/injury-model";
+import type { CurrentAbsence, ReportPoint } from "../../src/lib/season/injury-model";
 import { pendingRegularGames } from "../../src/lib/season/live-injury";
 import { policyRevisionAt } from "../../src/lib/season/policy-revisions";
 import type { TeamInjuriesFile } from "../../src/lib/season/projections";
@@ -47,12 +48,36 @@ export function checkAbsenceAdjustmentInvariants(): void {
   const current = [row(A, "away"), row(A, "back"), row(A, "moved"), row(B, "moved", 2), row(A, "both"), row(C, "both"), row(C, "plain")];
   const frozenCopy = JSON.stringify(current);
   const pending = { ...pendingRegularGames([]), [A]: 5, [B]: 5, [C]: 5 };
-  const adjusted = adjustAbsences(current, {
-    latestRows: new Map([
-      [A, [{ athleteId: "away" }, { athleteId: "both" }]],
-      [B, [{ athleteId: "moved" }]],
-      [C, [{ athleteId: "both" }, { athleteId: null }]],
+  const point = (at: string, rows: Array<[string, string | null]>): ReportPoint => ({
+    at,
+    notSubmitted: [],
+    rows: rows.map(([teamId, athleteId]) => ({ teamId, athleteId, status: "O", reason: "" })),
+  });
+
+  // A player's listing is the latest report naming him since his last box score, and a later report that
+  // leaves him off does not clear it: a team's newest report only covers that team's next game.
+  const listings = latestListings(
+    [
+      point("2026-12-01T17:30", [[A, "moved"], [A, "stale"]]),
+      point("2026-12-03T17:30", [[A, "away"], [A, "both"], [B, "moved"], [C, "both"], [C, null]]),
+      null,
+      point("2026-12-05T17:30", [[B, "other"]]),
+      point("2026-12-06T17:30", [[B, "returned"]]),
+      point("2026-12-08T17:30", [[C, "returned"]]),
+    ],
+    new Map([
+      ["stale", "2026-12-02"],
+      ["returned", "2026-12-06"],
     ]),
+  );
+  assert.deepEqual(listings.get("moved"), { at: "2026-12-03T17:30", teamIds: [B] }, "A later listing by another team replaces the old one.");
+  assert.deepEqual(listings.get("both")?.teamIds, [A, C], "Two teams on the same report both list him, in league order.");
+  assert.equal(listings.get("stale"), undefined, "A listing from before his last box score is ignored.");
+  assert.deepEqual(listings.get("returned"), { at: "2026-12-08T17:30", teamIds: [C] }, "A listing on his last box score's ET date is ignored; a later one counts.");
+  assert.deepEqual([...listings.keys()].sort(), ["away", "both", "moved", "other", "returned"], "Unmatched rows are not listings.");
+
+  const adjusted = adjustAbsences(current, {
+    listings,
     pending,
     lastAppearance: new Map([
       ["away", "2026-11-06"],
@@ -89,7 +114,7 @@ export function checkAbsenceAdjustmentInvariants(): void {
     homeScore: null,
     awayScore: null,
   }));
-  const only = adjustAbsences([row(A, "away")], { latestRows: new Map(), pending: pendingRegularGames(games), lastAppearance: new Map(), notExpectedBack: list });
+  const only = adjustAbsences([row(A, "away")], { listings: new Map(), pending: pendingRegularGames(games), lastAppearance: new Map(), notExpectedBack: list });
   const spread = seasonAvailabilityFrom(only.current, games);
   assert.deepEqual(spread.simulation.regular[A], [2, 2, 2, 2, 2], "A not-expected-back player costs every pending game.");
   assert.equal(spread.simulation.postseason[A], 2, "A not-expected-back player costs every postseason game.");

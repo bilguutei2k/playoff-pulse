@@ -214,7 +214,7 @@ rating model. Each version's sealed record is reported separately.
   Porziņģis) is charged in the season odds for every remaining game. That list is the owner's
   judgement from public news, not a model output, and must be described that way. Since revision 4
   the season odds, projections and team injury lists also stop charging a player to his old team
-  once another team's report lists him; seals are unchanged, so an old team that has not filed its
+  once the latest report to list him is another team's; seals are unchanged, so an old team that has not filed its
   report is still charged for him at a seal (and in that slate's projection), and the ratings
   credit his absence to the old team until he plays for the new one. It does not simulate
   unknown future injuries (no claim that they cancel out), redistribute minutes, or model
@@ -235,7 +235,7 @@ rating model. Each version's sealed record is reported separately.
 - Known defects until the next model version, shown as "Known issues" on `/how-it-works`: an
   absence still running when the regular season ends costs its team in every simulated playoff
   game; a box-score-inferred absence can outlive the player's time on the team or in the rotation
-  (since revision 4, not in the season odds once another team's report lists him);
+  (since revision 4, not in the season odds once the latest report to list him is another team's);
   the return table conditions on another missed game, so an inferred absence always costs the next
   game in full. The return table is a heuristic, not a validated medical estimate.
 - In the test, the market remained ahead on the 978 games with a stored ESPN spread (its timing
