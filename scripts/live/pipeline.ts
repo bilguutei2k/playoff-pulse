@@ -26,13 +26,20 @@ import {
   applyLatestReport,
   forgetEarlierSeasonReports,
   injuryModelHash,
+  pendingRegularGames,
   publishAbsences,
   replayFullStrength,
-  seasonAvailability,
   sealInjuryGames,
   type InjuryModel,
   type InjurySealDecision,
 } from "../../src/lib/season/live-injury";
+import { currentAbsences } from "../../src/lib/season/injury-model";
+import {
+  adjustAbsences,
+  labelPublishedAbsences,
+  lastAppearances,
+  seasonAvailabilityFrom,
+} from "../../src/lib/season/absence-adjustments";
 import {
   chooseReport,
   reportProblem,
@@ -671,7 +678,28 @@ async function main(): Promise<void> {
       .filter((game) => game.status !== "final")
       .flatMap((game) => [game.homeId, game.awayId]),
   );
-  const availability = seasonAvailability(display.tracker, MODEL, seasonGames);
+  // Policy revision 4 (absence-adjustments.ts): the engine's current absences without
+  // players another team's report now lists, and with not-expected-back players charged
+  // to the end of the season. The season odds, the state's absences, projections and team
+  // injury lists all take this one list; seals never read it.
+  const absenceAdjustment = adjustAbsences(currentAbsences(display.tracker, MODEL.injury, MODEL.survival), {
+    latestRows: display.tracker.latestRows,
+    pending: pendingRegularGames(seasonGames),
+    lastAppearance: lastAppearances(seasonGames, live.source.boxScores),
+  });
+  for (const row of absenceAdjustment.moved) {
+    log(`absences: ${live.nameOf(row.athleteId) ?? row.athleteId} no longer counted for team ${row.teamId}: on team ${row.listedBy.join(", ")}'s latest report`);
+  }
+  for (const entry of absenceAdjustment.applied) {
+    log(`absences: ${live.nameOf(entry.athleteId) ?? entry.athleteId} not expected back, charged for the rest of the season`);
+  }
+  for (const entry of absenceAdjustment.idle) {
+    log(`absences: not-expected-back ${live.nameOf(entry.athleteId) ?? entry.athleteId} is not a current absence of team ${entry.teamId}; nothing to apply`);
+  }
+  for (const entry of absenceAdjustment.lapsed) {
+    log(`absences: not-expected-back ${live.nameOf(entry.athleteId) ?? entry.athleteId} lapsed: in a box score on ${entry.appearedEtDate}; remove the entry`);
+  }
+  const availability = seasonAvailabilityFrom(absenceAdjustment.current, seasonGames);
   const forecast = roundForecast(
     simulateSeason({
       season: SEASON,
@@ -687,7 +715,10 @@ async function main(): Promise<void> {
       absences: availability.simulation,
     }),
   );
-  const absences = publishAbsences(availability.current, display.tracker, live.nameOf);
+  const absences = labelPublishedAbsences(
+    publishAbsences(availability.current, display.tracker, live.nameOf),
+    absenceAdjustment.applied,
+  );
   const absencePoints = Object.fromEntries(
     SEASON_TEAMS.map((team) => [team.id, roundValue(availability.absencePoints[team.id], 3)]),
   );
@@ -859,6 +890,7 @@ async function main(): Promise<void> {
       model: MODEL,
       tracker: display.tracker,
       current: availability.current,
+      absenceAdjustment,
       slateReport:
         reportInUse.point && chosen.at && reportDay
           ? { etDate: slate, point: reportInUse.point, stale: chosen.stale, file: reportDay.reports[chosen.at]?.file ?? null }
@@ -1256,6 +1288,18 @@ async function main(): Promise<void> {
     ...(shadowV5Problem ? { shadowV5Problem } : {}),
     // Only when v2m failed, independent of v4's and v5's: absent otherwise, so health.json is unchanged by v2m.
     ...(shadowV2mProblem ? { shadowV2mProblem } : {}),
+    // Only when a not-expected-back entry lapsed (he played again): absent otherwise. Not an
+    // alert; the entry is removed by a pull request (AGENTS.md, live rules).
+    ...(absenceAdjustment.lapsed.length > 0
+      ? {
+          notExpectedBackLapsed: absenceAdjustment.lapsed.map((entry) => ({
+            athleteId: entry.athleteId,
+            teamId: entry.teamId,
+            since: entry.since,
+            appearedEtDate: entry.appearedEtDate,
+          })),
+        }
+      : {}),
     // Only when the published odds history left stored snapshots out: absent otherwise. Not an alert.
     ...(oddsHistorySkipped.length > 0 ? { oddsHistorySkipped } : {}),
   };

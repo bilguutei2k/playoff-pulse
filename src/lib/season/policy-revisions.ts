@@ -6,6 +6,14 @@
 // from its `issuedAt` through this table, and verify:ledger checks a stored value
 // against the derived one. The registered injury test covers revision 0's final-point
 // endpoint only.
+//
+// Appending a row: its `effectiveAt` must end up as the pull request's `mergedAt`, and no
+// v2 seal may store a revision the table disagrees with. A seal stores
+// `policyRevisionAt(issuedAt)` from the code it ran, so the pull request carries a
+// provisional `effectiveAt` inside a window with no seals (04:00 to 10:00 UTC), is merged in
+// that same window before it, and a follow-up commit then sets the exact `mergedAt`. No seal
+// falls between the two times, so the rows stored before, between and after agree with the
+// table either way (docs/live/registration.md, 2026-12-08).
 
 import type { SealRow } from "@/lib/season/types";
 
@@ -44,6 +52,14 @@ export const POLICY_REVISIONS: readonly PolicyRevision[] = Object.freeze([
     effectiveAt: "2026-11-04T06:13:03Z",
     pullRequest: 15,
     description: "Next-slate evening reports stored; projections with the injury term.",
+  }),
+  Object.freeze({
+    revision: 4,
+    // Provisional: replaced by the pull request's mergedAt right after the merge.
+    effectiveAt: "2026-12-10T09:00:00Z",
+    pullRequest: 52,
+    description:
+      "Season odds: players not expected back charged for the rest of the season; a player on another team's report no longer charged to his old team.",
   }),
 ]);
 

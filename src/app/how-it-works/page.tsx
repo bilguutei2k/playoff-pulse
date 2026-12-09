@@ -201,7 +201,8 @@ export default async function HowItWorksPage() {
               <strong>Known issues.</strong> Three confirmed defects in{" "}
               <Version>{LIVE_MODEL_VERSION}</Version>&apos;s injury handling stay until the next model version: a
               player still expected out when the regular season ends costs his team in every simulated playoff game,
-              a player inferred out from box scores can stay counted after he has left the team or the rotation, and
+              a player inferred out from box scores can stay counted after he has left the team or the rotation
+              (since policy revision 4, not once another team&apos;s report lists him), and
               the return table assumes an absent player misses at least one more game.{" "}
               <a href="#known-issues" className="pp-link">
                 The known issues in full
@@ -324,7 +325,9 @@ export default async function HowItWorksPage() {
               </li>
               <li>
                 A player inferred to be out from box scores, not from the report, can stay counted as out after he has
-                left the team or the rotation.
+                left the team or the rotation. Since policy revision 4 the season odds stop counting him for his old
+                team once another team&apos;s report lists him; until he plays for the new team, the ratings still
+                credit his absence to the old one.
               </li>
               <li>
                 The table of how many more games an absent player misses answers the wrong question: it assumes he
@@ -393,6 +396,15 @@ export default async function HowItWorksPage() {
               </a>{" "}
               are in how it is built and used. ESPN&apos;s estimated
               return dates are stored at every update for later study, but never used.
+            </p>
+            <p>
+              <strong className="text-ink">Not expected back.</strong> Since policy revision 4, a player
+              the site judges, from public news, will not play again this season is charged in the season odds for every
+              remaining game, playoffs included, instead of the return table&apos;s estimate. The list is kept by
+              hand in the site&apos;s code and changed only through a reviewed pull request; today it holds Kristaps
+              Porziņģis, who stepped away from the Warriors on November 6. A listed player who appears in a box
+              score again stops being treated this way on his own. Seals are unchanged: they count him by the
+              report&apos;s status, as before.
             </p>
             <p>
               <strong className="text-ink">The test.</strong> The adjustment
@@ -548,10 +560,13 @@ export default async function HowItWorksPage() {
 
           <Section id="policy-revisions">
             <p>
-              <Version>{LIVE_MODEL_VERSION}</Version> keeps one version and one record. Changes to how it seals made
-              after its registered test do not start a new version; each is a policy revision, in force from the
+              <Version>{LIVE_MODEL_VERSION}</Version> keeps one version and one record. Changes to how it seals, or to
+              how its season odds count absences, made after its registered test do not start a new version; each is
+              a policy revision, in force from the
               moment its pull request was merged. A seal&apos;s revision is the one in force when it was issued: seals
               since November 6, 2026 store it, and older seals are labeled by their issue time, never rewritten.
+              Revision 4 changes only the season odds, projections and injury lists: a seal issued under it is
+              computed exactly as under revision 3.
             </p>
             <TableScroll label="Policy revisions" className="rounded-lg border border-line bg-panel">
               <table className="pp-table">
@@ -621,7 +636,9 @@ export default async function HowItWorksPage() {
                 known issue
               </a>
               : a player still expected out when the regular season ends costs his team in every simulated
-              playoff game. Injuries that have not happened yet are not simulated, and how much leaving them out
+              playoff game. A player not expected back this season costs his team in every remaining game, and a
+              player another team&apos;s report now lists no longer costs his old team (both since policy revision
+              4). Injuries that have not happened yet are not simulated, and how much leaving them out
               changes the season and title odds has not been measured.{" "}
               <SiteLink href="/odds#absences-title" className="pp-link">
                 Who is counted as out

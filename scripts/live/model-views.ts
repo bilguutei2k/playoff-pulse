@@ -28,6 +28,7 @@ import {
   SCORE_ON_COURT_REPLACEMENT,
 } from "../../src/lib/score/params";
 import type { InjuryModel } from "../../src/lib/season/live-injury";
+import { labelTeamInjuries, type AbsenceAdjustment } from "../../src/lib/season/absence-adjustments";
 import {
   buildOddsHistory,
   oddsHistoryProblems,
@@ -245,6 +246,8 @@ export function buildModelViews(input: {
   model: InjuryModel;
   tracker: AvailabilityTracker;
   current: readonly CurrentAbsence[];
+  /** Policy revision 4's adjustment that produced `current`: its labels and moved players reach the team lists. */
+  absenceAdjustment: Pick<AbsenceAdjustment<CurrentAbsence>, "applied" | "moved">;
   /** The current slate's report in use for seals, when there is one. */
   slateReport: ViewReport | null;
   /** The next ET date's latest usable report at or before now, by the seal rules. */
@@ -286,7 +289,10 @@ export function buildModelViews(input: {
   const projections = projectUpcomingGames(projectionInput);
   const files = new Map([input.slateReport, input.nextReport].flatMap((report) => (report ? [[report.etDate, report.file]] : [])));
   const teamIds = SEASON_TEAMS.map((team) => team.id);
-  const teamInjuries = teamInjuryLists({ ...projectionInput, teamIds, reportFile: (etDate) => files.get(etDate) ?? null });
+  const teamInjuries = labelTeamInjuries(
+    teamInjuryLists({ ...projectionInput, teamIds, reportFile: (etDate) => files.get(etDate) ?? null }),
+    input.absenceAdjustment,
+  );
 
   const listings: ResolvedListing[] = injuryListings({
     games: input.games,

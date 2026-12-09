@@ -183,16 +183,23 @@ function OutNow({ rows, color }: { rows: PublishedAbsence[]; color: string }) {
             <tr key={row.athleteId}>
               <th scope="row" className="!whitespace-normal text-left">
                 <PlayerLink athleteId={row.athleteId} name={row.name} />
+                {row.notExpectedBack ? (
+                  <span className="mt-0.5 block text-[13px] font-normal text-ink-2">{row.notExpectedBack.label}</span>
+                ) : null}
               </th>
               <td className="nm num">{pointsOut(row.points)}</td>
               <td>
-                <span className="flex items-center gap-0.5">
-                  {Array.from({ length: blocks }, (_, index) => (
-                    <i key={index} aria-hidden className="block h-3 w-[5px] sm:w-[7px]" style={{ background: color }} />
-                  ))}
-                  {more > 0 ? <span className="ml-1 text-[13px] text-ink-2">+{more}</span> : null}
-                  <span className="sr-only">about {Math.round(row.expectedGames)} more games</span>
-                </span>
+                {row.notExpectedBack ? (
+                  <span className="text-[13px] text-ink-2">Rest of season</span>
+                ) : (
+                  <span className="flex items-center gap-0.5">
+                    {Array.from({ length: blocks }, (_, index) => (
+                      <i key={index} aria-hidden className="block h-3 w-[5px] sm:w-[7px]" style={{ background: color }} />
+                    ))}
+                    {more > 0 ? <span className="ml-1 text-[13px] text-ink-2">+{more}</span> : null}
+                    <span className="sr-only">about {Math.round(row.expectedGames)} more games</span>
+                  </span>
+                )}
               </td>
             </tr>
           );

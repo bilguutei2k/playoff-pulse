@@ -265,13 +265,14 @@ describe("the reissue window", () => {
 });
 
 describe("policy revisions", () => {
-  it("has four frozen revisions at the pull requests' merge times", () => {
+  it("has five frozen revisions at the pull requests' merge times", () => {
     expect(POLICY_MODEL_VERSION).toBe(LIVE_MODEL_VERSION);
     expect(POLICY_REVISIONS.map((row) => [row.revision, row.effectiveAt, row.pullRequest])).toEqual([
       [0, "2026-11-02T06:57:24Z", 6],
       [1, "2026-11-02T16:27:31Z", 8],
       [2, "2026-11-03T05:35:03Z", 9],
       [3, "2026-11-04T06:13:03Z", 15],
+      [4, "2026-12-10T09:00:00Z", 52],
     ]);
     expect(Object.isFrozen(POLICY_REVISIONS) && POLICY_REVISIONS.every(Object.isFrozen)).toBe(true);
   });
@@ -400,6 +401,7 @@ describe("the record split", () => {
       { revision: 1, sealRows: 2, sealed: 1, scored: 1, brier: expect.closeTo(0.3 ** 2, 12) },
       { revision: 2, sealRows: 0, sealed: 0, scored: 0, brier: null },
       { revision: 3, sealRows: 2, sealed: 2, scored: 1, brier: expect.closeTo(0.6 ** 2, 12) },
+      { revision: 4, sealRows: 0, sealed: 0, scored: 0, brier: null },
     ]);
     expect(summary.policyRevisions!.reduce((sum, row) => sum + row.sealed, 0)).toBe(summary.sealed);
   });

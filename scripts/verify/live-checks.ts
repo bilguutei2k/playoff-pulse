@@ -15,6 +15,7 @@ import {
 import {
   absenceDetail,
   injuryModelHash,
+  pendingRegularGames,
   replayFullStrength,
   sealInjuryGames,
   type InjuryModel,
@@ -47,6 +48,8 @@ import {
 import type { Five, Stint } from "../../src/lib/score/types";
 import { scoresFrom, scoresWithOnCourt } from "../live/model-views";
 import { checkV3Invariants } from "./v3-invariants";
+import { checkAbsenceAdjustmentInvariants, checkPublishedAbsenceAdjustments } from "./absence-adjustment-checks";
+import { adjustAbsences, labelTeamInjuries, lastAppearances } from "../../src/lib/season/absence-adjustments";
 import { loadCarriedDelta, loadScorePrior } from "../live/score-prior";
 import { loadStintDays } from "../live/stint-collect";
 import {
@@ -497,7 +500,13 @@ function checkProjectionInvariants(): void {
   const outside = scheduled("projection-outside", "2026-11-25", A, C);
   const games = [...finals, today, tomorrow, later, outside];
   const replay = replayFullStrength(games, MODEL, { boxScores: (gameId) => box.get(gameId), availability: () => null }, { asOfEtDate: today.etDate });
-  const current = currentAbsences(replay.tracker, MODEL.injury, MODEL.survival);
+  // Policy revision 4's adjustment, exactly as the job applies it before the views.
+  const adjustment = adjustAbsences(currentAbsences(replay.tracker, MODEL.injury, MODEL.survival), {
+    latestRows: replay.tracker.latestRows,
+    pending: pendingRegularGames(games),
+    lastAppearance: lastAppearances(games, (gameId) => box.get(gameId)),
+  });
+  const current = adjustment.current;
   const point = (rows: Array<[string, string, "O" | "Q"]>, notSubmitted: string[] = []): ReportPoint => ({
     at: "2026-11-15T12:00",
     notSubmitted,
@@ -574,7 +583,7 @@ function checkProjectionInvariants(): void {
   assert.equal(at(nobody, later.id).basis.kind, "current-absences", "A game beyond the report slates uses current absences.");
   assert.ok(at(nobody, later.id).absencePoints.away > 0, "Current absences must reach later games.");
   // Team lists agree with the projections.
-  const lists: TeamInjuriesFile = teamInjuryLists({
+  const lists: TeamInjuriesFile = labelTeamInjuries(teamInjuryLists({
     season: 2027,
     seasonLabel: "2026-27",
     modelVersion: LIVE_MODEL_VERSION,
@@ -591,7 +600,7 @@ function checkProjectionInvariants(): void {
     nameOf: (athleteId) => athleteId,
     teamIds: SEASON_TEAMS.map((team) => team.id),
     reportFile: () => "check",
-  });
+  }), adjustment);
   assert.deepEqual(teamInjuryProblems(lists, homeOut, SEASON_TEAMS.map((team) => team.id)), [], "Team injury lists must match their projections.");
   // No projection key is ever accepted on a ledger row.
   const leaked = { type: "seal", gameId: "leak", basis: { kind: "current-absences" } } as unknown as LedgerRow;
@@ -1261,6 +1270,7 @@ export function runLiveChecks(): void {
   checkOnCourtInvariants();
   checkV3Invariants();
   checkV2mInvariants();
+  checkAbsenceAdjustmentInvariants();
 
   assert.ok(raw.schemaVersion === 1 || raw.schemaVersion === 2, "Unknown live state schema.");
   if (raw.schemaVersion === 2) checkSchemaTwoState(raw);
@@ -1350,6 +1360,14 @@ export function runLiveChecks(): void {
       )
     : [];
   checkProjections(upgradeLiveState(state), storedGames);
+  if (raw.schemaVersion === 2) {
+    checkPublishedAbsenceAdjustments(
+      upgradeLiveState(state),
+      storedGames,
+      readLiveJson<TeamInjuriesFile>(siteTeamInjuriesPath(seasonLabel(LIVE_SEASON))),
+      LIVE_SEASON,
+    );
+  }
 
   const seeding = runSeedingCheck();
   assert.deepEqual(seeding.mismatches, [], "Computed seeds must match real seasons.");
