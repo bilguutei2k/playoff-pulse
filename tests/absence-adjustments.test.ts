@@ -9,13 +9,14 @@ import {
   adjustAbsences,
   labelPublishedAbsences,
   labelTeamInjuries,
+  latestListings,
   MAX_POSTSEASON_GAMES,
   NOT_EXPECTED_BACK,
   notExpectedBackProblems,
   seasonAvailabilityFrom,
   type NotExpectedBack,
 } from "@/lib/season/absence-adjustments";
-import type { CurrentAbsence } from "@/lib/season/injury-model";
+import type { CurrentAbsence, ReportPoint } from "@/lib/season/injury-model";
 import { pendingRegularGames } from "@/lib/season/live-injury";
 import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
 import type { TeamInjuriesFile } from "@/lib/season/projections";
@@ -38,6 +39,13 @@ const absence = (teamId: string, athleteId: string, expectedGames: number, point
   class: "short",
   expectedGames,
 });
+
+const point = (at: string, rows: Array<[string, string | null]>): ReportPoint => ({
+  at,
+  notSubmitted: [],
+  rows: rows.map(([teamId, athleteId]) => ({ teamId, athleteId, status: "O", reason: "" })),
+});
+const order = (teamId: string) => SEASON_TEAMS.findIndex((team) => team.id === teamId);
 
 const scheduled = (index: number, homeId: string, awayId: string, kind: SeasonGame["kind"] = "regular"): SeasonGame => ({
   id: `g${index}`,
@@ -83,7 +91,7 @@ describe("adjustAbsences", () => {
 
   it("charges a not-expected-back player for every remaining game and the postseason", () => {
     const before = [absence(GSW, PORZINGIS, 9.49, 1.774)];
-    const { current, applied, lapsed, idle } = adjustAbsences(before, { latestRows: new Map(), pending, lastAppearance: new Map() });
+    const { current, applied, lapsed, idle } = adjustAbsences(before, { listings: new Map(), pending, lastAppearance: new Map() });
     expect(applied.map((entry) => entry.athleteId)).toEqual([PORZINGIS]);
     expect(lapsed).toEqual([]);
     expect(idle).toEqual([]);
@@ -97,29 +105,32 @@ describe("adjustAbsences", () => {
 
   it("lapses once he appears in a box score after the date, and is idle when not an absence", () => {
     const played = adjustAbsences([absence(GSW, PORZINGIS, 9.49)], {
-      latestRows: new Map(),
+      listings: new Map(),
       pending,
       lastAppearance: new Map([[PORZINGIS, "2026-12-01"]]),
     });
     expect(played.current[0].expectedGames).toBe(9.49);
     expect(played.lapsed).toEqual([{ ...NOT_EXPECTED_BACK[0], appearedEtDate: "2026-12-01" }]);
     const sameDay = adjustAbsences([absence(GSW, PORZINGIS, 9.49)], {
-      latestRows: new Map(),
+      listings: new Map(),
       pending,
       lastAppearance: new Map([[PORZINGIS, "2026-11-06"]]),
     });
     expect(sameDay.applied).toHaveLength(1);
-    const notOut = adjustAbsences([], { latestRows: new Map(), pending, lastAppearance: new Map() });
+    const notOut = adjustAbsences([], { listings: new Map(), pending, lastAppearance: new Map() });
     expect(notOut.idle.map((entry) => entry.athleteId)).toEqual([PORZINGIS]);
   });
 
   it("drops a player from his old team once another team's report lists him", () => {
     const current = [absence(NOP, MURRAY, 9.49, 1.718), absence(PHX, MURRAY, 4.73, 1.718), absence(NOP, "other", 5.82, 0.6)];
-    const latestRows = new Map([
-      [NOP, [{ athleteId: "other" }]],
-      [PHX, [{ athleteId: MURRAY }, { athleteId: null }]],
-    ]);
-    const result = adjustAbsences(current, { latestRows, pending, lastAppearance: new Map() });
+    const listings = latestListings(
+      [
+        point("2026-11-20T17:30", [[NOP, MURRAY], [NOP, "other"]]),
+        point("2026-12-03T17:30", [[PHX, MURRAY], [PHX, null], [NOP, "other"]]),
+      ],
+      new Map(),
+    );
+    const result = adjustAbsences(current, { listings, pending, lastAppearance: new Map() });
     expect(result.current.map((row) => `${row.teamId}:${row.athleteId}`)).toEqual([`${PHX}:${MURRAY}`, `${NOP}:other`]);
     expect(result.moved).toEqual([{ teamId: NOP, athleteId: MURRAY, listedBy: [PHX] }]);
     const spread = seasonAvailabilityFrom(result.current, games);
@@ -129,18 +140,44 @@ describe("adjustAbsences", () => {
 
   it("keeps both charges while both teams' reports list him", () => {
     const current = [absence(NOP, MURRAY, 9.49), absence(PHX, MURRAY, 4.73)];
-    const latestRows = new Map([
-      [NOP, [{ athleteId: MURRAY }]],
-      [PHX, [{ athleteId: MURRAY }]],
-    ]);
-    const result = adjustAbsences(current, { latestRows, pending, lastAppearance: new Map() });
+    const listings = latestListings([point("2026-12-03T17:30", [[PHX, MURRAY], [NOP, MURRAY]])], new Map());
+    expect(listings.get(MURRAY)?.teamIds).toEqual([NOP, PHX].sort((a, b) => order(a) - order(b)));
+    const result = adjustAbsences(current, { listings, pending, lastAppearance: new Map() });
     expect(result.current).toEqual(current);
     expect(result.moved).toEqual([]);
   });
 
+  it("keeps the move after his new team's next report leaves him off", () => {
+    // The 2026-12-09 defect: Phoenix's newest report (an empty one) replaced the rows that named him.
+    const listings = latestListings(
+      [
+        point("2026-11-20T17:30", [[NOP, MURRAY]]),
+        point("2026-12-03T17:30", [[PHX, MURRAY]]),
+        { at: "2026-12-09T17:30", notSubmitted: [], rows: [] },
+        point("2026-12-09T17:30", [[NOP, "other"]]),
+        null,
+      ],
+      new Map(),
+    );
+    expect(listings.get(MURRAY)).toEqual({ at: "2026-12-03T17:30", teamIds: [PHX] });
+    const result = adjustAbsences([absence(NOP, MURRAY, 9.49, 1.718)], { listings, pending, lastAppearance: new Map() });
+    expect(result.current).toEqual([]);
+    expect(result.moved).toEqual([{ teamId: NOP, athleteId: MURRAY, listedBy: [PHX] }]);
+  });
+
+  it("keeps the charge when his old team lists him again later, and ignores listings before his last game", () => {
+    const back = latestListings([point("2026-12-03T17:30", [[PHX, MURRAY]]), point("2026-12-05T17:30", [[NOP, MURRAY]])], new Map());
+    expect(adjustAbsences([absence(NOP, MURRAY, 9.49)], { listings: back, pending, lastAppearance: new Map() }).moved).toEqual([]);
+    const played = latestListings(
+      [point("2026-12-03T17:30", [[PHX, MURRAY]]), point("2026-12-05T17:30", [[NOP, MURRAY]])],
+      new Map([[MURRAY, "2026-12-05"]]),
+    );
+    expect(played.has(MURRAY)).toBe(false);
+  });
+
   it("drops a moved not-expected-back player from his old team instead of charging him there", () => {
     const result = adjustAbsences([absence(GSW, PORZINGIS, 9.49)], {
-      latestRows: new Map([[PHX, [{ athleteId: PORZINGIS }]]]),
+      listings: latestListings([point("2026-12-03T17:30", [[PHX, PORZINGIS]])], new Map()),
       pending,
       lastAppearance: new Map(),
     });

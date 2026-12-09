@@ -575,3 +575,17 @@ to 10:00 UTC, 11 PM to 5 AM Eastern: the last final seals fall before 04:00 UTC 
 from 11:00 UTC). It is merged in that window before the provisional time, and a follow-up commit
 sets `effectiveAt` to the pull request's `mergedAt`. No v2 seal falls between the merge and the
 provisional time, so every stored row agrees with the table before and after the follow-up.
+
+**Correction (2026-12-09).** Revision 4 merged at 2026-12-09T05:32:40Z, and its first runs dropped
+Murray from New Orleans in the season odds. But rule 1 read each team's newest report rows, and the
+pipeline replaces those with the run's report for every team on the slate. A report can name no one
+for a team (the first report for Dec 10 had no rows and listed all 26 teams as not yet submitted),
+and a player can come off a report before he plays, so on any run whose report did not name him
+under Phoenix, no team would list him and the charge would return to New Orleans until he played
+for Phoenix. Rule 1 now reads each player's latest listing: the newest stored report point (any
+game's morning or final point, or the run's report) that names him after the ET date of his last
+box score. A team's absence is dropped when that listing names another team and not this one; a
+newer report that leaves him off does not clear it, and a player both teams list on the same report
+stays with both. On the data of 2026-12-09 it drops the same one charge, Murray from New Orleans. It
+stays revision 4: it changes no seal, no ledger row and no `effectiveAt`, only the season odds, the
+state's absences, projections and team injury lists from the correction's merge.

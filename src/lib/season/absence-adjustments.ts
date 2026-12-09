@@ -6,11 +6,14 @@
 // (and an unfiled side's current absences) through the frozen engine, exactly as before.
 //
 // Two rules, in this order:
-//   1. Moved players. A team no longer carries an absence for a player its own latest
-//      report rows do not list when another team's latest report rows list him: he has
-//      joined that team, which charges him itself if he is out. A player listed by both
-//      teams keeps both charges, because each team's own report is its word on its roster
-//      and this rule only removes a charge inferred from box scores.
+//   1. Moved players. A team no longer carries an absence for a player whose most recent
+//      injury-report listing since his last box-score appearance is with other teams only:
+//      he has joined that team, which charges him itself if he is out. The listing is the
+//      latest across the season's stored report points, not only the latest report, so the
+//      move holds between slates and on nights the new team's report omits him or is not
+//      filed (2026-12-09 correction). A player whose latest listing names both teams keeps
+//      both charges, because each team's own report is its word on its roster and this rule
+//      only removes a charge inferred from box scores.
 //   2. Not expected back. A player on `NOT_EXPECTED_BACK` whom his team still has as an
 //      absence is charged for every remaining game, regular season and postseason, instead
 //      of the return table's estimate. An entry stops applying by itself once he appears in
@@ -21,7 +24,7 @@
 // takes the same adjustment once it is published.
 
 import type { StoredLine } from "@/lib/season/box-scores";
-import { simulationAbsences, type CurrentAbsence } from "@/lib/season/injury-model";
+import { simulationAbsences, type CurrentAbsence, type ReportPoint } from "@/lib/season/injury-model";
 import { pendingRegularGames } from "@/lib/season/live-injury";
 import type { SimulationAbsences } from "@/lib/season/simulate";
 import { SEASON_TEAMS } from "@/lib/season/teams";
@@ -64,8 +67,8 @@ export const MAX_POSTSEASON_GAMES = 30;
 export type AbsenceLike = { teamId: string; athleteId: string; expectedGames: number };
 
 export type AbsenceAdjustmentInput = {
-  /** Each team's latest report rows, as the published replay's tracker holds them. */
-  latestRows: ReadonlyMap<string, readonly { athleteId: string | null }[]>;
+  /** Each player's latest report listing since his last box-score appearance (`latestListings`). */
+  listings: ReadonlyMap<string, PlayerListing>;
   /** Pending regular-season games by team (`pendingRegularGames`). */
   pending: Readonly<Record<string, number>>;
   /** Each player's latest live-season box-score appearance, ET date (`lastAppearances`). */
@@ -78,7 +81,7 @@ export type MovedAbsence = {
   /** The team that no longer carries him. */
   teamId: string;
   athleteId: string;
-  /** Teams whose latest report rows list him, in `SEASON_TEAMS` order. */
+  /** Teams his latest listing names, in `SEASON_TEAMS` order. */
   listedBy: string[];
 };
 
@@ -117,16 +120,44 @@ export function lastAppearances(
   return latest;
 }
 
+/** A player's most recent injury-report listing: the report's time and the teams listing him then. */
+export type PlayerListing = { at: string; teamIds: string[] };
+
+/**
+ * Each player's most recent listing on any of `points` (report times are Eastern wall clock,
+ * so they order as strings), counting only reports on a later ET date than his last box-score
+ * appearance: a listing from before he last played says nothing about where he is now. Teams
+ * listing him at that same latest time are all kept, in `SEASON_TEAMS` order.
+ */
+export function latestListings(
+  points: Iterable<ReportPoint | null | undefined>,
+  lastAppearance: ReadonlyMap<string, string>,
+): Map<string, PlayerListing> {
+  const latest = new Map<string, { at: string; teams: Set<string> }>();
+  for (const point of points) {
+    if (!point) continue;
+    for (const row of point.rows) {
+      if (row.athleteId === null) continue;
+      const appeared = lastAppearance.get(row.athleteId);
+      if (appeared !== undefined && point.at.slice(0, 10) <= appeared) continue;
+      const seen = latest.get(row.athleteId);
+      if (seen === undefined || point.at > seen.at) latest.set(row.athleteId, { at: point.at, teams: new Set([row.teamId]) });
+      else if (point.at === seen.at) seen.teams.add(row.teamId);
+    }
+  }
+  const order = SEASON_TEAMS.map((team) => team.id);
+  return new Map(
+    [...latest].map(([athleteId, { at, teams }]) => [athleteId, { at, teamIds: order.filter((teamId) => teams.has(teamId)) }]),
+  );
+}
+
 /** Both rules, applied to the engine's current absences. The input list is not changed. */
 export function adjustAbsences<A extends AbsenceLike>(
   current: readonly A[],
   input: AbsenceAdjustmentInput,
 ): AbsenceAdjustment<A> {
   const list = input.notExpectedBack ?? NOT_EXPECTED_BACK;
-  const listedBy = (athleteId: string) =>
-    SEASON_TEAMS.map((team) => team.id).filter((teamId) =>
-      (input.latestRows.get(teamId) ?? []).some((row) => row.athleteId === athleteId),
-    );
+  const listedBy = (athleteId: string) => input.listings.get(athleteId)?.teamIds ?? [];
 
   const moved: MovedAbsence[] = [];
   const kept: A[] = [];

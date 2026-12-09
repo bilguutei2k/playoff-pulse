@@ -49,7 +49,7 @@ import type { Five, Stint } from "../../src/lib/score/types";
 import { scoresFrom, scoresWithOnCourt } from "../live/model-views";
 import { checkV3Invariants } from "./v3-invariants";
 import { checkAbsenceAdjustmentInvariants, checkPublishedAbsenceAdjustments } from "./absence-adjustment-checks";
-import { adjustAbsences, labelTeamInjuries, lastAppearances } from "../../src/lib/season/absence-adjustments";
+import { adjustAbsences, labelTeamInjuries, lastAppearances, latestListings } from "../../src/lib/season/absence-adjustments";
 import { loadCarriedDelta, loadScorePrior } from "../live/score-prior";
 import { loadStintDays } from "../live/stint-collect";
 import {
@@ -501,10 +501,12 @@ function checkProjectionInvariants(): void {
   const games = [...finals, today, tomorrow, later, outside];
   const replay = replayFullStrength(games, MODEL, { boxScores: (gameId) => box.get(gameId), availability: () => null }, { asOfEtDate: today.etDate });
   // Policy revision 4's adjustment, exactly as the job applies it before the views.
+  // This synthetic season has no report points, so no player's listing moves him.
+  const lastAppearance = lastAppearances(games, (gameId) => box.get(gameId));
   const adjustment = adjustAbsences(currentAbsences(replay.tracker, MODEL.injury, MODEL.survival), {
-    latestRows: replay.tracker.latestRows,
+    listings: latestListings([], lastAppearance),
     pending: pendingRegularGames(games),
-    lastAppearance: lastAppearances(games, (gameId) => box.get(gameId)),
+    lastAppearance,
   });
   const current = adjustment.current;
   const point = (rows: Array<[string, string, "O" | "Q"]>, notSubmitted: string[] = []): ReportPoint => ({
