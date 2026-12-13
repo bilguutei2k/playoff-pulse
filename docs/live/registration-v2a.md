@@ -27,8 +27,8 @@ step (PR B), and publication is the owner's decision.
   repository, in a separate worktree at origin/main `594049073` with no changes to the repo, and wrote its scripts and
   outputs to `/Users/bilguutei/dev/548-review-research/`.
 - **The record is committed unchanged** in `docs/live/research/2026-12-13-review/`:
-  - `research-protocol.md` (SHA-256 above) and `run-log.md` (the lead's log, as it stood when this registration was
-    written);
+  - `research-protocol.md` (SHA-256 above) and `run-log.md`, the lead's log. The committed `run-log.md` is a
+    snapshot as of the registration commit; later entries live outside the repository, in the owner's review folder;
   - the review's verified summary (`summary.md`), the lead's decision memo (`decision-memo.md`), Neon's two rulings
     (`neon-decisions.md`, `neon-decisions-2.md`) and the lead's second ruling request (`ruling-request-2.md`);
   - `research/`: the research batch's scripts, reports and machine-readable results, exactly as written. Two CSVs
@@ -58,9 +58,9 @@ step (PR B), and publication is the owner's decision.
   `research/d3/harness-first-run-strict-check.json`.
 - **D4 and D5** ran in the same batch (training era 2010-20 for D4; the same development seasons for D5). Neither
   bears on the table. Their results are in the research register (`docs/live/research/README.md`).
-- **The builder's, before this registration (2026-12-13):** two `--smoke` runs of `scripts/live/evaluate-v2a.ts`,
+- **The builder's, before this registration (2026-12-13):** three `--smoke` runs of `scripts/live/evaluate-v2a.ts`,
   which recomputes D3's B0 and B1 arms with the repository's code. Every number it forms already exists in the
-  research output; both matched all of them with a difference of exactly 0 (below). No other forecast was computed, and
+  research output; all three matched all of them with a difference of exactly 0 (below). No other forecast was computed, and
   nothing on any closed or live season.
 - **Not looked at, by anyone:** any v2a forecast on the live 2026-27 season; anything on 2024-25 or 2025-26.
 
@@ -76,8 +76,8 @@ no policy revision is appended.
 - **Expected minutes** are v2m's, `expectedMinutesOf(book, athleteId, V2M_INJURY_PARAMS)` from
   `injury-model-v2m.ts`, as they stand when the seal is priced (games before its ET date). An unknown player has 0.
 - **Bands, half-open:** band 0 is under 15 minutes, band 1 is 15 to under 24, band 2 is 24 and over.
-- **Weight:** Q, P and A take their band's rate from the table below. O and D take one rate each, whatever the
-  minutes.
+- **Weight:** Q, P and A take their band's rate from the table below. O and D take v2m's rate (0.999 and
+  0.9834), whatever the minutes.
 - **Charge:** a listed player adds `weight × lostValue` (v2m's lost value) to his team's expected absence, in report
   order, exactly where v2m adds `statusTable[status] × lostValue`. Impact is `beta × charge`, beta 0.4.
 - **Unexpected listing** (a status code outside O, D, Q, P, A, or a Q/P/A listing whose expected minutes are not a
@@ -124,7 +124,9 @@ Fitting rule (the protocol's, Neon's builder note 1): the population and point o
 before tip, qualifying regular-season games, the listing resolved to an athlete and his team's box score present);
 within each band, adjacent statuses pooled in the order Q, P, A until absence never rises as status improves; a cell
 with fewer than 30 listings pooled with its neighbouring band toward 15-24 (never needed: no cell was under 30, in
-any fold or in the final fit). O and D take v2's unbanded rule on the same three seasons.
+any fold or in the final fit). **O and D are v2m's weights (0.999 and 0.9834)**, so v2a differs from v2m only in the
+Q, P and A cells; the research's development-data refit of them (0.998950 and 0.983412) differs by under 0.00005 and
+is not used.
 
 | Status | Band | n | Did not play | Raw | Weight (pooled) | v2m's weight |
 |---|---|---:|---:|---:|---:|---:|
@@ -137,10 +139,10 @@ any fold or in the final fit). O and D take v2's unbanded rule on the same three
 | A | < 15 | 1,111 | 610 | 0.5491 | 0.5233 (P+A) | 0.1863 |
 | A | 15-24 | 613 | 96 | 0.1566 | 0.1352 (P+A) | 0.1863 |
 | A | ≥ 24 | 1,495 | 20 | 0.0134 | 0.0134 | 0.1863 |
-| O | all | 27,620 | 27,591 | 0.99895 | 0.99895 | 0.999 |
-| D | all | 422 | 415 | 0.98341 | 0.98341 | 0.9834 |
+| O | all | | | | 0.999 (v2m's) | 0.999 |
+| D | all | | | | 0.9834 (v2m's) | 0.9834 |
 
-At full precision, as frozen (status, band, n, did not play, weight):
+At full precision, as frozen (status, band, n, did not play, weight; O and D carry v2m's weight and no counts):
 
 ```v2a-table
 Q <15 765 578 0.7555555555555555
@@ -152,13 +154,14 @@ P >=24 785 27 0.034394904458598725
 A <15 1111 610 0.5233118971061094
 A 15-24 613 96 0.13523131672597866
 A >=24 1495 20 0.013377926421404682
-O all 27620 27591 0.998950036205648
-D all 422 415 0.9834123222748815
+O all - - 0.999
+D all - - 0.9834
 ```
 
 The P and A weights below 24 minutes are their pooled cell's ratio: (41 + 610) / (133 + 1,111) and (18 + 96) /
-(230 + 613). Copied from `research/d3/results.json` (`finalBandedTableAllThreeSeasons.byV2mMinutes.table` for Q, P, A;
-`inSampleUnbanded.table` for O and D), and recomputed bit for bit by `evaluate-v2a.ts`.
+(230 + 613). The Q, P and A weights are copied from `research/d3/results.json`
+(`finalBandedTableAllThreeSeasons.byV2mMinutes.table`) and recomputed bit for bit by `evaluate-v2a.ts`; O and D equal
+v2's `INJURY_STATUS_TABLE`, which v2m uses.
 
 The leave-one-season-out tables the check used are in `research/d3/report.md` ("By fold") and `results.json →
 folds`. In every band of every fold the pooling was the same: P+A pooled under 24 minutes, Q, P and A separate at 24
@@ -171,10 +174,8 @@ and over.
   (D and Q identical). `dev-data.ts`'s name index leaves out the closed seasons' identities, so a few listings v2's
   original fit resolved stay unresolved here (O 27,620 against 27,765 rows; A 3,219 against 3,221). It is the
   development-data constraint, not a harness fault. The check's B0 arm is a refit by the same rule, so the comparison
-  is like for like. Two consequences for v2a: its O and D weights are the development-data values (0.998950 and
-  0.983412 against v2m's 0.999 and 0.9834), so an O or D listing is charged at most 0.005% differently from v2m; and
-  every banded weight was fitted on the same slightly smaller index. v4's registered status table
-  (`params-v4.ts`) carries the same development-data values (O 0.998950, D 0.983412, P = A 0.185940).
+  is like for like. For v2a: every banded weight was fitted on the same slightly smaller index; O and D are not
+  taken from the refit (they are v2m's, above).
 - **Side effect under 15 minutes.** Listings with low expected minutes are charged more than under v2m: P and A at
   0.523 against 0.1863 (about 0.19), and Q at 0.756 against 0.4827. Their lost values are small and often zero, so
   their effect on the margin is small, but the per-player charge rises, and with it the drivers stored on a seal. If
@@ -234,14 +235,16 @@ The output is committed unchanged, pass or fail. `--smoke <file>` does the same 
   table the same path must equal the engine's own final probability exactly.
 - **Pass ("reproduced")** requires every per-game B0 and B1 probability and every full-precision table value within
   1e-9 of the research output, every rounded value equal after the research output's rounding (B1 − B0 pooled and by
-  season with intervals, log loss, slopes, every arm metric, the correctness gain), the final table equal to
-  `V2A_STATUS_TABLE` exactly, and these tests passing at the commit: `tests/injury-model-v2a.test.ts`,
+  season with intervals, log loss, slopes, every arm metric, the correctness gain), the final table's Q, P and A
+  cells equal to `V2A_STATUS_TABLE`'s bit for bit and its O and D equal to v2m's (`INJURY_STATUS_TABLE`), and these tests passing at the commit: `tests/injury-model-v2a.test.ts`,
   `tests/v2a-params.test.ts`, `tests/v2a-isolation.test.ts`, `tests/injury-model-v2m.test.ts`,
   `tests/v2m-params.test.ts`. Anything else is "failed".
-- **The builder's smoke runs before this registration** (disclosed above), on the same code: 66 reproduction
-  checks, every one passed with a difference of exactly 0 (per-game B0 and B1 included); B1 − B0 −0.0002342
-  (−0.0005819, +0.0000982); slopes 0.8327 and 0.8326; correctness gain 0.1861 → 0.0213 on 2,233 listings. The first
-  run's test step failed only because the v2a test files did not exist yet; the second passed it (5 files, 68 tests).
+- **The builder's smoke runs before this registration** (disclosed above): every reproduction check passed with a
+  difference of exactly 0 (per-game B0 and B1 included); B1 − B0 −0.0002342 (−0.0005819, +0.0000982); slopes 0.8327
+  and 0.8326; correctness gain 0.1861 → 0.0213 on 2,233 listings. The first run's test step failed only because the
+  v2a test files did not exist yet; the second passed it (5 files, 68 tests). Both had O and D at the research's
+  refit. After the lead's review set O and D to v2m's weights (which the B arms never read: they use the fold
+  tables), the third run, on the registered code, passed all 67 checks and the tests.
 
 ## Stage B, the live reading (v2m's rules, against v2m; fixed now, read once)
 
@@ -315,10 +318,10 @@ v2a's files:
 
 - `src/lib/season/injury-model-v2a.ts`: `732d3b9246c20d80d6f3ef3d1a693cb153a1c73674403742c65905af9c7b9d2f`
 - `src/lib/season/live-injury-v2a.ts`: `9c1196103529f3d15a0fb1915ad147da9dd909b4c8258263cc74f91f7a1a4c51`
-- `src/lib/season/params-v2a.ts`: `9b2ea2f8e97987d8b964094cc0939c2669b0945efa23383f5bf2c8cf9b10cb10`
-- `scripts/live/evaluate-v2a.ts`: `e2fcbbfdb8955b8563721e74c7b60aea2ca29d35612bbce8918f91ca554bcf31`
+- `src/lib/season/params-v2a.ts`: `f738985af3bd41b354eb452deefea7887570308f56eb5f85c8f0adc56f8f1493`
+- `scripts/live/evaluate-v2a.ts`: `5efcd15c743d14d4d90b64cc12c1f3630a9d10f4a23c381971238f5b663435e7`
 - `tests/injury-model-v2a.test.ts`: `676608fd19fd04915102e9c1e838c3e55109074f90aca244a36a5005cb965e52`
-- `tests/v2a-params.test.ts`: `c60f4895ab27bb9388d2a3932ba9539513dc151c05f2357a51183ef6982a842c`
+- `tests/v2a-params.test.ts`: `b211c3d25af50cbf2d434b0cd6e0f6dba25f28b1f954b99b1156bb5ee03e9cff`
 - `tests/v2a-isolation.test.ts`: `9419fad12f5087d90353b12ddc0cba0143f150a4316a8433b14ee45de7cf0ce3`
 
 Files they read or rely on, as they are at this registration (v2m's registered files match the hashes in
@@ -338,7 +341,7 @@ Files they read or rely on, as they are at this registration (v2m's registered f
 - `tests/injury-model-v2m.test.ts`: `6add784b859487f7fe1e8f588fc89f2868e79fab588d85d9a0f48a6e750064a5`
 - `tests/v2m-params.test.ts`: `a29c16966601dd434f1ff0c6cc40abbd6136cc282aa4c0e545fb82105cda319a`
 
-The research record (`docs/live/research/2026-12-13-review/`), copied unchanged:
+The research record (`docs/live/research/2026-12-13-review/`), copied unchanged (`run-log.md` as a snapshot):
 
 - `decision-memo.md`: `e13f3ac26d4d9efd4b54a11218dadf97f25ff25837422cc6fd8996fc688436ec`
 - `neon-decisions-2.md`: `7daff0df80c20b22720718a1c178571aca7afc5632e942b8ee9be51994f3ace8`

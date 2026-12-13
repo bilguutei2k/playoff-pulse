@@ -37,6 +37,6 @@
   ],
   "exclude": [
     "node_modules",
-    "docs/live/research/**"
+    "docs/live/research/2026-12-13-review/**"
   ]
 }

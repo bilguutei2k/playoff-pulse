@@ -17,6 +17,7 @@ import {
 } from "@/lib/season/params-v2a";
 import { V2A_MODEL } from "@/lib/season/params-v2a-live";
 import { V2M_INJURY_PARAMS } from "@/lib/season/params-v2m";
+import { V2M_MODEL } from "@/lib/season/params-v2m-live";
 
 const registration = fs.readFileSync(path.join(process.cwd(), "docs/live/registration-v2a.md"), "utf-8");
 const blockOf = (name: string) => registration.match(new RegExp("```" + name + "\\n([\\s\\S]*?)```"))?.[1].trim().split("\n") ?? null;
@@ -71,13 +72,14 @@ describe("v2a parameters", () => {
       const top = cell(status, ">=24");
       expect(top.weight).toBe(top.absent / top.n);
     }
-    for (const status of ["O", "D"]) {
-      const flat = cell(status, "all");
-      expect(flat.weight).toBe(flat.absent / flat.n);
+    // O and D are v2m's weights, with no counts in the block.
+    for (const status of ["O", "D"] as const) {
+      const row = rows.find((entry) => entry[0] === status) as string[];
+      expect([row[2], row[3], Number(row[4])]).toEqual(["-", "-", INJURY_STATUS_TABLE[status]]);
     }
   });
 
-  it("equal the committed research output they were copied from", () => {
+  it("Q, P and A equal the committed research output they were copied from; O and D are v2m's", () => {
     const results = JSON.parse(
       fs.readFileSync(path.join(process.cwd(), "docs/live/research/2026-12-13-review/research/d3/results.json"), "utf-8"),
     );
@@ -85,8 +87,12 @@ describe("v2a parameters", () => {
     for (const status of ["Q", "P", "A"] as const) {
       BANDS.forEach((band, index) => expect(V2A_STATUS_TABLE.banded[status][index]).toBe(table[status][band]));
     }
-    expect(V2A_STATUS_TABLE.unbanded.O).toBe(results.inSampleUnbanded.table.O);
-    expect(V2A_STATUS_TABLE.unbanded.D).toBe(results.inSampleUnbanded.table.D);
+    expect(V2A_STATUS_TABLE.unbanded.O).toBe(INJURY_STATUS_TABLE.O);
+    expect(V2A_STATUS_TABLE.unbanded.D).toBe(INJURY_STATUS_TABLE.D);
+    expect(V2M_MODEL.statusTable).toBe(INJURY_STATUS_TABLE);
+    // The research's refit of O and D, not used, is within 0.00005 of v2m's.
+    expect(Math.abs(results.inSampleUnbanded.table.O - INJURY_STATUS_TABLE.O)).toBeLessThan(0.00005);
+    expect(Math.abs(results.inSampleUnbanded.table.D - INJURY_STATUS_TABLE.D)).toBeLessThan(0.00005);
     // The rounded values in the brief and the ruling.
     expect(V2A_STATUS_TABLE.banded.Q.map((value) => value.toFixed(3))).toEqual(["0.756", "0.503", "0.384"]);
     expect(V2A_STATUS_TABLE.banded.P.map((value) => value.toFixed(3))).toEqual(["0.523", "0.135", "0.034"]);

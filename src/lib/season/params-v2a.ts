@@ -5,11 +5,13 @@ import type { V2aStatusTable } from "@/lib/season/injury-model-v2a";
  * weight P(did not play | status) for Q, P and A depends on the player's v2m expected minutes at
  * that point, in three half-open bands: under 15, [15, 24), 24 and over. O and D stay unbanded.
  *
- * Every number below was fitted on the development seasons (2021-22 to 2023-24, final report point)
- * by the research run of 2026-12-13 under a protocol hashed before any number was computed
+ * The Q, P and A cells were fitted on the development seasons (2021-22 to 2023-24, final report
+ * point) by the research run of 2026-12-13 under a protocol hashed before any number was computed
  * (docs/live/research/2026-12-13-review/), and copied here at full precision from its
- * `d3/results.json` (`finalBandedTableAllThreeSeasons.byV2mMinutes` and `inSampleUnbanded`).
- * tests/v2a-params.test.ts pins them to the registration's table.
+ * `d3/results.json` (`finalBandedTableAllThreeSeasons.byV2mMinutes`). O and D are v2m's weights
+ * (v2's `INJURY_STATUS_TABLE`), so v2a differs from v2m only in the Q, P and A cells; the research's
+ * refit of them (0.998950 and 0.983412) is not used. tests/v2a-params.test.ts pins every value to
+ * the registration's table.
  */
 export const V2A_MODEL_VERSION = "live-2026.27-v2a";
 
@@ -40,8 +42,8 @@ export const V2A_SEED = "20261213";
 export const V2A_STATUS_TABLE: V2aStatusTable = Object.freeze({
   edges: Object.freeze([15, 24] as const),
   unbanded: Object.freeze({
-    O: 0.998950036205648,
-    D: 0.9834123222748815,
+    O: 0.999,
+    D: 0.9834,
   }),
   banded: Object.freeze({
     Q: Object.freeze([0.7555555555555555, 0.5027027027027027, 0.38369517058041647] as const),

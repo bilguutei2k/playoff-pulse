@@ -12,7 +12,7 @@ const eslintConfig = [
       ".t3/**",
       "drafts/**",
       // Research records committed as they ran (absolute imports into the research checkout).
-      "docs/live/research/**",
+      "docs/live/research/2026-12-13-review/**",
     ],
   },
   ...nextVitals,

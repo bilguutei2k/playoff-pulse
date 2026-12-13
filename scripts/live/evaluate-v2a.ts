@@ -4,8 +4,9 @@
 // script recomputes, with the repository's shipped code, that run's leave-one-season-out arms B0
 // (v2m, unbanded table) and B1 (v2m, banded table) and its final banded table, exactly as the
 // research script (research/scripts/d3.ts) did, and requires every number to match the research
-// output: full-precision values to 1e-9, rounded values exactly after the same rounding, and the
-// final table equal to the frozen one in params-v2a.ts. It proves the shipped code is the tested
+// output: full-precision values to 1e-9, rounded values exactly after the same rounding, the final
+// table's Q/P/A cells equal to the frozen ones in params-v2a.ts bit for bit, and its O and D equal
+// to v2m's (v2's INJURY_STATUS_TABLE). It proves the shipped code is the tested
 // code. All season data comes through scripts/live/v4/dev-data.ts (directly or via engine-run.ts),
 // which refuses 2024-25 and 2025-26; the only other files read are the committed research outputs,
 // each checked against its SHA-256 first.
@@ -488,15 +489,20 @@ for (const test of SEASONS) {
   const ours = finalBanded.table;
   const theirs = research.finalBandedTableAllThreeSeasons.byV2mMinutes;
   BANDED.forEach((s) => BANDS.forEach((band, b) => near(`final banded ${s} ${band}`, ours.banded[s as "Q" | "P" | "A"][b], theirs.table[s][band])));
-  near("final unbanded O", ours.unbanded.O, research.inSampleUnbanded.table.O);
-  near("final unbanded D", ours.unbanded.D, research.inSampleUnbanded.table.D);
+  near("final unbanded O (the research's refit; not used by v2a)", ours.unbanded.O, research.inSampleUnbanded.table.O);
+  near("final unbanded D (the research's refit; not used by v2a)", ours.unbanded.D, research.inSampleUnbanded.table.D);
   same(
     "final banded cells (n, absent)",
     BANDED.flatMap((s) => BANDS.map((band, b) => [s, band, finalBanded.raw[s][b].n, finalBanded.raw[s][b].absent])),
     theirs.cells.map((c) => [c.status, c.band, c.n, c.absent]),
   );
   same("final unbanded cells", finalUnbanded.cells, research.inSampleUnbanded.cells);
-  same("final table equals params-v2a.ts's V2A_STATUS_TABLE exactly", ours, { edges: [...V2A_STATUS_TABLE.edges], unbanded: { ...V2A_STATUS_TABLE.unbanded }, banded: { Q: [...V2A_STATUS_TABLE.banded.Q], P: [...V2A_STATUS_TABLE.banded.P], A: [...V2A_STATUS_TABLE.banded.A] } });
+  same(
+    "V2A_STATUS_TABLE's Q/P/A cells equal the research final table bit for bit",
+    { edges: ours.edges, banded: ours.banded },
+    { edges: [...V2A_STATUS_TABLE.edges], banded: { Q: [...V2A_STATUS_TABLE.banded.Q], P: [...V2A_STATUS_TABLE.banded.P], A: [...V2A_STATUS_TABLE.banded.A] } },
+  );
+  same("V2A_STATUS_TABLE's O and D equal v2m's (INJURY_STATUS_TABLE)", { ...V2A_STATUS_TABLE.unbanded }, { O: INJURY_STATUS_TABLE.O, D: INJURY_STATUS_TABLE.D });
 }
 // The comparison, at the research output's rounding.
 {
