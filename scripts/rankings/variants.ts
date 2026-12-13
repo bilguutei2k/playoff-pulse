@@ -1,6 +1,7 @@
 // The "If you weigh it differently" variants of the 548 Top 20: the same engine, the same
-// inputs, the frozen c and the frozen playoff-lift fit, with one rule or one set of weights
-// changed per variant. Shared by build-variants.ts (which writes variants.json) and the
+// inputs and the frozen playoff-lift fit, with one rule or one set of weights changed per
+// variant. Each variant other than the published one gets its own c, frozen the same way as the
+// published c (its top score at scale.targetTop), so no variant's scores run past 100. Shared by build-variants.ts (which writes variants.json) and the
 // page-data test (which checks that the published variant reproduces ranking.json).
 //
 // Weights are set component by component and always add up to 100, so scores stay on the
@@ -9,10 +10,10 @@
 // availability charges.
 
 import type { Criteria } from "../../src/lib/rankings/criteria";
-import { rankPlayers } from "../../src/lib/rankings/engine";
+import { cForTopScore, rankPlayers } from "../../src/lib/rankings/engine";
 import type { ExternalInputs, InhouseDataset } from "../../src/lib/rankings/types";
 
-export type VariantId = "published" | "withAvailability" | "astra" | "winningHeavier" | "statsOnly" | "recentForm" | "creditAsBefore";
+export type VariantId = "published" | "withAvailability" | "impactHeavier" | "winningHeavier" | "statsOnly" | "recentForm" | "creditAsBefore";
 
 export type VariantsFile = {
   edition: string;
@@ -22,6 +23,8 @@ export type VariantsFile = {
     id: VariantId;
     label: string;
     changes: string;
+    /** The scale constant: the published c, or this variant's own (top score at scale.targetTop). */
+    c: number;
     weights: { impact: number; production: number; winning: number; eyeTest: number };
     top30: Array<{ athleteId: string; rank: number; score: number }>;
   }>;
@@ -86,20 +89,20 @@ type VariantSpec = { id: VariantId; label: string; changes: string; criteria: Cr
 
 export function variantSpecs(criteria: Criteria, external: ExternalInputs): VariantSpec[] {
   const published = componentWeights(criteria);
-  const astra: ComponentWeights = { impact: 50, scoring: 14, playmaking: 6, teamSuccess: 8, playoffResume: 4, playoffLift: 2, awards: 7, media: 9 };
+  const impactHeavier: ComponentWeights = { impact: 50, scoring: 14, playmaking: 6, teamSuccess: 8, playoffResume: 4, playoffLift: 2, awards: 7, media: 9 };
   const winningHeavier = fixedAndScaled(criteria, { teamSuccess: 14, playoffResume: 6, playoffLift: 8 });
   const statsOnly = fixedAndScaled(criteria, { teamSuccess: 0, playoffResume: 0, playoffLift: 0, awards: 0, media: 0 });
   return [
     { id: "published", label: "As published", changes: `${fmt(published)}.`, criteria, external },
     {
       id: "withAvailability",
-      label: "With availability charges",
+      label: "With availability charges (out-long list as of 9 December)",
       changes:
-        "The December 1 edition's charges put back: the part of the score above 50 multiplied by 0.75 + 0.25 × the share of team games played since 2024-25 (recent seasons weighted more, any one absence counted as at most 30 games), and by a further 0.95 for a player out for more than six weeks.",
+        "The December 1 edition's charges put back: the part of the score above 50 multiplied by 0.75 + 0.25 × the share of team games played since 2024-25 (recent seasons weighted more, any one absence counted as at most 30 games), and by a further 0.95 for the seven players who had been out for more than six weeks on 9 December (that list is not updated).",
       criteria: { ...criteria, availability: { ...criteria.availability, apply: true } },
       external,
     },
-    { id: "astra", label: "Astra's weights", changes: `${fmt(astra)}. More on per-possession impact and production, less on team results.`, criteria: withWeights(criteria, astra), external },
+    { id: "impactHeavier", label: "Impact and production heavier", changes: `${fmt(impactHeavier)}. More on per-possession impact and production, less on team results.`, criteria: withWeights(criteria, impactHeavier), external },
     { id: "winningHeavier", label: "Winning heavier", changes: `Winning back to 28 as in the December 1 edition (team success 14, playoff resume 6, playoff lift 8), the rest scaled to fill 72: ${fmt(winningHeavier)}.`, criteria: withWeights(criteria, winningHeavier), external },
     { id: "statsOnly", label: "Stats only", changes: `Impact and Production only, scaled to fill 100: ${fmt(statsOnly)}. No team results, awards or media rankings.`, criteria: withWeights(criteria, statsOnly), external },
     {
@@ -120,13 +123,21 @@ export function variantSpecs(criteria: Criteria, external: ExternalInputs): Vari
   ];
 }
 
+/** A variant's own c, frozen as build-ranking.ts --freeze-c does: its top score at scale.targetTop, four decimals. */
+function ownC(dataset: InhouseDataset, criteria: Criteria, external: ExternalInputs): number {
+  const atUnit = rankPlayers({ dataset, criteria: { ...criteria, scale: { ...criteria.scale, c: 1 } }, external });
+  return Number(cForTopScore(atUnit, criteria.scale.base, criteria.scale.targetTop).toFixed(4));
+}
+
 export function buildVariants(input: { dataset: InhouseDataset; criteria: Criteria; external: ExternalInputs; edition: string }): VariantsFile {
   const variants = variantSpecs(input.criteria, input.external).map((spec) => {
-    const result = rankPlayers({ dataset: input.dataset, criteria: spec.criteria, external: spec.external });
+    const c = spec.id === "published" ? spec.criteria.scale.c : ownC(input.dataset, spec.criteria, spec.external);
+    const result = rankPlayers({ dataset: input.dataset, criteria: { ...spec.criteria, scale: { ...spec.criteria.scale, c } }, external: spec.external });
     return {
       id: spec.id,
       label: spec.label,
       changes: spec.changes,
+      c,
       weights: {
         impact: round4(spec.criteria.impact.weight),
         production: round4(spec.criteria.production.weight),
@@ -139,7 +150,7 @@ export function buildVariants(input: { dataset: InhouseDataset; criteria: Criter
   return {
     edition: input.edition,
     throughEtDate: input.dataset.throughEtDate,
-    note: "Each variant reruns src/lib/rankings/engine.ts on the published inputs with one rule or one set of weights changed. c and the playoff-lift fit stay as published; weights always add up to 100. Written by scripts/rankings/build-variants.ts.",
+    note: "Each variant reruns src/lib/rankings/engine.ts on the published inputs with one rule or one set of weights changed. The playoff-lift fit stays as published; weights always add up to 100; each variant but the published one has its own c, so its top score is scale.targetTop. Written by scripts/rankings/build-variants.ts.",
     variants,
   };
 }

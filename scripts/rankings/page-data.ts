@@ -1,6 +1,6 @@
 // Builds the 548 Top 20 page's data (data/rankings/{month}/page.json) from the published
-// ranking and its inputs: ranking.json, criteria.json, status.json, panel-graders/*.json,
-// outside/media.json, variants.json, the commentary file and the headshots present under
+// ranking and its inputs: ranking.json, criteria.json, status.json, outside/media.json,
+// variants.json, the commentary file and the headshots present under
 // public/headshots/nba/. Only what the page shows: the top 30, the omissions the commentary
 // names, the method's numbers and the variants. Every figure is computed here; the page does
 // no arithmetic. It changes no score: ranking.json is an input.
@@ -20,7 +20,6 @@ import {
   type CompactRow,
   type CompareRow,
   type FamilyKey,
-  type GraderView,
   type PageData,
   type PillarKey,
   type SeasonRow,
@@ -29,7 +28,6 @@ import {
   type WorkingGroup,
   type WorkingRow,
 } from "../../src/lib/rankings/page-data";
-import type { StatusFile } from "../../src/lib/rankings/types";
 import { SEASON_TEAMS } from "../../src/lib/season/teams";
 import { teamDisplay } from "../../src/lib/view/teams";
 import type { VariantsFile } from "./variants";
@@ -58,12 +56,9 @@ type RankedPlayer = {
   teamId: string;
   inPool: boolean;
   score: number;
-  scorePrePanel: number;
   pillars: Record<PillarKey, number>;
   pillarsBeforeLoad: Record<PillarKey, number>;
   load: { minutesPerGame: number | null; L: number };
-  panelPoints: number;
-  availability: { A: number | null; factor: number; cost: number; outLong: boolean; outLongCost: number };
   playoffLiftRuns: Array<{ season: number; regularBpm: number; expectedPlayoffBpm: number; actualPlayoffBpm: number; minutes: number; lift: number }>;
   score548: {
     published: { score: number | null; scoreBox: number | null; scoreOnCourt: number | null; impact: number | null } | null;
@@ -93,14 +88,9 @@ type RankedPlayer = {
   awards: Record<string, { allNba: number; mvp: number; dpoy: number; allDefense: number; anyVotes: boolean; games: number }> | null;
   playoffSeries: Array<{ season: number; team: string; round: string; opponent: string; won: boolean | null; result: string; played: boolean; minutes: number | null }>;
 };
-type RankingFile = { throughEtDate: string; c: number; poolSize: number; players: RankedPlayer[] };
-type GraderFile = {
-  grader: string;
-  players: Array<{ name: string; scalability: number; playoff: number; defense: number; notes: Partial<Record<"scalability" | "playoff" | "defense", string>> }>;
-  limits: string;
-};
+type RankingFile = { throughEtDate: string; c: number; poolSize: number; ageScales?: Record<string, number>; players: RankedPlayer[] };
 type MediaFile = { lists: Array<{ id: string; outlet: string; url: string; published: string }>; players: Record<string, Record<string, number>> };
-type StatusWithNotes = StatusFile & { asOf: string; rule: string };
+type StatusAsOf = { asOf: string; outForSeason: Array<{ athleteId: string; name: string; reason: string }> };
 
 // ---------------------------------------------------------------------------
 // Fixed wording
@@ -117,7 +107,6 @@ const PART_LABELS: Record<string, string> = {
   playoffLift: "Playoff lift: playoff BPM against the fitted expectation, shrunk",
   awards: "Awards voting: All-NBA and MVP shares",
   media: "Preseason media rankings: six top-100 lists",
-  panel: "Trait panel: two graders, three traits (points, not weighted by c)",
 };
 const COMPONENT_SHORT: Record<string, string> = {
   scoring: "Scoring",
@@ -127,22 +116,18 @@ const COMPONENT_SHORT: Record<string, string> = {
   playoffLift: "Playoff lift",
   awards: "Awards voting",
   media: "Preseason media rankings",
-  panel: "Trait panel",
 };
-const GRADER_LABELS: Record<string, string> = { fable: "Grader A (Claude Fable)", opus: "Grader B (Claude Opus)" };
-const GRADER_NAMES: Record<string, string> = { fable: "Claude Fable", opus: "Claude Opus" };
 const ROUND_LABELS: Record<string, string> = { "first-round": "First round", "conference-semifinal": "Conference semifinal", "conference-final": "Conference final", finals: "Finals" };
 
-/** Sources named on the page, from /Users/bilguutei/dev/548-top20/external/manifest.json and the in-house data. */
+/** Sources named on the page, from /Users/bilguutei/dev/548-top20/dec12/external/manifest.json (the 12 December rebuild's outside data) and the in-house data. */
 const SOURCES: PageData["sources"] = [
   { name: "548's own box scores and lineups", what: "Box lines, stints, on/off, team results, availability and the 548 score, from ESPN's public game summaries", url: "/how-it-works#score" },
   { name: "Basketball Reference", what: "BPM, advanced, per-100, play-by-play and shooting tables 2023-24 to 2026-27, playoff tables and series, awards voting 2025 and 2026", url: "https://www.basketball-reference.com/" },
   { name: "Dunks & Threes", what: "EPM (expected, today and by season)", url: "https://dunksandthrees.com/epm" },
   { name: "nbarapm.com", what: "No-prior time-decay RAPM, LEBRON, DARKO DPM", url: "https://www.nbarapm.com/" },
   { name: "xrapm.com", what: "xRAPM (2026-27 current) and three-year pure RAPM", url: "https://xrapm.com/" },
-  { name: "PBP Stats", what: "Play-by-play totals for the trait panel's evidence sheets", url: "https://api.pbpstats.com/" },
   { name: "ESPN", what: "Player bios (birth date, height, position) and the headshots on this page", url: "https://www.espn.com/nba/" },
-  { name: "NBA injury report and team reporting", what: "Current status and the out-long rulings (each source is linked in the status section)", url: "/injuries" },
+  { name: "NBA injury report and 548's box scores", what: "Current status of players who are out", url: "/injuries" },
 ];
 
 // ---------------------------------------------------------------------------
@@ -164,8 +149,6 @@ const CODE_BY_ABBR = new Map(SEASON_TEAMS.map((team) => [team.abbreviation, team
 const codeByAbbr = (abbr: string) => CODE_BY_ABBR.get(abbr) ?? abbr;
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const longDate = (iso: string) => LONG_DATE.format(new Date(`${iso.slice(0, 10)}T12:00:00Z`));
-/** Every ISO date in a sentence as "25 December 2026". */
-const longDates = (text: string) => text.replace(/\b(\d{4}-\d{2}-\d{2})\b/g, (iso) => longDate(iso));
 
 /** Among pool players only: 1 + the number with a strictly larger value. Null for a player outside the pool or without a value. */
 function poolRank(value: number | null, own: string, pool: ReadonlyArray<{ id: string; value: number | null }>): number | null {
@@ -173,16 +156,20 @@ function poolRank(value: number | null, own: string, pool: ReadonlyArray<{ id: s
   return 1 + pool.filter((row) => row.id !== own && row.value !== null && row.value > value).length;
 }
 
-function statusChip(player: RankedPlayer, status: StatusWithNotes | null): StatusChip | null {
-  const long = status?.outLong.find((row) => row.athleteId === player.athleteId);
-  if (long) return { kind: "out-long", label: "Out long", detail: `Expected back: ${longDates(long.expectedReturn)}` };
+/** "Out" for a player listed out on the latest injury report or in the latest box scores; null otherwise. */
+function statusChip(player: RankedPlayer): StatusChip | null {
   const current = player.currentStatus;
-  if (current.source === "report" && current.status === "O") {
-    const reason = (current.reason ?? "").replace(/^Injury\/Illness - /, "");
-    const asOf = current.reportAt ? ` on the ${longDate(current.reportAt)} NBA injury report` : " on the NBA injury report";
-    return { kind: "out", label: "Out", detail: `Out${asOf}${reason ? `: ${reason.toLowerCase()}` : ""}` };
-  }
-  return null;
+  if (current.status !== "O") return null;
+  const reason = (current.reason ?? "").replace(/^Injury\/Illness - /, "").toLowerCase();
+  const where =
+    current.source === "report"
+      ? current.reportAt
+        ? ` on the ${longDate(current.reportAt)} NBA injury report`
+        : " on the NBA injury report"
+      : current.teamGamesMissedInRow > 0
+        ? `, ${current.teamGamesMissedInRow} team ${current.teamGamesMissedInRow === 1 ? "game" : "games in a row"}`
+        : "";
+  return { kind: "out", label: "Out", detail: `Out${where}${reason ? `: ${reason}` : ""}` };
 }
 
 // ---------------------------------------------------------------------------
@@ -193,10 +180,9 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
   const read = <T>(relative: string): T => JSON.parse(fs.readFileSync(path.join(root, relative), "utf-8")) as T;
   const ranking = read<RankingFile>(path.join(FOLDER, "ranking.json"));
   const criteria: Criteria = readCriteria(read(path.join(FOLDER, "criteria.json")));
-  const status = fs.existsSync(path.join(root, FOLDER, "status.json")) ? read<StatusWithNotes>(path.join(FOLDER, "status.json")) : null;
+  const status = fs.existsSync(path.join(root, FOLDER, "status.json")) ? read<StatusAsOf>(path.join(FOLDER, "status.json")) : null;
   const media = read<MediaFile>(path.join(FOLDER, "outside", "media.json"));
   const variants = read<VariantsFile>(path.join(FOLDER, "variants.json"));
-  const graders = (["fable", "opus"] as const).map((id) => read<GraderFile>(path.join(FOLDER, "panel-graders", `${id}.json`)));
   const commentary = read<Commentary>(commentaryFile);
 
   const players = ranking.players;
@@ -205,12 +191,8 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
   if (problems.length) throw new Error(`commentary ${commentaryFile}: ${problems.join("; ")}`);
 
   const byId = new Map(players.map((player) => [player.athleteId, player]));
-  const byName = new Map(players.map((player) => [player.name, player]));
   const pool = players.filter((player) => player.inPool);
   const headshot = (id: string) => (fs.existsSync(path.join(root, HEADSHOT_DIR, `${id}.webp`)) ? `/headshots/nba/${id}.webp` : null);
-
-  // Pre-panel rank among every ranked player.
-  const prePanelRank = (player: RankedPlayer) => 1 + players.filter((other) => other.athleteId !== player.athleteId && other.scorePrePanel > player.scorePrePanel).length;
 
   // Media consensus: mean of his ranks on the six lists; place by that mean among players on at least three.
   const lists = criteria.eyeTest.media.lists;
@@ -231,8 +213,6 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
   const familyKeys = Object.keys(criteria.impact.families) as FamilyKey[];
   const familyPool = Object.fromEntries(familyKeys.map((key) => [key, pool.map((player) => ({ id: player.athleteId, value: player.families[key]?.z ?? null }))])) as Record<FamilyKey, Array<{ id: string; value: number | null }>>;
   const pillarMax = Object.fromEntries(PILLAR_KEYS.map((key) => [key, Math.max(...players.slice(0, 30).concat(pool).map((player) => player.pillars[key]))])) as Record<PillarKey, number>;
-
-  const graderByName = graders.map((file) => ({ file, byName: new Map(file.players.map((row) => [row.name, row])) }));
 
   const working = (player: RankedPlayer): WorkingGroup[] => {
     const row = (pillar: string, part: string, weight: number, label: string): WorkingRow => {
@@ -276,18 +256,6 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     ];
   };
 
-  const panelView = (player: RankedPlayer): Card["panel"] => {
-    const views: GraderView[] = [];
-    for (const { file, byName: rows } of graderByName) {
-      const entry = rows.get(player.name);
-      if (!entry) continue;
-      views.push({ grader: file.grader, label: GRADER_LABELS[file.grader] ?? file.grader, name: GRADER_NAMES[file.grader] ?? file.grader, grades: { scalability: entry.scalability, playoff: entry.playoff, defense: entry.defense }, notes: entry.notes });
-    }
-    if (!views.length) return null;
-    const differ = (["scalability", "playoff", "defense"] as const).filter((trait) => views.length === 2 && Math.abs(views[0].grades[trait] - views[1].grades[trait]) >= 2);
-    return { points: player.panelPoints, graders: views, differ };
-  };
-
   const seasons = (player: RankedPlayer): SeasonRow[] =>
     player.seasons.map((line) => ({
       season: seasonLabel(line.season),
@@ -320,19 +288,11 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
       age: player.bio.ageToday,
       height: player.bio.height,
       record: player.teamRecord,
-      status: statusChip(player, status),
+      status: statusChip(player),
       headshot: headshot(player.athleteId),
       initials: initials(player.name),
       score: player.score,
-      scorePrePanel: player.scorePrePanel,
-      prePanelRank: prePanelRank(player),
-      arithmetic: {
-        base: criteria.scale.base,
-        pillars: player.pillars,
-        availabilityCost: player.availability.cost,
-        outLongCost: player.availability.outLongCost,
-        score: player.score,
-      },
+      arithmetic: { base: criteria.scale.base, pillars: player.pillars, score: player.score },
       inPool: player.inPool,
       pillarRanks: Object.fromEntries(PILLAR_KEYS.map((key) => [key, poolRank(player.pillars[key], player.athleteId, pillarPool[key])])) as Record<PillarKey, number | null>,
       familyRanks: Object.fromEntries(familyKeys.map((key) => [key, poolRank(player.families[key]?.z ?? null, player.athleteId, familyPool[key])])) as Record<FamilyKey, number | null>,
@@ -351,7 +311,6 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
       },
       working: working(player),
       load: { minutesPerGame: player.load.minutesPerGame, factor: player.load.L },
-      availability: { share: player.availability.A, factor: player.availability.factor, cost: player.availability.cost, outLong: player.availability.outLong, outLongCost: player.availability.outLongCost },
       playoffRuns: player.playoffLiftRuns.map((run) => ({ season: run.season, regularBpm: run.regularBpm, expected: run.expectedPlayoffBpm, actual: run.actualPlayoffBpm, minutes: run.minutes, lift: run.lift })),
       series: player.playoffSeries.map((series) => ({ ...series, team: codeByAbbr(series.team), opponent: codeByAbbr(series.opponent), round: ROUND_LABELS[series.round] ?? series.round })),
       awards: Object.entries(player.awards ?? {})
@@ -364,7 +323,6 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
         lists: own?.lists ?? 0,
         consensusRank: consensusRank(player.athleteId),
       },
-      panel: panelView(player),
     };
   };
 
@@ -391,7 +349,6 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
       teamId: player.teamId,
       rank: player.rank,
       score: player.score,
-      prePanelRank: prePanelRank(player),
       mediaMean: own ? (round(own.mean, 1) as number) : null,
       mediaLists: own?.lists ?? 0,
       mediaRank: consensusRank(player.athleteId),
@@ -434,9 +391,9 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
       };
     });
 
-  const notes = new Map(commentary.statusNotes.map((row) => [row.athleteId, row.note]));
-  const prePanelTop = [...players].sort((a, b) => b.scorePrePanel - a.scorePrePanel).slice(0, 3);
   const c = criteria;
+  // The age curve's multiplier per seasonal metric, as the engine computes it (ranking.json's notes carry the same).
+  const ageScales = Object.entries(ranking.ageScales ?? {}).map(([metric, scale]) => ({ label: c.metrics[metric]?.label ?? metric, scale: round(scale, 2) as number }));
 
   return {
     edition: MONTH,
@@ -447,6 +404,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     commentarySource: commentaryFile,
     standfirst: commentary.standfirst,
     intro: commentary.intro,
+    changes: commentary.changes,
     disagreements: commentary.disagreements,
     poolSize: ranking.poolSize,
     method: {
@@ -465,7 +423,6 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
           components: [
             { label: COMPONENT_SHORT.awards, weight: c.eyeTest.components.awards },
             { label: COMPONENT_SHORT.media, weight: c.eyeTest.components.media },
-            { label: COMPONENT_SHORT.panel, weight: c.eyeTest.panel.weight },
           ],
         },
       ],
@@ -483,6 +440,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
         const label = band.maxAge === null ? `${low} and over` : low === null ? `${band.maxAge} and under` : `${low} to ${band.maxAge}`;
         return { label, adjustment: band.adjustment };
       }),
+      ageScales,
       shrinkK: c.shrinkK,
       onOffShrinkK: (c.metrics.onOff as { shrinkK?: number }).shrinkK ?? c.shrinkK,
       productionShrinkK: c.production.shrinkK,
@@ -503,23 +461,12 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
         mvpWeight: c.eyeTest.awards.mvpWeight,
         minGames: c.eyeTest.awards.minGames,
       },
-      panel: { center: c.eyeTest.panel.center, pointsPerGrade: c.eyeTest.panel.pointsPerGrade, bound: c.eyeTest.panel.bound },
       loadMinutes: c.loadMinutes,
-      availability: {
-        base: c.availability.base,
-        slope: c.availability.slope,
-        absenceCap: c.availability.absenceCap,
-        seasons: Object.entries(c.availability.seasons)
-          .sort(([a], [b]) => Number(b) - Number(a))
-          .map(([season, factor]) => ({ season: seasonLabel(season), factor })),
-        outLongFactor: c.availability.outLongFactor,
-      },
       mediaLists: lists.map((list) => {
         const entry = media.lists.find((row) => row.id === list);
         return { id: list, outlet: entry?.outlet ?? list, url: entry?.url.split(" ")[0] ?? "", published: entry?.published ?? "" };
       }),
       unrankedRank: c.eyeTest.media.unrankedRank,
-      prePanelTop: prePanelTop.map((player) => ({ name: player.name, score: player.scorePrePanel })),
       gap20to22: round(players[19].score - players[21].score, 2) as number,
     },
     cards: top20.map(card),
@@ -528,25 +475,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     omissions,
     status: {
       asOf: status ? longDate(status.asOf) : longDate(ranking.throughEtDate),
-      rule: status?.rule ?? "",
-      outLong: (status?.outLong ?? []).map((row) => {
-        const player = byId.get(row.athleteId) ?? byName.get(row.name);
-        return {
-          athleteId: row.athleteId,
-          name: player?.name ?? row.name,
-          team: player ? codeById(player.teamId) : "",
-          teamId: player?.teamId ?? "",
-          rank: player?.rank ?? 0,
-          injury: longDates(row.injury),
-          expectedReturn: longDates(row.expectedReturn),
-          source: row.source,
-          sourceDate: longDate(row.sourceDate),
-          cost: player?.availability.outLongCost ?? 0,
-          note: notes.get(row.athleteId) ?? null,
-        };
-      }),
-      others: commentary.statusNotes
-        .filter((row) => !(status?.outLong ?? []).some((long) => long.athleteId === row.athleteId))
+      players: commentary.statusNotes
         .map((row) => {
           const player = byId.get(row.athleteId);
           if (!player) throw new Error(`commentary status note ${row.athleteId} is not in ranking.json`);
@@ -557,7 +486,6 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     },
     variants: variantViews,
     sources: SOURCES,
-    limits: { graderNotes: graders.map((file) => ({ grader: GRADER_LABELS[file.grader] ?? file.grader, note: file.limits })) },
   };
 }
 

@@ -39,10 +39,10 @@ describe("page.json", () => {
     expect(page.justMissed.map((row) => [row.athleteId, row.rank, row.score])).toEqual(ranking.players.slice(20, 30).map((p) => [p.athleteId, p.rank, p.score]));
   });
 
-  it("every card's 50 + pillars − costs equals its score to the hundredth", () => {
+  it("every card's 50 + pillars equals its score to the hundredth", () => {
     for (const card of page.cards) {
-      const { base, pillars, availabilityCost, outLongCost, score } = card.arithmetic;
-      const total = cents(base) + PILLAR_KEYS.reduce((sum, key) => sum + cents(pillars[key]), 0) - cents(availabilityCost) - cents(outLongCost);
+      const { base, pillars, score } = card.arithmetic;
+      const total = cents(base) + PILLAR_KEYS.reduce((sum, key) => sum + cents(pillars[key]), 0);
       expect(total, card.name).toBe(cents(score));
       expect(score).toBe(card.score);
     }
@@ -73,14 +73,14 @@ describe("page.json", () => {
   });
 
   it("uses the site's standard team codes everywhere", () => {
-    const rows = [...page.cards, ...page.justMissed, ...page.compare, ...page.omissions, ...page.status.outLong, ...page.status.others, ...page.variants.flatMap((variant) => variant.list)];
+    const rows = [...page.cards, ...page.justMissed, ...page.compare, ...page.omissions, ...page.status.players, ...page.variants.flatMap((variant) => variant.list)];
     for (const row of rows) expect(row.team, row.name).toBe(teamDisplay(row.teamId).code);
     const codes = new Set(SEASON_TEAMS.map((team) => teamDisplay(team.id).code));
     for (const card of page.cards) for (const series of card.series) expect(codes.has(series.team) && codes.has(series.opponent), `${series.team} ${series.opponent}`).toBe(true);
   });
 
   it("writes status dates out in words, never as ISO dates", () => {
-    const shown = JSON.stringify([page.status.outLong, page.cards.map((card) => card.status)]);
+    const shown = JSON.stringify([page.status.players, page.cards.map((card) => card.status)]);
     expect(shown).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 
@@ -124,9 +124,19 @@ describe("variants", () => {
     expect(buildVariants({ dataset: inputs.dataset, criteria: inputs.criteria, external: inputs.external, edition: variants.edition })).toEqual(variants);
   });
 
-  it("removing the panel gives the pre-panel order", () => {
-    const noPanel = variants.variants.find((variant) => variant.id === "noPanel");
-    expect(noPanel?.top30.slice(0, 3).map((row) => row.score)).toEqual(page.method.prePanelTop.map((row) => row.score));
+  it("rescales every variant so its top player is 98, and no score on the page exceeds 100", () => {
+    for (const variant of variants.variants) {
+      expect(Math.abs(variant.top30[0].score - 98), variant.id).toBeLessThan(0.05);
+      for (const row of variant.top30) expect(row.score, `${variant.id} ${row.athleteId}`).toBeLessThanOrEqual(100);
+    }
+    const shown = [...page.cards, ...page.justMissed, ...page.compare, ...page.omissions, ...page.variants.flatMap((variant) => variant.list)];
+    for (const row of shown) if (row.score !== null) expect(row.score, row.name).toBeLessThanOrEqual(100);
+  });
+
+  it("lists only players who were out on the edition date in the status section, every one of them on the page", () => {
+    const shown = new Set([...page.cards, ...page.justMissed, ...page.omissions].map((row) => row.athleteId));
+    for (const row of page.status.players) expect(shown.has(row.athleteId), row.name).toBe(true);
+    for (const card of page.cards) if (card.status?.kind === "out") expect(page.status.players.some((row) => row.athleteId === card.athleteId), card.name).toBe(true);
   });
 });
 

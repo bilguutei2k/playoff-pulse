@@ -65,8 +65,6 @@ function Arithmetic({ card }: { card: Card }) {
       {[
         String(a.base),
         ...PILLAR_KEYS.map((key) => term(a.pillars[key], PILLAR_NAMES[key])),
-        ...(a.availabilityCost > 0 ? [`− ${a.availabilityCost.toFixed(2)} availability`] : []),
-        ...(a.outLongCost > 0 ? [`− ${a.outLongCost.toFixed(2)} out long`] : []),
       ].map((text) => (
         <span key={text}>
           <span className="whitespace-nowrap">{text}</span>{" "}
@@ -214,8 +212,7 @@ function WorkingTable({ group, card }: { group: WorkingGroup; card: Card }) {
                 <tr key={row.id}>
                   <th scope="row" className="text-left font-normal text-ink-2">
                     {row.label}
-                    {row.missing && row.kind !== "points" ? " (no value)" : ""}
-                    {row.kind === "points" && row.missing ? " (not graded: 0 points)" : ""}
+                    {row.missing ? " (no value)" : ""}
                   </th>
                   {rowCells(row)}
                 </tr>
@@ -235,14 +232,7 @@ function WorkingTable({ group, card }: { group: WorkingGroup; card: Card }) {
   );
 }
 
-const TRAITS = [
-  ["scalability", "Scalability next to other stars"],
-  ["playoff", "Playoff translatability"],
-  ["defense", "Defensive versatility"],
-] as const;
-
 function Working({ card, c }: { card: Card; c: number }) {
-  const panel = card.panel;
   return (
     <details className="t20-details mt-6 border-t border-line">
       <summary className="t20-summary">Show the working</summary>
@@ -364,83 +354,14 @@ function Working({ card, c }: { card: Card; c: number }) {
         </div>
 
         <div>
-          <h4 className="t20-h4">Trait panel</h4>
-          {panel ? (
-            <>
-              <TableScroll label={`${card.name}: trait grades`}>
-              <table className="tb tb-tight min-w-[24rem] max-w-[40rem]">
-                <thead>
-                  <tr>
-                    <th scope="col">Trait (0 to 10)</th>
-                    {panel.graders.map((grader) => (
-                      <th key={grader.grader} scope="col" className="nm">
-                        {grader.label}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {TRAITS.map(([key, label]) => (
-                    <tr key={key}>
-                      <th scope="row" className="text-left font-normal text-ink-2">
-                        {label}
-                        {panel.differ.includes(key) ? <span className="ml-1.5 font-semibold text-ink">◆ differ by 2 or more</span> : null}
-                      </th>
-                      {panel.graders.map((grader) => (
-                        <td key={grader.grader} className="nm">
-                          {fixed(grader.grades[key], 1)}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                  <tr>
-                    <th scope="row" className="text-left font-semibold">Panel points</th>
-                    <td className="nm font-bold" colSpan={panel.graders.length}>
-                      {signed(panel.points, 2)}
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              </TableScroll>
-              <div className="mt-3 grid gap-3 text-13 leading-5 text-ink-2 lg:grid-cols-2">
-                {panel.graders.map((grader) => (
-                  <div key={grader.grader}>
-                    <p className="font-semibold text-ink">{grader.name}&apos;s notes</p>
-                    {TRAITS.some(([key]) => grader.notes[key]) ? (
-                      <ul className="mt-1 grid gap-1">
-                        {TRAITS.filter(([key]) => grader.notes[key]).map(([key, label]) => (
-                          <li key={key}>
-                            <span className="text-ink">{label}:</span> {grader.notes[key]}
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-1">No notes (notes were required only for grades of 8 or more and 3 or less).</p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </>
-          ) : (
-            <p className="notice-quiet">Not graded: 0 panel points.</p>
-          )}
-        </div>
-
-        <div>
-          <h4 className="t20-h4">Availability, load and status</h4>
+          <h4 className="t20-h4">Load and status</h4>
           <dl className="grid max-w-[44rem] grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 text-14">
-            <dt className="text-ink-2">Availability share A</dt>
-            <dd className="num">{fixed(card.availability.share, 3)}</dd>
-            <dt className="text-ink-2">Factor 0.75 + 0.25 A</dt>
-            <dd className="num">{fixed(card.availability.factor, 4)}, costing {card.availability.cost.toFixed(2)} points</dd>
-            <dt className="text-ink-2">Out long</dt>
-            <dd>{card.availability.outLong ? `yes: × 0.95 on the part above 50, costing ${card.availability.outLongCost.toFixed(2)} points` : "no"}</dd>
             <dt className="text-ink-2">Minutes per game played (m)</dt>
             <dd className="num">{fixed(card.load.minutesPerGame, 2)}</dd>
             <dt className="text-ink-2">Load factor L = min(1, m / 30)</dt>
             <dd className="num">{card.load.factor.toFixed(3)}</dd>
             <dt className="text-ink-2">Status</dt>
-            <dd>{card.status ? card.status.detail : "Not out"}</dd>
+            <dd>{card.status ? `${card.status.detail}. Ranked at full health: an absence costs no points.` : "Not out"}</dd>
           </dl>
         </div>
       </div>
@@ -473,10 +394,10 @@ export function PlayerCard({ card, c }: { card: Card; c: number }) {
             {meta ? <span>· {meta}</span> : null}
             {card.status ? (
               <span className="flex items-center gap-2">
-                <StatusTag tone={card.status.kind === "out-long" ? "bad" : "warn"} title={card.status.detail}>
+                <StatusTag tone="warn" title={card.status.detail}>
                   {card.status.label}
                 </StatusTag>
-                <span className="text-13">{card.status.kind === "out-long" ? card.status.detail : card.status.detail.replace(/^Out /, "")}</span>
+                <span className="text-13">{card.status.detail.replace(/^Out,? /, "")}</span>
               </span>
             ) : null}
           </p>

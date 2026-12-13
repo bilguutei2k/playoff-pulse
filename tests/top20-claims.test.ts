@@ -43,6 +43,7 @@ const BANNED: Array<{ form: string; pattern: RegExp }> = [
   { form: "the 548 score's ranking", pattern: /\b548 score(?:'s)? (?:ranking|top 20)\b/i },
   { form: "predicts who will win", pattern: /\bpredicts? (?:who|the champion|the title|playoff)/i },
   { form: "a gap under a point is meaningful", pattern: /\b(?:clearly|meaningfully|significantly) (?:ahead|better|behind)\b/i },
+  { form: "an outside reviewer's name", pattern: /\b(?:Gemini|Neon|Astra|GPT|Codex)\b/ },
 ];
 
 describe("548 Top 20 copy follows the claims ledger", () => {
@@ -75,6 +76,8 @@ describe("548 Top 20 copy follows the claims ledger", () => {
       "Gaps under about a point mean little",
       "The rank follows the published score exactly",
       "The photographs are ESPN headshots.",
+      "What changed since the December 1 edition",
+      "ranked at full health",
     ]) {
       expect(page, phrase).toContain(phrase);
     }

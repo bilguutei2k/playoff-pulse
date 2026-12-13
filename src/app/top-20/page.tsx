@@ -11,7 +11,7 @@ import { IMPACT_LABEL, SCORE_LABEL } from "@/lib/season/player-stats";
 import { teamColor } from "@/lib/view/teams";
 import { Headshot, PlayerCard, SCORE_NOTE_ID } from "./PlayerCard";
 
-// The 548 Top 20, December 2026 edition: an editorial ranking from a published formula. The
+// The 548 Top 20, December 2026 edition (criteria v2): an editorial ranking from a published formula. The
 // edition is frozen; everything shown comes from data/rankings/2026-12/page.json, written by
 // scripts/rankings/build-page-data.ts. No live data: the page passes a null stamp.
 
@@ -28,7 +28,7 @@ const PILLAR_LINES: Record<(typeof PILLAR_KEYS)[number], string> = {
   impact: "How much better his teams are with him: box-score, plus-minus and hybrid metrics, a third each.",
   production: "Position-neutral scoring and playmaking: points times shooting efficiency, assists against turnovers.",
   winning: "Team success credited by his share, series won in the last three playoffs, and how his play held up in them.",
-  eyeTest: "Judgment from people who watch: awards voting, six preseason top-100 lists, and a small graded trait panel.",
+  eyeTest: "Judgment from people who watch: awards voting and six preseason top-100 lists.",
 };
 
 function Prose({ paragraphs }: { paragraphs: string[] }) {
@@ -134,13 +134,12 @@ function CompareTable() {
   return (
     <>
       <TableScroll label="Our rank against the watchers">
-        <table className="tb players-tb min-w-[40rem]">
-          <caption className="sr-only">For the top 30 and the players named below: our rank, the rank before the trait panel, the media consensus place and the 548 score&apos;s place in the pool.</caption>
+        <table className="tb players-tb min-w-[34rem]">
+          <caption className="sr-only">For the top 30 and the players named below: our rank, the media consensus place and the 548 score&apos;s place in the pool.</caption>
           <thead>
             <tr>
               <th scope="col">Player</th>
               <th scope="col" className="nm">Our rank</th>
-              <th scope="col" className="nm">Before the panel</th>
               <th scope="col" className="nm">Media consensus</th>
               <th scope="col" className="nm">548 score in the pool</th>
             </tr>
@@ -155,7 +154,6 @@ function CompareTable() {
                   <span className="text-13 text-ink-2">{row.team}</span>
                 </th>
                 <td className="nm font-semibold">{row.rank ?? "–"}</td>
-                <td className="nm">{row.prePanelRank ?? "–"}</td>
                 <td className="nm">{row.mediaRank === null ? "–" : `${row.mediaRank} (${fixed(row.mediaMean, 1)})`}</td>
                 <td className="nm">
                   {row.score548Rank ?? (
@@ -232,7 +230,6 @@ function H3({ children }: { children: React.ReactNode }) {
 
 function Method() {
   const m = data.method;
-  const opus = data.variants.find((variant) => variant.id === "opus");
   const join = (items: string[]) => items.join("; ");
   return (
     <div className="t20-method grid max-w-[72ch] text-15 leading-[1.6] text-ink">
@@ -240,7 +237,8 @@ function Method() {
       <p>
         &ldquo;{data.question}&rdquo; Current ability, shown by a recency-weighted record from 2023-24 to {data.throughLabel}. Not career
         achievement, contract value or future potential. A player ruled out for the whole season would be left off and listed separately
-        (nobody is this edition). Durability is handled by the availability factor, not by guessing who will be healthy in April.
+        (nobody is this edition). A player who is hurt today is ranked as if healthy, because that is what the question asks; his status is
+        shown on his card and in the status section.
       </p>
 
       <H3>Evidence weighting</H3>
@@ -250,12 +248,16 @@ function Method() {
         </li>
         <li>In Impact, a playoff minute counts as {m.playoffMinuteFactor} regular-season minutes of its season.</li>
         <li>
-          Age curve (Impact metrics only, points per 100 possessions): each older season is moved to today&apos;s age by adding, per season of
-          gap, the adjustment for his age in that season: {join(m.ageBands.map((band) => `${band.label} ${band.adjustment > 0 ? "+" : ""}${band.adjustment}`))}.
+          Age curve (Impact&apos;s seasonal metrics only): each older season is moved to today&apos;s age by adding, per season of gap, the
+          adjustment for his age in that season, in points per 100 possessions of the 548 box rating:{" "}
+          {join(m.ageBands.map((band) => `${band.label} ${band.adjustment > 0 ? "+" : ""}${band.adjustment}`))}. For every other metric the adjustment is
+          multiplied by that metric&apos;s spread in the pool over the 548 box rating&apos;s, both measured before any age adjustment, so the curve moves
+          each metric by the same share of its spread ({join(m.ageScales.map((row) => `${row.label} × ${row.scale.toFixed(2)}`))}).
         </li>
         <li>
           Shrinkage: a weighted value is pulled toward the pool mean, shrunk = mean + (value − mean) × W / (W + k), with k = {m.shrinkK.toLocaleString("en-US")} weighted
-          minutes ({m.onOffShrinkK.toLocaleString("en-US")} for on/off, which is noisier; {m.teamSuccessShrinkGames} weighted games for team success; {m.liftShrinkMinutes} playoff minutes for playoff lift).
+          minutes ({m.onOffShrinkK.toLocaleString("en-US")} for on/off, which is noisier; {m.teamSuccessShrinkGames} weighted games for team success;{" "}
+          {m.liftShrinkMinutes.toLocaleString("en-US")} playoff minutes for playoff lift).
         </li>
         <li>
           The reference pool is each team&apos;s top eight players by weighted minutes, {data.poolSize} players. Every z-score is against it. A player
@@ -284,11 +286,14 @@ function Method() {
           {pillar.key === "winning" ? (
             <>
               {" "}
-              Credited team success: per team-season, (opponent-adjusted team net per 100 in the games he played + 10) × his credit share, where credit
-              share is (rating + 2) × minutes over the same for his team&apos;s top eight, with the 548 box rating and with BPM, averaged. Playoff resume:
-              series won in the 2024, 2025 and 2026 playoffs, each × round value ({join(m.resume.rounds.map((row) => `${row.round.toLowerCase()} ${row.value}`))}) × playoff credit
-              share × recency ({join(m.resume.recency.map((row) => `${row.season} ${row.factor}`))}). Playoff lift: playoff BPM minus the expectation {m.lift.a} + {m.lift.b} × the same
-              season&apos;s regular-season BPM (fitted once on {m.lift.n} player-runs and frozen), minutes-weighted across runs and shrunk.
+              Credited team success: per team-season, (opponent-adjusted team net per 100 in the games he played + 10) × his credit share. Credit share
+              starts from his rating minus his team&apos;s minutes-weighted average rating, so a good team&apos;s quality is not credited to every player on
+              it a second time; then (that rating + 2) × minutes, positives only, over the same for his team&apos;s top eight, with the 548 box rating and
+              with BPM, averaged. Playoff resume: series won in the 2024, 2025 and 2026 playoffs, each × round value (
+              {join(m.resume.rounds.map((row) => `${row.round.toLowerCase()} ${row.value}`))}) × his playoff credit share, built the same way on the playoff
+              team&apos;s average × recency ({join(m.resume.recency.map((row) => `${row.season} ${row.factor}`))}). Playoff lift: playoff BPM minus the expectation{" "}
+              {m.lift.a} + {m.lift.b} × the same season&apos;s regular-season BPM (fitted once on {m.lift.n} player-runs and frozen), minutes-weighted across runs
+              and shrunk.
             </>
           ) : null}
           {pillar.key === "eyeTest" ? (
@@ -296,9 +301,8 @@ function Method() {
               {" "}
               Awards: {m.awards.allNbaWeight} × All-NBA share + {m.awards.mvpWeight} × MVP share, {join(m.awards.seasons.map((row) => `${row.season} at ${row.weight}`))}; a
               season under {m.awards.minGames} games with no votes is skipped. Media: 1 − ln(mean rank) / ln({m.unrankedRank}) over six lists (
-              {m.mediaLists.map((list) => list.outlet).join(", ")}), {m.unrankedRank} for a list that leaves him out. Trait panel: scalability next to other stars, playoff
-              translatability and defensive versatility, each 0 to 10, graded for about 40 candidates; points = (mean of the three − {m.panel.center}) × {m.panel.pointsPerGrade},
-              bounded at ±{m.panel.bound}.
+              {m.mediaLists.map((list) => list.outlet).join(", ")}), {m.unrankedRank} for a list that leaves him out. Both come from people who watch the games;
+              nobody on this project watches film, so this pillar is not film study.
             </>
           ) : null}
         </p>
@@ -306,11 +310,11 @@ function Method() {
 
       <H3>The score</H3>
       <p>
-        Score = {m.base} + c × Σ weight × pool score, plus the panel&apos;s points in the eye test, then the availability and out-long costs. The
-        scale constant c = {m.c} is frozen: it was set once so the top score before panel points is {m.targetTop.toFixed(1)}, without the
-        status rulings or the panel. Playoff resume, awards and media are zero for most players, so they use an anchored scale whose best in the
-        pool sits near +{m.anchoredTop}. Each part is rounded to the hundredth first, so every card&apos;s sum is exact. The rank follows the published
-        score exactly: there is no hidden editorial adjustment.
+        Score = {m.base} + c × Σ weight × pool score. The scale constant c = {m.c} is frozen: it was set once so the top score is{" "}
+        {m.targetTop.toFixed(1)}. Playoff resume, awards and media are zero for most players, so they use an anchored scale whose best in the pool
+        sits near +{m.anchoredTop}. Positive Impact and Production points are multiplied by the load factor L = min(1, m / {m.loadMinutes}), m the
+        recency-weighted minutes per game played, so a per-possession rate earned in short minutes counts for less. Each part is rounded to the
+        hundredth first, so every card&apos;s sum is exact. The rank follows the published score exactly: there is no hidden editorial adjustment.
       </p>
 
       <H3>The 548 score on the cards</H3>
@@ -318,35 +322,23 @@ function Method() {
         <ScoreLabels />
       </div>
 
-      <H3>Three amendments after the first draft</H3>
+      <H3>Two amendments after the first draft</H3>
       <ul>
         <li>
           A. Playoff lift is measured against the fitted expectation above, because playoff BPM regresses toward the mean: the plain difference
           charged the best regular-season players for nothing. Each card shows expected and actual.
         </li>
         <li>
-          B. Load factor: positive Impact and Production points are multiplied by L = min(1, m / {m.loadMinutes}), m the recency-weighted minutes per
-          game played. A player at {m.loadMinutes} minutes or more is unaffected.
-        </li>
-        <li>
-          C. Out long means an absence that has lasted, or is officially expected to last, more than six weeks in total, from verified
-          reporting.
+          B. The load factor above, so that a few strong minutes a night do not count like a starter&apos;s. A player at {m.loadMinutes} minutes or more
+          is unaffected.
         </li>
       </ul>
-
-      <H3>Availability, load and out long</H3>
-      <p>
-        The part of the score above {m.base} is multiplied by {m.availability.base} + {m.availability.slope} × A, where A is the recency-weighted share of
-        team games played ({join(m.availability.seasons.map((row) => `${row.season} ${row.factor}`))}), with any one continuous absence counted as at most{" "}
-        {m.availability.absenceCap} missed games. A player ruled out long has what remains above {m.base} multiplied by {m.availability.outLongFactor}, shown as its own
-        cost and lifted when he returns.
-      </p>
 
       <H3>Stated limits</H3>
       <ul>
         <li>Credit share is built partly from the 548 score, so part of Winning repeats Impact.</li>
         <li>MVP voting follows team wins, so awards voting carries some hidden team-success weight.</li>
-        <li>The trait panel is two AI models (Claude Fable and Claude Opus) reading a stat sheet, not film study.</li>
+        <li>Games missed cost nothing. A player who misses a third of every season is ranked on what he does when he plays.</li>
         <li>The 548 score itself is experimental and not a reliable ranking of players on its own; here it is one input among several.</li>
       </ul>
 
@@ -357,30 +349,13 @@ function Method() {
           feeds nothing else on 548.
         </li>
         <li>
-          The trait panel is two AI models, Claude Fable and Claude Opus, reading the same stat sheet, not film study. Claude Fable had seen
-          the draft order before grading; Claude Opus had not. The sheet shows playoff changes, not playoff levels, so a very efficient
-          scorer&apos;s drop looks worse than it is.
-        </li>
-        <li>
           Gaps under about a point mean little: places 20 to 22 are within {m.gap20to22.toFixed(2)} points.
         </li>
         <li>
-          The criteria were agreed between two AI models, Claude Fable and Claude Opus, with one standing disagreement: Opus wanted the
-          playoff resume at 4 points with the difference going to Impact; Fable kept 6 because the brief was to prioritise winning players.
-          {opus
-            ? ` At 4, ${opus.enter.map((row) => row.name).join(" and ") || "nobody"} would enter the top 20 and ${opus.leave.map((row) => row.name).join(" and ") || "nobody"} would leave it${opus.moves.length > 1 ? `; ${opus.moves.slice(1).map((move) => `${move.name} ${move.from} → ${move.to}`).join(", ")}` : ""}.`
-            : ""}
-        </li>
-        <li>
-          Before the panel the order at the top was {m.prePanelTop.map((row) => `${row.name} ${row.score.toFixed(2)}`).join(", ")}: the panel decides
-          first place.
+          The criteria were written by the AI models that build 548 (Claude Fable and Claude Opus) and revised once, for this version of the
+          edition, after review. The weights are a choice; the section above shows what other weights change.
         </li>
       </ul>
-      {data.limits.graderNotes.length ? (
-        <p className="mt-3 text-14 text-ink-2">
-          The graders&apos; own notes on their limits: {data.limits.graderNotes.map((row) => `${row.grader}: “${row.note}”`).join(" ")}
-        </p>
-      ) : null}
 
       <H3>Sources</H3>
       <ul>
@@ -454,6 +429,13 @@ export default function TopTwentyPage() {
           </div>
         </header>
 
+        <section aria-labelledby="changed-title" className="mt-14">
+          <SectionHeading id="changed-title" title="What changed since the December 1 edition" />
+          <div className="mt-5">
+            <Prose paragraphs={data.changes} />
+          </div>
+        </section>
+
         <section aria-labelledby="built-title" className="mt-14">
           <SectionHeading id="built-title" title="How the score is built" note={<a href="#method">Full method</a>} />
           <ul className="mt-5 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
@@ -469,7 +451,7 @@ export default function TopTwentyPage() {
           </ul>
           <p className="mt-5 max-w-[72ch] text-15 leading-6">
             Each pillar&apos;s points are measured against the {data.poolSize} players who make up every team&apos;s top eight. <strong>50 is an average rotation player</strong>;
-            the best sit in the 90s. Availability then takes its share off the part above 50.
+            the best sit in the 90s. A player who is out today is ranked at full health.
           </p>
         </section>
 
@@ -535,63 +517,29 @@ export default function TopTwentyPage() {
         <section aria-labelledby="status-title" className="mt-16">
           <SectionHeading id="status-title" title="Status" note={`As of ${data.status.asOf}`} />
           <p className="mt-2 max-w-[72ch] text-15 leading-6">
-            {data.status.rule} A player ruled out long keeps his place in the list, but what remains of his score above 50 after availability is
-            multiplied by {data.method.availability.outLongFactor}. {data.status.outForSeason.length === 0 ? "Nobody is ruled out for the whole season." : ""}
+            The question asks who you would want at full health, so being out today costs a player nothing here. These players on the page were
+            out on the edition date. {data.status.outForSeason.length === 0 ? "Nobody is ruled out for the whole season." : ""}
           </p>
-          <TableScroll label="Out long" className="mt-5">
-            <table className="tb min-w-[44rem]">
-              <thead>
-                <tr>
-                  <th scope="col">Out long</th>
-                  <th scope="col" className="nm">Rank</th>
-                  <th scope="col">Injury</th>
-                  <th scope="col">Expected back</th>
-                  <th scope="col" className="nm">Cost</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.status.outLong.map((row) => (
-                  <tr key={row.athleteId}>
-                    <th scope="row" className="text-left align-top font-normal">
-                      <SiteLink href={`/players/${row.athleteId}`} className="players-name font-semibold text-ink">
-                        {row.name}
-                      </SiteLink>{" "}
-                      <span className="text-13 text-ink-2">{row.team}</span>
-                    </th>
-                    <td className="nm align-top">{row.rank}</td>
-                    <td className="align-top text-14">
-                      {row.note ?? row.injury}{" "}
-                      <a href={row.source} className="pp-link text-13" rel="noreferrer">
-                        Source, {row.sourceDate}
-                      </a>
-                    </td>
-                    <td className="align-top text-14">{row.expectedReturn}</td>
-                    <td className="nm align-top font-semibold">{row.cost.toFixed(2)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
-          {data.status.others.length ? (
-            <>
-              <h3 className="mt-8 text-17 font-bold">Out or listed, not counted as out long</h3>
-              <ul className="mt-3 grid gap-x-12 gap-y-3 lg:grid-cols-2">
-                {data.status.others.map((row) => (
-                  <li key={row.athleteId} className="text-15 leading-6">
-                    <span className="font-bold">{row.name}</span> <span className="text-13 text-ink-2">{ordinal(row.rank)}</span>
-                    <span className="block text-ink-2">{row.note}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : null}
+          <ul className="mt-5 grid gap-x-12 gap-y-4 lg:grid-cols-2">
+            {data.status.players.map((row) => (
+              <li key={row.athleteId} className="text-15 leading-6">
+                <SiteLink href={`/players/${row.athleteId}`} className="players-name font-bold text-ink">
+                  {row.name}
+                </SiteLink>{" "}
+                <span className="text-13 text-ink-2">
+                  {row.team}, {ordinal(row.rank)}
+                </span>
+                <span className="block text-ink-2">{row.note}</span>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section aria-labelledby="variants-title" className="mt-16">
           <SectionHeading id="variants-title" title="If you weigh it differently" note="Same engine, one rule changed" />
           <p className="mt-2 max-w-[72ch] text-15 leading-6">
-            Each row reruns the published formula on the same inputs with one change. The scale constant, the playoff-lift fit and the panel&apos;s
-            grades stay as published, and inside a pillar the components keep their proportions.
+            Each row reruns the published formula on the same inputs with one change; weights always add up to 100. Each variant is rescaled so
+            its top player is 98, so compare scores within a row, not across rows. The ranks do not depend on the scale.
           </p>
           <ul className="mt-2">
             {data.variants.map((variant) => (
@@ -601,7 +549,7 @@ export default function TopTwentyPage() {
         </section>
 
         <section aria-labelledby="method-title" id="method" className="mt-16 scroll-mt-[calc(var(--mast)+8px)]">
-          <SectionHeading id="method-title" title="Method and limits" note={`Criteria v1, ${data.editionLabel}`} />
+          <SectionHeading id="method-title" title="Method and limits" note={`Criteria v2, ${data.editionLabel}`} />
           <Method />
         </section>
       </main>

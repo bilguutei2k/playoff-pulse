@@ -466,7 +466,7 @@ export function rankPlayers(input: RankingInput): RankingResult {
     for (const player of players) raws.set(player.athleteId, lists.every(Boolean) ? mediaValue(lists.map((list) => list?.[player.athleteId]), criteria.eyeTest.media.unrankedRank) : null);
     components.set("eyeTest.media", anchored(raws, pool, criteria.anchoredTop));
   }
-  if (!external.panel) missingNotes.push("eyeTest.panel: no panel.json (0 points for everyone)");
+  if (!external.panel && criteria.eyeTest.panel.weight > 0) missingNotes.push("eyeTest.panel: no panel.json (0 points for everyone)");
 
   // Distribution in the pool.
   const distribution: DistributionRow[] = [...components].map(([component, results]) => {
@@ -535,11 +535,14 @@ export function rankPlayers(input: RankingInput): RankingResult {
     const winningPillar = pillar({ ...criteria.winning.components }, "winning");
     // Awards missing for him: its weight moves to the media rankings (redistribution within the pair).
     const eyePillar = pillar({ ...criteria.eyeTest.components }, "eyeTest");
-    // A panel weight of 0 (D8.1) switches the panel off: no points whatever panel.json holds.
-    const panel = criteria.eyeTest.panel.weight > 0 ? panelPoints(external.panel?.[player.athleteId], criteria.eyeTest.panel) : null;
-    own["eyeTest.panel"] = { raw: panel, weight: 0, shrunk: panel, score: panel, kind: "points", ...(panel === null ? { missing: "no grades" } : {}) };
-    eyePillar.weights.panel = criteria.eyeTest.panel.weight;
-    eyePillar.parts.panel = panel ?? 0;
+    // A panel weight of 0 (D8.1) switches the panel off: no points whatever panel.json holds, and no panel part on the card.
+    const panelOn = criteria.eyeTest.panel.weight > 0;
+    const panel = panelOn ? panelPoints(external.panel?.[player.athleteId], criteria.eyeTest.panel) : null;
+    if (panelOn) {
+      own["eyeTest.panel"] = { raw: panel, weight: 0, shrunk: panel, score: panel, kind: "points", ...(panel === null ? { missing: "no grades" } : {}) };
+      eyePillar.weights.panel = criteria.eyeTest.panel.weight;
+      eyePillar.parts.panel = panel ?? 0;
+    }
 
     const sumParts = (parts: Record<string, number>) => Object.values(parts).reduce((sum, value) => sum + value, 0);
     // The load factor scales positive Impact and Production points.

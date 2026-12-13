@@ -14,6 +14,8 @@ export type Commentary = {
   edition: string;
   standfirst: string;
   intro: string[];
+  /** What changed from the previous edition, in plain sentences. */
+  changes: string[];
   players: Record<string, { kicker: string; body: string; why: string }>;
   justMissed: Record<string, string>;
   omissions: Array<{ athleteId: string; note: string }>;
@@ -28,7 +30,7 @@ export function commentaryProblems(raw: unknown, top20: readonly string[]): stri
   if (!c || typeof c !== "object") return ["commentary is not an object"];
   const text = (value: unknown) => typeof value === "string" && value.trim().length > 0;
   if (!text(c.standfirst)) problems.push("standfirst missing");
-  for (const key of ["intro", "disagreements"] as const) if (!Array.isArray(c[key]) || !c[key]?.every(text)) problems.push(`${key} must be an array of paragraphs`);
+  for (const key of ["intro", "changes", "disagreements"] as const) if (!Array.isArray(c[key]) || !c[key]?.every(text)) problems.push(`${key} must be an array of paragraphs`);
   if (!c.players || typeof c.players !== "object") problems.push("players missing");
   for (const id of top20) {
     const entry = c.players?.[id];
@@ -41,7 +43,7 @@ export function commentaryProblems(raw: unknown, top20: readonly string[]): stri
   return problems;
 }
 
-export type StatusChip = { kind: "out-long" | "out"; label: string; detail: string };
+export type StatusChip = { kind: "out"; label: string; detail: string };
 
 export type SeasonRow = {
   season: string;
@@ -68,7 +70,7 @@ export type WorkingRow = {
   weight: number;
   /** The value behind the score (after recency weighting, age curve and shrinkage where they apply). */
   value: number | null;
-  /** z against the pool, the anchored score, or for the panel its points. */
+  /** z against the pool, or the anchored score. */
   poolScore: number | null;
   kind: "z" | "anchored" | "points";
   /** Points before the load factor. */
@@ -87,15 +89,6 @@ export type WorkingGroup = {
   rows: WorkingRow[];
 };
 
-export type GraderView = {
-  grader: string;
-  label: string;
-  /** The grader's reader-facing name ("Claude Fable"). */
-  name: string;
-  grades: { scalability: number; playoff: number; defense: number };
-  notes: Partial<Record<"scalability" | "playoff" | "defense", string>>;
-};
-
 export type Card = {
   rank: number;
   athleteId: string;
@@ -110,9 +103,7 @@ export type Card = {
   headshot: string | null;
   initials: string;
   score: number;
-  scorePrePanel: number;
-  prePanelRank: number;
-  arithmetic: { base: number; pillars: Record<PillarKey, number>; availabilityCost: number; outLongCost: number; score: number };
+  arithmetic: { base: number; pillars: Record<PillarKey, number>; score: number };
   /** In the 240-player reference pool. Pool ranks are computed among pool players only. */
   inPool: boolean;
   /** Pool rank (1 = best of 240); null for a player outside the pool. */
@@ -134,12 +125,10 @@ export type Card = {
   };
   working: WorkingGroup[];
   load: { minutesPerGame: number | null; factor: number };
-  availability: { share: number | null; factor: number; cost: number; outLong: boolean; outLongCost: number };
   playoffRuns: Array<{ season: number; regularBpm: number; expected: number; actual: number; minutes: number; lift: number }>;
   series: Array<{ season: number; team: string; round: string; opponent: string; won: boolean | null; result: string; played: boolean; minutes: number | null }>;
   awards: Array<{ season: string; allNba: number; mvp: number; dpoy: number; allDefense: number; games: number }>;
   media: { ranks: Array<{ list: string; outlet: string; rank: number | null }>; mean: number | null; lists: number; consensusRank: number | null };
-  panel: { points: number; graders: GraderView[]; differ: Array<"scalability" | "playoff" | "defense"> } | null;
 };
 
 export type CompactRow = {
@@ -163,7 +152,6 @@ export type CompareRow = {
   teamId: string;
   rank: number | null;
   score: number | null;
-  prePanelRank: number | null;
   mediaMean: number | null;
   mediaLists: number;
   mediaRank: number | null;
@@ -191,6 +179,7 @@ export type PageData = {
   commentarySource: string;
   standfirst: string;
   intro: string[];
+  changes: string[];
   disagreements: string[];
   poolSize: number;
   method: {
@@ -203,6 +192,8 @@ export type PageData = {
     recency: Array<{ season: string; factor: number }>;
     playoffMinuteFactor: number;
     ageBands: Array<{ label: string; adjustment: number }>;
+    /** Seasonal metric label → the age curve's multiplier for it (its pool SD over the 548 box rating's). */
+    ageScales: Array<{ label: string; scale: number }>;
     shrinkK: number;
     onOffShrinkK: number;
     productionShrinkK: number;
@@ -211,12 +202,9 @@ export type PageData = {
     lift: { a: number; b: number; n: number };
     resume: { rounds: Array<{ round: string; value: number }>; recency: Array<{ season: string; factor: number }> };
     awards: { seasons: Array<{ season: string; weight: number }>; allNbaWeight: number; mvpWeight: number; minGames: number };
-    panel: { center: number; pointsPerGrade: number; bound: number };
     loadMinutes: number;
-    availability: { base: number; slope: number; absenceCap: number; seasons: Array<{ season: string; factor: number }>; outLongFactor: number };
     mediaLists: Array<{ id: string; outlet: string; url: string; published: string }>;
     unrankedRank: number;
-    prePanelTop: Array<{ name: string; score: number }>;
     gap20to22: number;
   };
   cards: Card[];
@@ -225,13 +213,10 @@ export type PageData = {
   omissions: Array<{ athleteId: string; name: string; team: string; teamId: string; rank: number | null; score: number | null; note: string }>;
   status: {
     asOf: string;
-    rule: string;
-    outLong: Array<{ athleteId: string; name: string; team: string; teamId: string; rank: number; injury: string; expectedReturn: string; source: string; sourceDate: string; cost: number; note: string | null }>;
-    /** The commentary's status notes on players not counted as out long. */
-    others: Array<{ athleteId: string; name: string; team: string; teamId: string; rank: number; note: string }>;
+    /** The commentary's status notes: players on the page who are out, in rank order. */
+    players: Array<{ athleteId: string; name: string; team: string; teamId: string; rank: number; note: string }>;
     outForSeason: Array<{ name: string; reason: string }>;
   };
   variants: VariantView[];
   sources: Array<{ name: string; what: string; url: string }>;
-  limits: { graderNotes: Array<{ grader: string; note: string }> };
 };
