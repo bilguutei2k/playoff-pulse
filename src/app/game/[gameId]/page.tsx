@@ -16,12 +16,13 @@ import {
 import { SquadsSection } from "@/components/live/GameSquads";
 import { AutoRefresh } from "@/components/live/AutoRefresh";
 import { loadDayView } from "@/lib/live-data/day-loader";
-import { getGameById, getLiveState, getPlayerIndex, getSeasonGames, getTeamPlayers } from "@/lib/live-data/published";
+import { getGameById, getLiveState, getPlayerIndex, getSeasonGames, getShadowV2a, getTeamPlayers } from "@/lib/live-data/published";
 import { formatLongDay, formatShortDay } from "@/lib/utils/dates";
 import { buildGameDetail, nextGameFor } from "@/lib/view/game";
 import { seasonLine } from "@/lib/view/game-page";
 import { seasonLengths } from "@/lib/view/odds";
 import { gameHref } from "@/lib/view/routes";
+import { v2aGameLine } from "@/lib/view/shadow-v2a";
 import { buildSquads } from "@/lib/view/squads";
 import { ratingRanks, recordsThrough, teamDisplay, teamLines } from "@/lib/view/teams";
 
@@ -50,13 +51,20 @@ export default async function GamePage({ params }: Params) {
   const game = day.games.find((row) => row.id === gameId);
   if (!game) notFound();
 
-  const [liveState, games, index, awayFile, homeFile] = await Promise.all([
+  const [liveState, games, index, awayFile, homeFile, shadowV2a] = await Promise.all([
     getLiveState(),
     getSeasonGames(),
     getPlayerIndex(),
     getTeamPlayers(game.awayId),
     getTeamPlayers(game.homeId),
+    getShadowV2a(),
   ]);
+  // The shadow model v2a's charges beside the published seal shown, where they differ by 0.1 points or more.
+  const shownSeal =
+    game.forecast?.source === "sealed"
+      ? game.sealRows.find((row) => row.issuedAt === game.forecast?.issuedAt && row.modelVersion === game.forecast?.modelVersion)
+      : undefined;
+  const v2aLine = v2aGameLine(shadowV2a, game.id, shownSeal);
   const squads = buildSquads({ game, index, awayFile, homeFile });
   const ranks = ratingRanks(liveState.forecast.teams);
   const detail = buildGameDetail({ state: liveState, game, storeGames: games });
@@ -87,7 +95,7 @@ export default async function GamePage({ params }: Params) {
             {hasNumber ? <MarginSection game={game} /> : <NoNumber game={game} />}
             {detail.breakdown ? <WhereFrom game={game} breakdown={detail.breakdown} detail={detail} /> : null}
             <SquadsSection squads={squads} tagsShown={game.absences !== null} />
-            <OutSection game={game} today={today} />
+            <OutSection game={game} today={today} inTesting={v2aLine?.text ?? null} />
           </div>
           <aside aria-label="Result, seals and both teams" className="flex min-w-0 flex-col gap-14 sm:gap-[60px]">
             <Result game={game} detail={detail} />

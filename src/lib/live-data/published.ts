@@ -1107,8 +1107,11 @@ export type StageBView = {
 
 const STAGE_B_WORDS: readonly string[] = ["worse than v2", "not worse than v2 over 500 games", "not settled"];
 
-/** Stage B's part of v2m's shadow file, or null when absent or malformed (the rest of the file still shows). */
-function parseStageB(raw: unknown): StageBView | null {
+/**
+ * Stage B's part of a shadow file (v2m's, or v2a's with its own words), or null when absent or
+ * malformed (the rest of the file still shows).
+ */
+function parseStageB(raw: unknown, words: readonly string[] = STAGE_B_WORDS): StageBView | null {
   if (!isRecord(raw) || !isCount(raw.registeredGames) || !isCount(raw.counted)) return null;
   const completeBy = raw.completeBy === "games" || raw.completeBy === "season-end" ? raw.completeBy : null;
   if (raw.completeBy !== null && completeBy === null) return null;
@@ -1122,7 +1125,7 @@ function parseStageB(raw: unknown): StageBView | null {
       !isRecord(d) ||
       ![d.estimate, d.lower, d.upper].every((value) => typeof value === "number" && Number.isFinite(value)) ||
       typeof r.word !== "string" ||
-      !STAGE_B_WORDS.includes(r.word)
+      !words.includes(r.word)
     ) {
       return null;
     }
@@ -1188,6 +1191,123 @@ export const getShadowV2m = cache(async (): Promise<ShadowV2mView | null> => {
     return await fetchPublished(direct, relative, parseShadowV2m);
   } catch (error) {
     console.error("[live-data] shadow-v2m.json unavailable:", describe(error));
+    return null;
+  }
+});
+
+// ---------------------------------------------------------------------------------------
+// The shadow model v2a (docs/live/registration-v2a.md, "Wiring as built"): v2m with status
+// weights banded by expected minutes, sealing beside the published model, never the published
+// forecast. Read exactly as v2m's file is.
+
+/** v2a's shadow file under data/live (the job's `SHADOW_V2A_FILE`, scripts/live/v2a-shadow/live-v2a.ts). */
+export const siteShadowV2aPath = (seasonLabel: string) => `site/${seasonLabel}/shadow-v2a.json`;
+
+/** One player's v2a charge on one v2a seal, kept because it differs from v2's or v2m's (the job's `V2aCharge`). */
+export type V2aChargeView = { athleteId: string; name: string; side: "home" | "away"; status: string | null; points: number };
+/** A v2a seal's differing charges, keyed to the run and kind of the seal it sits beside. */
+export type V2aChargeSealView = { sealKind: string; runId: string; players: V2aChargeView[] };
+
+/** What the site shows of v2a's shadow file: its own running record, Stage B, and the game page's charges. */
+export type ShadowV2aView = ShadowV2mView & {
+  /** Per game ID: v2a's charges where they differ from v2's or v2m's seal of the same run. */
+  inTesting: Record<string, V2aChargeSealView[]>;
+};
+
+/**
+ * v2a's version and Stage B words, by literal: only v2a's own files import v2a's modules
+ * (tests/v2a-isolation.test.ts). tests/published-shadow-v2a.test.ts keeps both equal to the
+ * registered constants.
+ */
+export const SHADOW_V2A_MODEL_VERSION = "live-2026.27-v2a";
+export const V2A_STAGE_B_WORDS: readonly string[] = ["worse than v2m", "not worse than v2m over 500 games", "not settled"];
+
+const isCharge = (value: unknown): value is V2aChargeView =>
+  isRecord(value) &&
+  isString(value.athleteId) &&
+  isString(value.name) &&
+  (value.side === "home" || value.side === "away") &&
+  (value.status === null || isString(value.status)) &&
+  typeof value.points === "number" &&
+  Number.isFinite(value.points) &&
+  value.points >= 0;
+
+/** The game page's charges, or an empty map when absent or malformed (the rest of the file still shows). */
+function parseV2aCharges(raw: unknown): Record<string, V2aChargeSealView[]> {
+  if (!isRecord(raw)) return {};
+  const out: Record<string, V2aChargeSealView[]> = {};
+  for (const [gameId, seals] of Object.entries(raw)) {
+    if (
+      !Array.isArray(seals) ||
+      !seals.every((seal) => isRecord(seal) && isString(seal.sealKind) && isString(seal.runId) && Array.isArray(seal.players) && seal.players.every(isCharge))
+    ) {
+      return {};
+    }
+    out[gameId] = (seals as UnknownRecord[]).map((seal) => ({
+      sealKind: seal.sealKind as string,
+      runId: seal.runId as string,
+      players: (seal.players as V2aChargeView[]).map((player) => ({ ...player })),
+    }));
+  }
+  return out;
+}
+
+/** Validates v2a's shadow file and keeps only what the site shows. Throws when malformed. */
+export function parseShadowV2a(text: string): ShadowV2aView {
+  const raw: unknown = JSON.parse(text);
+  const record = isRecord(raw) ? raw.record : null;
+  if (
+    !isRecord(raw) ||
+    raw.version !== 1 ||
+    raw.modelVersion !== SHADOW_V2A_MODEL_VERSION ||
+    !isEtDate(raw.firstEtDate) ||
+    !(raw.stopEtDate === null || isEtDate(raw.stopEtDate)) ||
+    !isEtDate(raw.slate) ||
+    !isRecord(record) ||
+    !["sealed", "scored", "pending", "missed"].every((key) => isCount(record[key])) ||
+    !isOptionalMetric(record.brier) ||
+    !isOptionalMetric(record.logLoss)
+  ) {
+    throw new Error("shadow-v2a.json is malformed");
+  }
+  return {
+    modelVersion: raw.modelVersion,
+    firstEtDate: raw.firstEtDate,
+    stopEtDate: raw.stopEtDate,
+    slate: raw.slate,
+    record: {
+      sealed: record.sealed as number,
+      scored: record.scored as number,
+      pending: record.pending as number,
+      missed: record.missed as number,
+      brier: record.brier,
+      logLoss: record.logLoss,
+    },
+    stageB: parseStageB(raw.stageB, V2A_STAGE_B_WORDS),
+    inTesting: parseV2aCharges(raw.inTesting),
+  };
+}
+
+/**
+ * v2a's shadow file at the render's commit, or null when the manifest does not list it, it
+ * cannot be read, or it does not validate. Read exactly as `getShadowV2m`. Never throws.
+ */
+export const getShadowV2a = cache(async (): Promise<ShadowV2aView | null> => {
+  try {
+    const source = await renderSource();
+    const { value: state } = await loadState();
+    const relative = siteShadowV2aPath(state.seasonLabel);
+    if (source.kind !== "network") {
+      return bundled(relative, () => {
+        const text = bundledFile(relative);
+        return text ? parseShadowV2a(text) : null;
+      }, null);
+    }
+    if (!source.manifest || !(relative in source.manifest.files)) return null;
+    const direct: NetworkSource = { kind: "network", ref: source.ref, branch: source.branch, commit: source.commit, manifest: source.manifest };
+    return await fetchPublished(direct, relative, parseShadowV2a);
+  } catch (error) {
+    console.error("[live-data] shadow-v2a.json unavailable:", describe(error));
     return null;
   }
 });

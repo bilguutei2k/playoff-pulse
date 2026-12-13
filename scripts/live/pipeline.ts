@@ -135,6 +135,8 @@ import { isV5Row, SHADOW_V5_FILE, shadowV5 } from "./v5-shadow/live-v5";
 import { shadowV2mFileOnDiskProblems, shadowV2mFileProblems } from "./v2m-shadow/check";
 import { inTestingFromDisk, inTestingOf, inTestingProblems } from "./v2m-shadow/in-testing";
 import { isV2mRow, SHADOW_V2M_FILE, shadowV2m } from "./v2m-shadow/live-v2m";
+import { shadowV2aFileOnDiskProblems, shadowV2aFileProblems } from "./v2a-shadow/check-v2a";
+import { isV2aRow, SHADOW_V2A_FILE, shadowV2a } from "./v2a-shadow/live-v2a";
 import { V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
 import { inV2mRange } from "../../src/lib/season/params-v2m-live";
 import { withInTesting } from "../../src/lib/season/player-stats";
@@ -596,11 +598,11 @@ async function main(): Promise<void> {
   if (injuryReportProblem) log(`report problem: ${injuryReportProblem}`);
 
   // Ledger: seals, then misses, then results. Rows are only ever appended.
-  // v4's, v5's and v2m's shadow rows (registration-v4.md, W1; registration-v5.md and
-  // registration-v2m.md, "Wiring as built") never reach v1's or v2's path: everything below
-  // reads the ledger without them, exactly as before v4.
+  // v4's, v5's, v2m's and v2a's shadow rows (registration-v4.md, W1; registration-v5.md,
+  // registration-v2m.md and registration-v2a.md, "Wiring as built") never reach v1's or v2's
+  // path: everything below reads the ledger without them, exactly as before v4.
   const ledgerAll = readLedger();
-  const ledger = ledgerAll.filter((row) => !isV4Row(row) && !isV5Row(row) && !isV2mRow(row));
+  const ledger = ledgerAll.filter((row) => !isV4Row(row) && !isV5Row(row) && !isV2mRow(row) && !isV2aRow(row));
   const marketById = new Map<string, MarketReference | null>(
     scoreboardRows.map((row) => [row.game.id, row.market]),
   );
@@ -1130,9 +1132,63 @@ async function main(): Promise<void> {
     log(`shadow v2m: ${note}`);
   };
 
+  // v2a, the shadow model with status weights banded by expected minutes (registration-v2a.md,
+  // "Wiring as built"): last, after v2m, in its own guard, exactly as v2m's. A failure of any
+  // kind writes no v2a row, keeps the previous shadow-v2a.json and sets `shadowV2aProblem` in
+  // health.json; every other model's rows (v2m's included) and everything published are already
+  // fixed, and a v4, v5 or v2m failure does not stop it. Its seals are v2's seal rules on its own
+  // replay (v2m's engine and injury parameters, v2a's banded table). Before anything is kept, the
+  // rows go through the ledger rules and the file through `verify:live`'s own v2a check, on
+  // exactly the ledger and bytes this run writes.
+  let v2aRows: LedgerRow[] = [];
+  let shadowV2aContent: string | null = null;
+  let shadowV2aProblem: string | null = null;
+  try {
+    const started = Date.now();
+    const before = [...ledgerAll, ...newRows, ...v4Rows, ...v5Rows, ...v2mRows];
+    const v2a = shadowV2a({
+      season: SEASON,
+      seasonLabel: LABEL,
+      slate,
+      nowIso,
+      runId,
+      history,
+      seasonGames,
+      ledger: before,
+      report: reportInUse,
+      source: live.source,
+      nameOf: live.nameOf,
+      marketFor,
+      priorHomeWinRate,
+    });
+    for (const row of v2a.seals) log(`${dryRun ? "dry run, would write " : ""}shadow v2a ${describeSeal(row)}`);
+    const rows: LedgerRow[] = [...v2a.seals, ...v2a.missed];
+    const after = [...before, ...rows];
+    const v2aProblems = ledgerProblems(after);
+    if (v2aProblems.length > 0) throw new Error(`v2a rows failed validation: ${v2aProblems.join("; ")}`);
+    const content = v2a.shadow ? `${JSON.stringify(v2a.shadow)}\n` : null;
+    if (content) {
+      const fileProblems = shadowV2aFileProblems(JSON.parse(content), after);
+      if (fileProblems.length > 0) throw new Error(`shadow-v2a.json failed its check: ${fileProblems.join("; ")}`);
+    }
+    // A dry run writes no row, so it keeps the previous file too.
+    v2aRows = dryRun ? [] : rows;
+    shadowV2aContent = dryRun ? null : content;
+    if (v2a.shadow) log(`shadow v2a: ${v2a.seals.length} sealed, ${v2a.missed.length} missed, in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+  } catch (error) {
+    shadowV2aProblem = error instanceof Error ? error.message : String(error);
+    v2aRows = [];
+    shadowV2aContent = null;
+    log(`shadow v2a not written, v1, v2, v4, v5 and v2m unaffected: ${shadowV2aProblem}`);
+  }
+  const noteV2aProblem = (note: string) => {
+    shadowV2aProblem = shadowV2aProblem ? `${shadowV2aProblem}; ${note}` : note;
+    log(`shadow v2a: ${note}`);
+  };
+
   // Everything validated. Only now does anything get written.
   writeText(gamesPath(SEASON), `${JSON.stringify(seasonGames.map(withoutLiveScores))}\n`);
-  const appended = [...newRows, ...v4Rows, ...v5Rows, ...v2mRows];
+  const appended = [...newRows, ...v4Rows, ...v5Rows, ...v2mRows, ...v2aRows];
   if (appended.length > 0) {
     fs.mkdirSync(path.dirname(LEDGER_PATH), { recursive: true });
     fs.appendFileSync(
@@ -1213,6 +1269,28 @@ async function main(): Promise<void> {
         log(`shadow v2m: the stored file could not be removed: ${error instanceof Error ? error.message : String(error)}`);
       }
       noteV2mProblem(`stored shadow-v2m.json withdrawn: ${stale.join("; ")}`);
+    }
+  }
+  // v2a's file, exactly as v2m's.
+  let shadowV2aWritten = false;
+  if (shadowV2aContent) {
+    try {
+      writeText(path.join(LIVE_DIRECTORY, SHADOW_V2A_FILE(LABEL)), shadowV2aContent);
+      shadowV2aWritten = true;
+    } catch (error) {
+      noteV2aProblem(`shadow-v2a.json could not be written: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  if (!shadowV2aWritten) {
+    const stored = path.join(LIVE_DIRECTORY, SHADOW_V2A_FILE(LABEL));
+    const stale = shadowV2aFileOnDiskProblems(stored, [...ledgerAll, ...appended]);
+    if (stale && stale.length > 0) {
+      try {
+        fs.rmSync(stored, { force: true, recursive: true });
+      } catch (error) {
+        log(`shadow v2a: the stored file could not be removed: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      noteV2aProblem(`stored shadow-v2a.json withdrawn: ${stale.join("; ")}`);
     }
   }
   if (boxRun.added.length > 0) {
@@ -1302,6 +1380,8 @@ async function main(): Promise<void> {
     ...(shadowV5Problem ? { shadowV5Problem } : {}),
     // Only when v2m failed, independent of v4's and v5's: absent otherwise, so health.json is unchanged by v2m.
     ...(shadowV2mProblem ? { shadowV2mProblem } : {}),
+    // Only when v2a failed, independent of the others': absent otherwise, so health.json is unchanged by v2a.
+    ...(shadowV2aProblem ? { shadowV2aProblem } : {}),
     // Only when a not-expected-back entry lapsed (he played again): absent otherwise. Not an
     // alert; the entry is removed by a pull request (AGENTS.md, live rules).
     ...(absenceAdjustment.lapsed.length > 0

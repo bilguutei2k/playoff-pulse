@@ -380,3 +380,58 @@ The research record (`docs/live/research/2026-12-13-review/`), copied unchanged 
 - `summary.md`: `a044816b4d95e68bf35c027edeffc1606ac0fec913afd1f65f616f7ea08dcbdd`
 - `research/d3/listings.csv` (not committed): `6fb02d8750c09358d7621b1cf18c9bcbed5924d456e7c575dec650161e167929`
 - `research/d5/absentees.csv` (not committed): `86468826aba085d9622bf672324696ae703fa48b81ee38eddccd92c3d23f6a81`
+
+## Wiring as built (PR A, appended after the registration and the gate)
+
+Appended after `docs/live/evaluation-v2a-stage-a.json` was committed; nothing above this section changed. The shadow
+follows PR #50's pattern for v2m, piece by piece.
+
+- **Ranges.** v2a seals from `V2A_FIRST_ET_DATE` (2026-12-16, provisional: only the lead moves it) to the stop switch
+  `V2A_STOP_ET_DATE` in `src/lib/season/params-v2a-live.ts` (null; `inV2aRange`). `V2A_LAST_ET_DATE` is Stage B's
+  window, not a stop. Once v2a has sealed, it is stopped by setting `V2A_STOP_ET_DATE` and the watchdog's
+  `V2A.stopEtDate`, never by reverting.
+- **The job** (`scripts/live/pipeline.ts`): `shadowV2a` (`scripts/live/v2a-shadow/live-v2a.ts`) runs last, after
+  v2m, in its own guard. It uses v2's seal decisions (morning; reissued when the morning seal had no report and a report
+  is in use; final) on v2a's own rows, limited to its range, and `sealInjuryGames` from
+  `src/lib/season/live-injury-v2a.ts` with `V2A_MODEL` and v1's reference. Its rows have v2's shape, with no
+  `policyRevision`, and nothing is backfilled. Before anything is kept, the rows go through `ledgerProblems` and the
+  file through `shadowV2aFileProblems` (`scripts/live/v2a-shadow/check-v2a.ts`), on exactly the ledger and bytes the run
+  writes. A failure of any kind writes no v2a row, keeps the previous `shadow-v2a.json` and sets `shadowV2aProblem` in
+  `health.json`. The rows are appended after every other version's. A stored file that today's check would reject is
+  withdrawn. A dry run writes nothing.
+- **Kept apart.** v1's and v2's path, the site's day and month files and `verify:live`'s published rows exclude v2a
+  rows (`isV2aRow`, `SHADOW_VERSIONS`), as they exclude v4's, v5's and v2m's. `state.json`, the projections, team
+  injury lists, season odds and "548 impact" never read v2a.
+- **Ledger rules** (`scripts/live/verify-ledger.ts`): a v2a seal or missed row outside v2a's range, and a v2a seal with
+  a `policyRevision`, without a seal kind or without v1's reference, are rejected.
+- **`verify:live`** (`scripts/verify/live-checks.ts`): v2a's invariants on a synthetic season
+  (`scripts/live/v2a-shadow/invariants-v2a.ts`). These are v2's three injury invariants for v2a's seals, plus two checks
+  that v2a differs from v2m only through the status weights: Out and Doubtful listings seal exactly as v2m's do, and
+  each Q, P and A charge is the player's Out charge times his band's weight over Out's. It also checks that no v2a
+  key appears in `state.json` or the projections, that no v2a seal precedes its first date, and that the shadow file
+  passes the job's check. It does not check which model is published.
+- **Shadow file** `data/live/site/{season}/shadow-v2a.json`: version, dates, slate, v2a's own record (final seals), and
+  `stageB`, Stage B's standing against v2m (`src/lib/season/v2a-readout.ts`, a port of v2m's readout with v2m as the
+  comparator by literal). It also carries `inTesting`, the game page's charges: for every v2a seal, the players whose
+  v2a charge (driver points) differs by 0.1 points or more from v2's or v2m's seal of the same game, kind and run. A
+  player missing from a seal's drivers counts as 0 there. The check holds every stored entry to the ledger exactly.
+- **Watchdog** (`scripts/live/watchdog-decision.mjs`): `V2A` (version, first date, stop), kept equal to the params by
+  `tests/v2a-shadow-wiring.test.ts`. A missing v2a seal is reported under `shadow-v2a-unsealed-{gameId}`.
+- **Site.** `getShadowV2a` in `src/lib/live-data/published.ts` reads the file at the render's commit, as v2m's is read.
+  `/record` shows an "In testing" section for v2a after v2m's: its own running numbers, labelled "not a reading", and
+  Stage B's progress toward 500 games against v2m, with no word before the reading. The game page shows one line under
+  the Out section's notes, and only when the forecast shown is a sealed one with a v2a seal of the same kind and run
+  beside it. The line names each player whose v2a charge differs from the shown seal's by 0.1 points or more
+  (`v2aGameLine` in `src/lib/view/shadow-v2a.ts`), for example "In testing: model v2a would charge Stephen Curry (Q)
+  1.2 points, not 2.0. Not the published forecast." It compares with whichever model is published.
+- **Stage B's reading:** `corepack pnpm score:v2a <ledger.jsonl> [--archive docs/live/evaluation-v2a-reading.json]`
+  (`scripts/live/score-v2a.ts`). It writes once.
+- **Tests:** `tests/v2a-shadow-wiring.test.ts`, `tests/v2a-shadow-isolation.test.ts` (running v2a changes no input or
+  row of v2's or v2m's; with v2m's weights in every band, v2a's live path seals v2m's numbers exactly; the job's
+  structure), `tests/v2a-readout.test.ts`, `tests/published-shadow-v2a.test.ts`. `tests/v2m-shadow-isolation.test.ts`'s
+  two pipeline lines now include v2a.
+- **`tests/v2a-isolation.test.ts` is unchanged** (it is hashed above). Its walk lets only files with "v2a" in their
+  name import `injury-model-v2a`, `live-injury-v2a` or `params-v2a*`. So the shared wiring reaches v2a's version,
+  dates and stop switch only through `scripts/live/v2a-shadow/range-v2a.ts` (re-exports) and v2a's own modules. The
+  site reader (`src/lib/live-data/published.ts`) holds v2a's version and Stage B words as literals, which
+  `tests/published-shadow-v2a.test.ts` keeps equal to the registered constants.
