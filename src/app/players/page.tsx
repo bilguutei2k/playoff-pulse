@@ -32,6 +32,11 @@ export default async function PlayersPage() {
       <Ticker />
       <PageStamp generatedAt={stamp.generatedAt} />
     <main className="pp-container pb-4 pt-7 sm:pt-11">
+      <p className="mb-6 border-b border-line pb-3 text-14 text-ink-2">
+        <span className="font-semibold text-ink">The 548 Top 20, December 2026:</span> an editorial ranking of the players you would
+        most want for a playoff series, with every weight and each player&apos;s arithmetic shown.{" "}
+        <SiteLink href="/top-20" className="pp-link whitespace-nowrap">Read the list</SiteLink>
+      </p>
       <SectionHeading
         as="h1"
         kicker={index ? index.seasonLabel : "Players"}

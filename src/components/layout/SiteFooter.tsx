@@ -13,6 +13,7 @@ export const FORECAST_LINKS = [
   { href: "/odds", label: "Odds" },
   { href: "/injuries", label: "Injuries" },
   { href: "/players", label: "Players" },
+  { href: "/top-20", label: "Top 20" },
   { href: "/teams", label: "Teams" },
   { href: "/record", label: "Record" },
   { href: "/how-it-works", label: "How it works" },
