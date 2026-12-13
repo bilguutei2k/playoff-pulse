@@ -24,6 +24,8 @@ import { REFERENCE_MODEL_VERSION } from "../../src/lib/season/params";
 import { V4_FIRST_ET_DATE, V4_MODEL_VERSION } from "../../src/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "../../src/lib/season/params-v5";
 import { inV5Range, V5_FIRST_ET_DATE, V5_LAST_ET_DATE } from "../../src/lib/season/params-v5-live";
+import { V2M_FIRST_ET_DATE, V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
+import { inV2mRange, V2M_STOP_ET_DATE } from "../../src/lib/season/params-v2m-live";
 import type { LedgerRow, SealRow } from "../../src/lib/season/types";
 import { LIVE_SEASON } from "./game-store";
 
@@ -101,6 +103,8 @@ function driverProblems(row: SealRow): string[] {
 const v5RangeText = () =>
   V5_FIRST_ET_DATE === null ? "first ET date not set" : `${V5_FIRST_ET_DATE} to ${V5_LAST_ET_DATE ?? "open"}`;
 
+const v2mRangeText = () => `${V2M_FIRST_ET_DATE} to ${V2M_STOP_ET_DATE ?? "open"}`;
+
 export function ledgerProblems(rows: readonly LedgerRow[]): string[] {
   const problems: string[] = [];
   const games = new Set<string>();
@@ -134,6 +138,10 @@ export function ledgerProblems(rows: readonly LedgerRow[]): string[] {
       // v5 is never missed outside its range: it never sealed there (the stop switch).
       if (missedVersionOf(row) === V5_MODEL_VERSION && !inV5Range(row.etDate, V5_FIRST_ET_DATE, V5_LAST_ET_DATE)) {
         problems.push(`v5 missed row for ${row.gameId} on ${row.etDate}, outside v5's ET dates (${v5RangeText()})`);
+      }
+      // Nor v2m, which never sealed before its first ET date or after its stop switch.
+      if (missedVersionOf(row) === V2M_MODEL_VERSION && !inV2mRange(row.etDate, V2M_FIRST_ET_DATE, V2M_STOP_ET_DATE)) {
+        problems.push(`v2m missed row for ${row.gameId} on ${row.etDate}, outside v2m's ET dates (${v2mRangeText()})`);
       }
       continue;
     }
@@ -196,6 +204,20 @@ export function ledgerProblems(rows: readonly LedgerRow[]): string[] {
         problems.push(`v5 seal for ${row.gameId} does not carry v1's reference`);
       }
       if (row.policyRevision !== undefined) problems.push(`v5 seal for ${row.gameId} stores a policy revision`);
+    }
+    if (row.modelVersion === V2M_MODEL_VERSION) {
+      // v2m, the shadow model with a new rule for expected minutes (registration-v2m.md, "Wiring
+      // as built"): never before V2M_FIRST_ET_DATE nor after the stop switch, in v2's row shape
+      // with v1's reference, never with a policy revision (v2's revisions 1 to 3 are its base
+      // policy, not revisions of it).
+      if (!inV2mRange(row.etDate, V2M_FIRST_ET_DATE, V2M_STOP_ET_DATE)) {
+        problems.push(`v2m seal for ${row.gameId} on ${row.etDate}, outside v2m's ET dates (${v2mRangeText()})`);
+      }
+      if (row.sealKind === undefined) problems.push(`v2m seal for ${row.gameId} has no seal kind`);
+      if (row.referenceModelVersion !== REFERENCE_MODEL_VERSION) {
+        problems.push(`v2m seal for ${row.gameId} does not carry v1's reference`);
+      }
+      if (row.policyRevision !== undefined) problems.push(`v2m seal for ${row.gameId} stores a policy revision`);
     }
     if (!(row.homeWinProbability >= 0 && row.homeWinProbability <= 1)) {
       problems.push(`seal for ${row.gameId} has probability ${row.homeWinProbability}`);

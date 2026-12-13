@@ -117,11 +117,17 @@ export function InjuryTable({
                     {row.source === "projection" ? null : <>{reasonText(row)} · </>}
                     <SourceTag row={row} />
                   </span>
+                  {row.notExpectedBack ? (
+                    <span className="mt-0.5 block text-12 leading-4 text-ink @lg:hidden">{row.notExpectedBack}</span>
+                  ) : null}
                 </th>
                 <td>
                   <StatusTag tone={row.statusView.tone} title={row.statusView.label}>{row.statusView.short}</StatusTag>
                 </td>
-                <td className="hidden leading-5 text-ink-2 @lg:table-cell">{reasonText(row)}</td>
+                <td className="hidden leading-5 text-ink-2 @lg:table-cell">
+                  {reasonText(row)}
+                  {row.notExpectedBack ? <span className="block text-ink">{row.notExpectedBack}</span> : null}
+                </td>
                 <td className="hidden @lg:table-cell"><SourceTag row={row} /></td>
                 <td className="whitespace-nowrap text-right text-ink-2">{row.pointsText}</td>
               </tr>

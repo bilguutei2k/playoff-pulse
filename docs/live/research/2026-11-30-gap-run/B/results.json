@@ -1,0 +1,813 @@
+{
+ "seed": 20261130,
+ "draws": 10000,
+ "direction": "arm minus C60; negative is better for the arm",
+ "engines": {
+  "v4": {
+   "games": 3690,
+   "C60equalsRegisteredGameByGame": true,
+   "brier": {
+    "REG": 0.212932,
+    "C60": 0.212932,
+    "C30": 0.212811,
+    "C15": 0.212806,
+    "C0": 0.212462
+   },
+   "logLoss": {
+    "REG": 0.613737,
+    "C60": 0.613737,
+    "C30": 0.613482,
+    "C15": 0.61347,
+    "C0": 0.612678
+   },
+   "arms": {
+    "C30": {
+     "brierDiff": {
+      "games": 3690,
+      "mean": -0.000121,
+      "ci95": [
+       -0.000484,
+       0.000247
+      ],
+      "perSeason": {
+       "2022": -0.000225,
+       "2023": -0.000103,
+       "2024": -3.5e-05
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "logLossDiff": {
+      "games": 3690,
+      "mean": -0.000255,
+      "ci95": [
+       -0.001085,
+       0.000576
+      ],
+      "perSeason": {
+       "2022": -0.000601,
+       "2023": -8.1e-05,
+       "2024": -8.3e-05
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "shareReportFileDiffers": 0.6851,
+     "shareListingContentDiffers": 0.4621,
+     "shareMovedOver1pt": 0.1588,
+     "shareMovedOver3pt": 0.0417,
+     "meanAbsMove": 0.005129,
+     "gamesMovedAtAll": 3681,
+     "brierDiffMovedGames": {
+      "games": 3681,
+      "mean": -0.000121,
+      "ci95": [
+       -0.000493,
+       0.000253
+      ],
+      "perSeason": {
+       "2022": -0.000227,
+       "2023": -0.000103,
+       "2024": -3.5e-05
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "spreadGames": {
+      "games": 2460,
+      "marketLeadOverArm": {
+       "games": 2460,
+       "mean": 0.004838,
+       "ci95": [
+        0.002136,
+        0.007583
+       ],
+       "perSeason": {
+        "2022": 0.004417,
+        "2023": 0.005259
+       },
+       "seasonsSharingSign": "2 of 2"
+      },
+      "marketLeadOverC60": {
+       "games": 2460,
+       "mean": 0.005002,
+       "ci95": [
+        0.002234,
+        0.007788
+       ],
+       "perSeason": {
+        "2022": 0.004642,
+        "2023": 0.005362
+       },
+       "seasonsSharingSign": "2 of 2"
+      }
+     },
+     "byTipMinute": {
+      "00": {
+       "games": 2521,
+       "mean": -0.000178,
+       "ci95": [
+        -0.000716,
+        0.000355
+       ],
+       "perSeason": {
+        "2022": -0.000328,
+        "2023": -0.000163,
+        "2024": -4.5e-05
+       },
+       "seasonsSharingSign": "3 of 3",
+       "shareListingContentDiffers": 0.6727
+      },
+      "30": {
+       "games": 1154,
+       "mean": -7.5e-05,
+       "ci95": [
+        -0.00022,
+        2.8e-05
+       ],
+       "perSeason": {
+        "2022": -1e-05,
+        "2023": -0.000188,
+        "2024": -3.5e-05
+       },
+       "seasonsSharingSign": "3 of 3",
+       "shareListingContentDiffers": 0.0
+      },
+      "other": {
+       "games": 15,
+       "mean": 0.005976,
+       "ci95": [
+        0.002669,
+        0.009759
+       ],
+       "perSeason": {
+        "2023": 0.006764,
+        "2024": 0.002823
+       },
+       "seasonsSharingSign": "2 of 2",
+       "shareListingContentDiffers": 0.6
+      }
+     }
+    },
+    "C15": {
+     "brierDiff": {
+      "games": 3690,
+      "mean": -0.000127,
+      "ci95": [
+       -0.00049,
+       0.000242
+      ],
+      "perSeason": {
+       "2022": -0.000225,
+       "2023": -0.000111,
+       "2024": -4.3e-05
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "logLossDiff": {
+      "games": 3690,
+      "mean": -0.000267,
+      "ci95": [
+       -0.0011,
+       0.000564
+      ],
+      "perSeason": {
+       "2022": -0.000601,
+       "2023": -9.8e-05,
+       "2024": -0.000101
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "shareReportFileDiffers": 0.6864,
+     "shareListingContentDiffers": 0.4629,
+     "shareMovedOver1pt": 0.1591,
+     "shareMovedOver3pt": 0.0417,
+     "meanAbsMove": 0.005132,
+     "gamesMovedAtAll": 3681,
+     "brierDiffMovedGames": {
+      "games": 3681,
+      "mean": -0.000127,
+      "ci95": [
+       -0.000499,
+       0.000246
+      ],
+      "perSeason": {
+       "2022": -0.000227,
+       "2023": -0.000111,
+       "2024": -4.3e-05
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "spreadGames": {
+      "games": 2460,
+      "marketLeadOverArm": {
+       "games": 2460,
+       "mean": 0.004834,
+       "ci95": [
+        0.002133,
+        0.007579
+       ],
+       "perSeason": {
+        "2022": 0.004417,
+        "2023": 0.005251
+       },
+       "seasonsSharingSign": "2 of 2"
+      },
+      "marketLeadOverC60": {
+       "games": 2460,
+       "mean": 0.005002,
+       "ci95": [
+        0.002234,
+        0.007788
+       ],
+       "perSeason": {
+        "2022": 0.004642,
+        "2023": 0.005362
+       },
+       "seasonsSharingSign": "2 of 2"
+      }
+     },
+     "byTipMinute": {
+      "00": {
+       "games": 2521,
+       "mean": -0.000182,
+       "ci95": [
+        -0.00072,
+        0.000351
+       ],
+       "perSeason": {
+        "2022": -0.000328,
+        "2023": -0.000163,
+        "2024": -5.7e-05
+       },
+       "seasonsSharingSign": "3 of 3",
+       "shareListingContentDiffers": 0.6731
+      },
+      "30": {
+       "games": 1154,
+       "mean": -7.5e-05,
+       "ci95": [
+        -0.00022,
+        2.8e-05
+       ],
+       "perSeason": {
+        "2022": -1e-05,
+        "2023": -0.000187,
+        "2024": -3.5e-05
+       },
+       "seasonsSharingSign": "3 of 3",
+       "shareListingContentDiffers": 0.0
+      },
+      "other": {
+       "games": 15,
+       "mean": 0.005279,
+       "ci95": [
+        0.002594,
+        0.009591
+       ],
+       "perSeason": {
+        "2023": 0.005892,
+        "2024": 0.002823
+       },
+       "seasonsSharingSign": "2 of 2",
+       "shareListingContentDiffers": 0.7333
+      }
+     }
+    },
+    "C0": {
+     "brierDiff": {
+      "games": 3690,
+      "mean": -0.00047,
+      "ci95": [
+       -0.000907,
+       -3.3e-05
+      ],
+      "perSeason": {
+       "2022": -0.000369,
+       "2023": -0.000318,
+       "2024": -0.000724
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "logLossDiff": {
+      "games": 3690,
+      "mean": -0.001059,
+      "ci95": [
+       -0.00203,
+       -7.5e-05
+      ],
+      "perSeason": {
+       "2022": -0.000982,
+       "2023": -0.000531,
+       "2024": -0.001664
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "shareReportFileDiffers": 0.9995,
+     "shareListingContentDiffers": 0.5973,
+     "shareMovedOver1pt": 0.2133,
+     "shareMovedOver3pt": 0.0596,
+     "meanAbsMove": 0.006848,
+     "gamesMovedAtAll": 3682,
+     "brierDiffMovedGames": {
+      "games": 3682,
+      "mean": -0.000471,
+      "ci95": [
+       -0.000907,
+       -4.1e-05
+      ],
+      "perSeason": {
+       "2022": -0.000371,
+       "2023": -0.000318,
+       "2024": -0.000724
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "spreadGames": {
+      "games": 2460,
+      "marketLeadOverArm": {
+       "games": 2460,
+       "mean": 0.004659,
+       "ci95": [
+        0.001985,
+        0.007371
+       ],
+       "perSeason": {
+        "2022": 0.004274,
+        "2023": 0.005044
+       },
+       "seasonsSharingSign": "2 of 2"
+      },
+      "marketLeadOverC60": {
+       "games": 2460,
+       "mean": 0.005002,
+       "ci95": [
+        0.002234,
+        0.007788
+       ],
+       "perSeason": {
+        "2022": 0.004642,
+        "2023": 0.005362
+       },
+       "seasonsSharingSign": "2 of 2"
+      }
+     },
+     "byTipMinute": {
+      "00": {
+       "games": 2521,
+       "mean": -0.000198,
+       "ci95": [
+        -0.000736,
+        0.000339
+       ],
+       "perSeason": {
+        "2022": -0.00034,
+        "2023": -0.000207,
+        "2024": -4.9e-05
+       },
+       "seasonsSharingSign": "3 of 3",
+       "shareListingContentDiffers": 0.6731
+      },
+      "30": {
+       "games": 1154,
+       "mean": -0.001132,
+       "ci95": [
+        -0.001916,
+        -0.000368
+       ],
+       "perSeason": {
+        "2022": -0.000428,
+        "2023": -0.000779,
+        "2024": -0.002194
+       },
+       "seasonsSharingSign": "3 of 3",
+       "shareListingContentDiffers": 0.4289
+      },
+      "other": {
+       "games": 15,
+       "mean": 0.004748,
+       "ci95": [
+        0.000942,
+        0.009066
+       ],
+       "perSeason": {
+        "2023": 0.005903,
+        "2024": 0.000126
+       },
+       "seasonsSharingSign": "2 of 2",
+       "shareListingContentDiffers": 0.8
+      }
+     }
+    }
+   }
+  },
+  "v2": {
+   "games": 3690,
+   "C60equalsRegisteredGameByGame": true,
+   "brier": {
+    "REG": 0.213927,
+    "C60": 0.213927,
+    "C30": 0.213935,
+    "C15": 0.213925,
+    "C0": 0.213449
+   },
+   "logLoss": {
+    "REG": 0.616843,
+    "C60": 0.616843,
+    "C30": 0.617014,
+    "C15": 0.616993,
+    "C0": 0.615908
+   },
+   "arms": {
+    "C30": {
+     "brierDiff": {
+      "games": 3690,
+      "mean": 8e-06,
+      "ci95": [
+       -0.000546,
+       0.000565
+      ],
+      "perSeason": {
+       "2022": 7.1e-05,
+       "2023": 3e-06,
+       "2024": -5.1e-05
+      },
+      "seasonsSharingSign": "2 of 3"
+     },
+     "logLossDiff": {
+      "games": 3690,
+      "mean": 0.000171,
+      "ci95": [
+       -0.001166,
+       0.001503
+      ],
+      "perSeason": {
+       "2022": 3.6e-05,
+       "2023": 0.000326,
+       "2024": 0.000151
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "shareReportFileDiffers": 0.6851,
+     "shareListingContentDiffers": 0.4621,
+     "shareMovedOver1pt": 0.2358,
+     "shareMovedOver3pt": 0.0916,
+     "meanAbsMove": 0.008035,
+     "gamesMovedAtAll": 3664,
+     "brierDiffMovedGames": {
+      "games": 3664,
+      "mean": 8e-06,
+      "ci95": [
+       -0.000554,
+       0.000585
+      ],
+      "perSeason": {
+       "2022": 7.2e-05,
+       "2023": 3e-06,
+       "2024": -5.1e-05
+      },
+      "seasonsSharingSign": "2 of 3"
+     },
+     "spreadGames": {
+      "games": 2460,
+      "marketLeadOverArm": {
+       "games": 2460,
+       "mean": 0.005588,
+       "ci95": [
+        0.002733,
+        0.008488
+       ],
+       "perSeason": {
+        "2022": 0.004489,
+        "2023": 0.006686
+       },
+       "seasonsSharingSign": "2 of 2"
+      },
+      "marketLeadOverC60": {
+       "games": 2460,
+       "mean": 0.005551,
+       "ci95": [
+        0.002604,
+        0.008585
+       ],
+       "perSeason": {
+        "2022": 0.004419,
+        "2023": 0.006683
+       },
+       "seasonsSharingSign": "2 of 2"
+      }
+     },
+     "byTipMinute": {
+      "00": {
+       "games": 2521,
+       "mean": -8e-06,
+       "ci95": [
+        -0.000838,
+        0.000794
+       ],
+       "perSeason": {
+        "2022": 0.000105,
+        "2023": -6.3e-05,
+        "2024": -6.4e-05
+       },
+       "seasonsSharingSign": "2 of 3",
+       "shareListingContentDiffers": 0.6727
+      },
+      "30": {
+       "games": 1154,
+       "mean": -1.1e-05,
+       "ci95": [
+        -3.1e-05,
+        9e-06
+       ],
+       "perSeason": {
+        "2022": -2e-06,
+        "2023": -3.3e-05,
+        "2024": 2e-06
+       },
+       "seasonsSharingSign": "2 of 3",
+       "shareListingContentDiffers": 0.0
+      },
+      "other": {
+       "games": 15,
+       "mean": 0.004042,
+       "ci95": [
+        -0.00375,
+        0.00738
+       ],
+       "perSeason": {
+        "2023": 0.005833,
+        "2024": -0.003121
+       },
+       "seasonsSharingSign": "1 of 2",
+       "shareListingContentDiffers": 0.6
+      }
+     }
+    },
+    "C15": {
+     "brierDiff": {
+      "games": 3690,
+      "mean": -2e-06,
+      "ci95": [
+       -0.000553,
+       0.000556
+      ],
+      "perSeason": {
+       "2022": 7.1e-05,
+       "2023": 4e-06,
+       "2024": -7.9e-05
+      },
+      "seasonsSharingSign": "1 of 3"
+     },
+     "logLossDiff": {
+      "games": 3690,
+      "mean": 0.000151,
+      "ci95": [
+       -0.001185,
+       0.001487
+      ],
+      "perSeason": {
+       "2022": 3.6e-05,
+       "2023": 0.000327,
+       "2024": 8.8e-05
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "shareReportFileDiffers": 0.6864,
+     "shareListingContentDiffers": 0.4629,
+     "shareMovedOver1pt": 0.236,
+     "shareMovedOver3pt": 0.0916,
+     "meanAbsMove": 0.008042,
+     "gamesMovedAtAll": 3664,
+     "brierDiffMovedGames": {
+      "games": 3664,
+      "mean": -2e-06,
+      "ci95": [
+       -0.000567,
+       0.000573
+      ],
+      "perSeason": {
+       "2022": 7.2e-05,
+       "2023": 4e-06,
+       "2024": -7.9e-05
+      },
+      "seasonsSharingSign": "1 of 3"
+     },
+     "spreadGames": {
+      "games": 2460,
+      "marketLeadOverArm": {
+       "games": 2460,
+       "mean": 0.005588,
+       "ci95": [
+        0.002733,
+        0.008488
+       ],
+       "perSeason": {
+        "2022": 0.004489,
+        "2023": 0.006687
+       },
+       "seasonsSharingSign": "2 of 2"
+      },
+      "marketLeadOverC60": {
+       "games": 2460,
+       "mean": 0.005551,
+       "ci95": [
+        0.002604,
+        0.008585
+       ],
+       "perSeason": {
+        "2022": 0.004419,
+        "2023": 0.006683
+       },
+       "seasonsSharingSign": "2 of 2"
+      }
+     },
+     "byTipMinute": {
+      "00": {
+       "games": 2521,
+       "mean": -2.2e-05,
+       "ci95": [
+        -0.000852,
+        0.000781
+       ],
+       "perSeason": {
+        "2022": 0.000105,
+        "2023": -6.3e-05,
+        "2024": -0.000106
+       },
+       "seasonsSharingSign": "2 of 3",
+       "shareListingContentDiffers": 0.6731
+      },
+      "30": {
+       "games": 1154,
+       "mean": -1.1e-05,
+       "ci95": [
+        -3.1e-05,
+        9e-06
+       ],
+       "perSeason": {
+        "2022": -2e-06,
+        "2023": -3.3e-05,
+        "2024": 2e-06
+       },
+       "seasonsSharingSign": "2 of 3",
+       "shareListingContentDiffers": 0.0
+      },
+      "other": {
+       "games": 15,
+       "mean": 0.004079,
+       "ci95": [
+        -0.00375,
+        0.007441
+       ],
+       "perSeason": {
+        "2023": 0.005879,
+        "2024": -0.003121
+       },
+       "seasonsSharingSign": "1 of 2",
+       "shareListingContentDiffers": 0.7333
+      }
+     }
+    },
+    "C0": {
+     "brierDiff": {
+      "games": 3690,
+      "mean": -0.000478,
+      "ci95": [
+       -0.001151,
+       0.000195
+      ],
+      "perSeason": {
+       "2022": -0.000301,
+       "2023": -0.000148,
+       "2024": -0.000984
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "logLossDiff": {
+      "games": 3690,
+      "mean": -0.000935,
+      "ci95": [
+       -0.002508,
+       0.000611
+      ],
+      "perSeason": {
+       "2022": -0.00083,
+       "2023": -8e-06,
+       "2024": -0.001969
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "shareReportFileDiffers": 0.9995,
+     "shareListingContentDiffers": 0.5973,
+     "shareMovedOver1pt": 0.3144,
+     "shareMovedOver3pt": 0.1263,
+     "meanAbsMove": 0.010803,
+     "gamesMovedAtAll": 3683,
+     "brierDiffMovedGames": {
+      "games": 3683,
+      "mean": -0.000478,
+      "ci95": [
+       -0.00115,
+       0.000195
+      ],
+      "perSeason": {
+       "2022": -0.000303,
+       "2023": -0.000148,
+       "2024": -0.000984
+      },
+      "seasonsSharingSign": "3 of 3"
+     },
+     "spreadGames": {
+      "games": 2460,
+      "marketLeadOverArm": {
+       "games": 2460,
+       "mean": 0.005327,
+       "ci95": [
+        0.002523,
+        0.008216
+       ],
+       "perSeason": {
+        "2022": 0.004118,
+        "2023": 0.006535
+       },
+       "seasonsSharingSign": "2 of 2"
+      },
+      "marketLeadOverC60": {
+       "games": 2460,
+       "mean": 0.005551,
+       "ci95": [
+        0.002604,
+        0.008585
+       ],
+       "perSeason": {
+        "2022": 0.004419,
+        "2023": 0.006683
+       },
+       "seasonsSharingSign": "2 of 2"
+      }
+     },
+     "byTipMinute": {
+      "00": {
+       "games": 2521,
+       "mean": -2.1e-05,
+       "ci95": [
+        -0.000851,
+        0.000781
+       ],
+       "perSeason": {
+        "2022": 0.000103,
+        "2023": -6.1e-05,
+        "2024": -0.000104
+       },
+       "seasonsSharingSign": "2 of 3",
+       "shareListingContentDiffers": 0.6731
+      },
+      "30": {
+       "games": 1154,
+       "mean": -0.001537,
+       "ci95": [
+        -0.002643,
+        -0.000449
+       ],
+       "perSeason": {
+        "2022": -0.001142,
+        "2023": -0.000546,
+        "2024": -0.002887
+       },
+       "seasonsSharingSign": "3 of 3",
+       "shareListingContentDiffers": 0.4289
+      },
+      "other": {
+       "games": 15,
+       "mean": 0.004356,
+       "ci95": [
+        -0.003353,
+        0.007605
+       ],
+       "perSeason": {
+        "2023": 0.005891,
+        "2024": -0.001785
+       },
+       "seasonsSharingSign": "1 of 2",
+       "shareListingContentDiffers": 0.8
+      }
+     }
+    }
+   }
+  }
+ },
+ "statusChangesC60toC15": {
+  "Q -> A": 1543,
+  "Q -> O": 1278,
+  "P -> A": 785,
+  "new listing as O": 352,
+  "D -> O": 315,
+  "O -> A": 48,
+  "P -> O": 28,
+  "dropped (was O)": 27,
+  "A -> O": 13,
+  "D -> A": 9,
+  "new listing as Q": 9,
+  "new listing as A": 4,
+  "Q -> P": 2,
+  "new listing as D": 1
+ }
+}

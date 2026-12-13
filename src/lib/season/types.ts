@@ -361,6 +361,12 @@ export type PublishedAbsence = {
   expectedGames: number;
   /** Points of margin the team gives up while he is out. */
   points: number;
+  /**
+   * Since policy revision 4: on `NOT_EXPECTED_BACK` (absence-adjustments.ts), charged for
+   * every remaining game; `expectedGames` is then his team's pending games plus the most
+   * postseason games. Absent for everyone else.
+   */
+  notExpectedBack?: { since: string; label: string };
 };
 
 /** The artifact the pipeline publishes and the site bundles. */

@@ -37,6 +37,8 @@ export type CurrentStatus = {
   nextGame: NonNullable<TeamInjuryList["nextGame"]>;
   /** Header time of the report covering that game, Eastern wall clock; null without one. */
   reportAt: string | null;
+  /** Since policy revision 4, for a player not expected back: "Stepped away (Nov 6) · not expected back". */
+  notExpectedBack?: string;
 };
 
 /** Each listed player's row on his team's list for its next game, by athlete ID. */
@@ -55,6 +57,7 @@ export function currentStatuses(lists: TeamInjuriesFile | null): Map<string, Cur
         points: row.points,
         nextGame: team.nextGame,
         reportAt: team.report?.at ?? null,
+        ...(row.notExpectedBack ? { notExpectedBack: row.notExpectedBack.label } : {}),
       });
     }
   }
@@ -151,6 +154,23 @@ export function formatShooting(ratio: number | null): string {
 /** A per-game average to one decimal, "–" with no games. */
 export function formatAverage(value: number | null): string {
   return value === null ? "–" : value.toFixed(1);
+}
+
+/** The published model's expected minutes to one decimal, null when the index has none for him. */
+export function formatExpectedMinutes(minutes: number | null | undefined): string | null {
+  return minutes === null || minutes === undefined ? null : minutes.toFixed(1);
+}
+
+/** A model in testing's numbers for one player, as the player page shows them. */
+export type InTestingLine = { modelShort: string; expectedMinutes: number; impact: number };
+
+/**
+ * The one labelled line for a model in testing (registration-v2m.md, "Wiring as built"):
+ * "In testing (v2m): expected minutes 30.9, impact 3.3". Never the published number. Impact to
+ * one decimal, as the published 548 impact (`formatImpact`).
+ */
+export function inTestingText(line: InTestingLine): string {
+  return `In testing (${line.modelShort}): expected minutes ${line.expectedMinutes.toFixed(1)}, impact ${formatImpact(line.impact)}`;
 }
 
 /** 548 impact to one decimal, "–" when the model has no record of him. */
@@ -410,6 +430,10 @@ export type PlayerPage = {
   status: CurrentStatus | null;
   /** From the index, or the team list when he is not in it. */
   impact: number | null;
+  /** The published model's expected minutes behind that impact, from the index; null when it has none. */
+  expectedMinutes: number | null;
+  /** A model in testing's numbers for him, from the index; null when it carries none (the line is hidden). */
+  inTesting: InTestingLine | null;
   /** 548 score and the share of its box part from this season, from the index; null without one. */
   score: number | null;
   scoreShare: number | null;
@@ -489,6 +513,11 @@ export function buildPlayerPage(input: {
     listings,
     status,
     impact: entry?.impact ?? null,
+    expectedMinutes: entry?.impact !== null && entry?.impact !== undefined ? (entry.expectedMinutes ?? null) : null,
+    inTesting:
+      input.index?.inTestingModel !== undefined && entry?.inTesting
+        ? { modelShort: input.index.inTestingModel.split("-").at(-1) ?? input.index.inTestingModel, ...entry.inTesting }
+        : null,
     score: entry?.score ?? null,
     scoreShare: entry?.score !== null && entry?.score !== undefined ? (entry.scoreShare ?? null) : null,
     scoreBox: entry?.score !== null && entry?.score !== undefined ? (entry.scoreBox ?? entry.score) : null,

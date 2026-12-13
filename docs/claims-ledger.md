@@ -208,7 +208,15 @@ rating model. Each version's sealed record is reported separately.
   scores, and the season odds count those inferred absences too. Ratings are adjusted for who
   missed past games, intended to approximate full strength, not guaranteed to; a game whose box
   score is not stored yet updates them on its plain margin. A final seal in the hour before tip,
-  and return estimates in the season simulation from the return table only. It does not simulate
+  and return estimates in the season simulation from the return table only, with one exception
+  since policy revision 4: a player on the hand-kept not-expected-back list
+  (`src/lib/season/absence-adjustments.ts`, changed only by a reviewed pull request; today Kristaps
+  Porziņģis) is charged in the season odds for every remaining game. That list is the owner's
+  judgement from public news, not a model output, and must be described that way. Since revision 4
+  the season odds, projections and team injury lists also stop charging a player to his old team
+  once the latest report to list him is another team's; seals are unchanged, so an old team that has not filed its
+  report is still charged for him at a seal (and in that slate's projection), and the ratings
+  credit his absence to the old team until he plays for the new one. It does not simulate
   unknown future injuries (no claim that they cancel out), redistribute minutes, or model
   matchups. ESPN's return dates are stored and never used. v1 does not account for injuries, and
   any number from v1 must say so.
@@ -216,16 +224,18 @@ rating model. Each version's sealed record is reported separately.
   among the 2023-2026 seasons seen when v1's form was chosen, and v2 keeps that form. That can move
   the comparison either way, so the test is not conservative. Only two test seasons exist. The
   sealed ledger is the real test.
-- v2 keeps one version and one record, with policy revisions 0 to 3 for the behaviour changes made
+- v2 keeps one version and one record, with policy revisions 0 to 4 for the behaviour changes made
   after its test (`src/lib/season/policy-revisions.ts`; times and changes in
-  `docs/live/registration.md`, 2026-11-06). The registered test covers revision 0's final-point
+  `docs/live/registration.md`, 2026-11-06 and 2026-12-08). Revision 4 changes only the season odds,
+  projections and team injury lists, never a seal. The registered test covers revision 0's final-point
   endpoint only: its T1-T4 numbers are unaffected by the later changes, but no test covers the
   later morning, reissue, unfiled-team or evening-report policy. The unfiled-team comparison on the
   test seasons reused their outcomes and is exploratory. The per-revision numbers on `/record` are
   descriptive, never a comparison of policies.
 - Known defects until the next model version, shown as "Known issues" on `/how-it-works`: an
   absence still running when the regular season ends costs its team in every simulated playoff
-  game; a box-score-inferred absence can outlive the player's time on the team or in the rotation;
+  game; a box-score-inferred absence can outlive the player's time on the team or in the rotation
+  (since revision 4, not in the season odds once the latest report to list him is another team's);
   the return table conditions on another missed game, so an inferred absence always costs the next
   game in full. The return table is a heuristic, not a validated medical estimate.
 - In the test, the market remained ahead on the 978 games with a stored ESPN spread (its timing
@@ -282,7 +292,8 @@ rating model. Each version's sealed record is reported separately.
   with the paired reference stored on each v2 seal.
 - That the injury test is a prospective result, that it validates the policy revisions after
   revision 0, or that return estimates use reported return dates or are validated medical
-  predictions.
+  predictions; or that the not-expected-back list (revision 4) is the model's own finding or is
+  validated: it is a hand-kept judgement from public news.
 - That unknown future injuries cancel out, or that injury-adjusted ratings remove double counting.
 - That the ledger alone proves every seal existed before tip: its times are the job's own clock
   and the git history, with no independent receipt.
@@ -363,6 +374,81 @@ changes no published number. No other page mentions it.
 - That v5 is the published forecast, or feeds any published forecast, seal, injury number or
   "548 impact".
 - That any single player's v5 strength, plus/minus reading or points are validated.
+
+## Calibrated v2, v2c (`live-2026.27-v2c`; in testing, not published)
+
+Sources: `docs/live/registration-v2c.md` (and, once run, `docs/live/evaluation-v2c-stage-a.json`). These claims
+appear on `/record` (the "In testing" section after v5's) and nowhere else. v2c writes no seal: it is v2's sealed
+home win probability moved toward 50% by a fixed rule, computed from v2's ledger rows from `V2C_FIRST_ET_DATE`
+(`src/lib/season/params-v2c.ts`). It is not the published forecast and changes no published number.
+
+**May be stated:**
+
+- What it is: v2's own forecast for each game, moved part of the way toward 50% by one fixed number, because v2's
+  game forecasts have been mildly overconfident (the limitation already stated in the live section).
+- That it writes no seal of its own and is computed from v2's sealed forecasts.
+- That it is unproven and is not the published forecast.
+- Its running record from its first counted date: counted games, progress toward 500, and the Brier score and log
+  loss of v2c and v2 on the same counted games as plain numbers in that fixed order, with no difference column,
+  colour or market line; always labelled "Running numbers, not a reading" and small-sample below 500 games.
+- The registered development check, if one is ever shown, only as a development check on seasons already studied
+  that reproduced numbers seen before registration (not an untouched test).
+
+**Never claim:**
+
+- That v2c is better or more accurate than v2, v1, v4, v5 or the market, or that it beats, matches or narrows a gap
+  to any of them, from the development check or from its running record.
+- The live reading's word ("confirmed", "supported, not established", "not supported", "contradicted") on any page.
+  Whether and how the reading is published is the owner's decision and needs its own ledger entry.
+- That the development check is an untouched or out-of-sample test.
+- That v2c is the published forecast, or feeds any published forecast, seal, season odds or injury number.
+- That v2c's season odds exist: the candidate covers single-game probabilities only.
+
+## Expected-minutes model v2m (`live-2026.27-v2m`; in testing, not published)
+
+Sources: `docs/live/registration-v2m.md` (the development check, Stage B and "Wiring as built"),
+`docs/live/evaluation-v2m-stage-a.json`, v2m's shadow file `site/{season}/shadow-v2m.json` and the
+`inTesting` fields of `site/{season}/players/index.json` on `live-data`. These claims appear on
+`/record` (the "In testing" section for v2m, after v2c's), on `/players/{athleteId}` (one labelled
+line under 548 impact) and in `/how-it-works#minutes-in-testing`. v2m seals beside v2, v1, v4 and
+v5 in the ledger from `V2M_FIRST_ET_DATE` (`src/lib/season/params-v2m.ts`); it is not the
+published forecast and changes no published number. "548 impact" stays the published model's
+number everywhere.
+
+**May be stated:**
+
+- What it is: v2 with a new rule for a player's expected minutes. Recent games count more (a
+  five-game half-life), minutes in blowouts count less (full weight to a 15-point margin, a fifth
+  of it from 25), and a game he left hurt, confirmed by the next injury report, is set aside.
+  Everything else is v2's.
+- That it is a registered candidate that passed a not-worse check against v2 on the development
+  seasons 2021-22 to 2023-24, always worded as the registration words it: "not worse than v2 on
+  the development seasons within the registered margins; v2's half-life was fitted on these games
+  and v2m has no fitted parameter". Never shown without that wording.
+- That it is unproven and is not the published forecast.
+- On a player page, his v2m expected minutes and impact, labelled "In testing (v2m)" and "Not
+  what the forecast uses", beside the published model's expected minutes and impact.
+- Its own running record from its first seal, with scored games, Brier score and log loss,
+  labelled small-sample below 500 scored games and "running numbers, not a reading", with no
+  other version's numbers beside it.
+- After the stop switch is set (`V2M_STOP_ET_DATE` in `src/lib/season/params-v2m-live.ts`), that
+  it sealed from its first to its last ET date and then stopped.
+- A Stage B reading only once it is formed, and only in its registered words ("worse than v2",
+  "not worse than v2 over 500 games", "not settled"), always with D and its interval and the
+  registration's sentence that 500 games cannot separate the two models.
+- Before the reading, on `/record`, Stage B's progress only: how many games are counted toward
+  500, with no difference, interval, word or other version's number (from `stageB` in v2m's
+  shadow file, computed by `src/lib/season/v2m-readout.ts`).
+
+**Never claim:**
+
+- That v2m is better or more accurate than v2, v1, v4, v5 or the market, or more accurate than
+  anything, from the development check, the minutes comparisons in its registration or its live
+  record. The development check was a not-worse check on seasons v2 was fitted on.
+- That its expected minutes or any single player's v2m impact are validated or correct.
+- That v2m fixes the under-priced star absences.
+- That v2m is the published forecast, or feeds any published forecast, seal, injury list, season
+  odds or "548 impact".
 
 ## 548 score (Stage 1, `score-2026.27-s1`; display only)
 

@@ -313,6 +313,8 @@ export type TeamInjuryRow = {
   gamesMissed: number;
   /** Points of margin the model charges for him in the next game, three decimals. */
   points: number;
+  /** Since policy revision 4: he is on `NOT_EXPECTED_BACK` and charged for the rest of the season. */
+  notExpectedBack?: { since: string; label: string };
 };
 
 export type TeamInjuryList = {

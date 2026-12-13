@@ -60,6 +60,7 @@ import type { LiveReportDay } from "@/lib/season/live-reports";
 import { parseOddsHistory, type OddsHistoryFile } from "@/lib/season/odds-history";
 import { V4_MODEL_VERSION } from "@/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "@/lib/season/params-v5";
+import { V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
 import { SCORE_LABEL, SCORE_LABEL_BOX, type PlayerIndexFile, type TeamPlayersFile } from "@/lib/season/player-stats";
 import type { ProjectionsFile, TeamInjuriesFile } from "@/lib/season/projections";
 import {
@@ -340,6 +341,10 @@ const parseOddsHistoryView = (text: string, label: string) =>
   parseView<OddsHistoryFile>(text, "odds history", label, () => (parseOddsHistory(text, { seasonLabel: label }), true));
 
 const isOptionalScore = (value: unknown) => value === undefined || value === null || (typeof value === "number" && Number.isFinite(value));
+const isNonNegative = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value >= 0;
+/** A model in testing's numbers for one player (registration-v2m.md, "Wiring as built"): absent, null, or both non-negative. */
+const isOptionalInTesting = (value: unknown) =>
+  value === undefined || value === null || (isRecord(value) && isNonNegative(value.expectedMinutes) && isNonNegative(value.impact));
 
 /**
  * The player index, in any of its three shapes. Files written before the 548 score have no
@@ -363,9 +368,12 @@ const parsePlayerIndex = (text: string, label: string): PlayerIndexFile => {
         isOptionalScore(player.score) &&
         isOptionalScore(player.scoreBox) &&
         isOptionalScore(player.scoreOnCourt) &&
-        (player.scoreShare === undefined || player.scoreShare === null || isProbability(player.scoreShare)),
+        (player.scoreShare === undefined || player.scoreShare === null || isProbability(player.scoreShare)) &&
+        (player.expectedMinutes === undefined || player.expectedMinutes === null || isNonNegative(player.expectedMinutes)) &&
+        isOptionalInTesting(player.inTesting),
     ) &&
-    (raw.scoreCheckpoint === undefined || raw.scoreCheckpoint === null || isString(raw.scoreCheckpoint)),
+    (raw.scoreCheckpoint === undefined || raw.scoreCheckpoint === null || isString(raw.scoreCheckpoint)) &&
+    (raw.inTestingModel === undefined || isString(raw.inTestingModel)),
   );
   const scored = index.scoreModel !== undefined && index.scoreModel !== null;
   const parts = "scoreCheckpoint" in index;
@@ -1065,6 +1073,121 @@ export const getShadowV5 = cache(async (): Promise<ShadowV5View | null> => {
     return await fetchPublished(direct, relative, parseShadowV5);
   } catch (error) {
     console.error("[live-data] shadow-v5.json unavailable:", describe(error));
+    return null;
+  }
+});
+
+// ---------------------------------------------------------------------------------------
+// The shadow model v2m (docs/live/registration-v2m.md, "Wiring as built"): v2 with a new rule
+// for expected minutes, sealing beside the published model, never the published forecast.
+
+/** v2m's shadow file under data/live (the job's `SHADOW_V2M_FILE`, scripts/live/v2m-shadow/live-v2m.ts). */
+export const siteShadowV2mPath = (seasonLabel: string) => `site/${seasonLabel}/shadow-v2m.json`;
+
+/** What the site shows of v2m's shadow file: its own running record, nothing compared. */
+export type ShadowV2mView = {
+  modelVersion: string;
+  /** First ET date with v2m seals. */
+  firstEtDate: string;
+  /** The stop switch's last ET date, or null while v2m keeps sealing. */
+  stopEtDate: string | null;
+  slate: string;
+  record: { sealed: number; scored: number; pending: number; missed: number; brier: number | null; logLoss: number | null };
+  /** Stage B's standing (registration-v2m.md, "Stage B"); null when the file carries none or it is malformed. */
+  stageB: StageBView | null;
+};
+
+/** What the site shows of Stage B: progress, and the one reading once it is formed. */
+export type StageBView = {
+  registeredGames: number;
+  counted: number;
+  completeBy: "games" | "season-end" | null;
+  reading: { games: number; estimate: number; lower: number; upper: number; word: string } | null;
+};
+
+const STAGE_B_WORDS: readonly string[] = ["worse than v2", "not worse than v2 over 500 games", "not settled"];
+
+/** Stage B's part of v2m's shadow file, or null when absent or malformed (the rest of the file still shows). */
+function parseStageB(raw: unknown): StageBView | null {
+  if (!isRecord(raw) || !isCount(raw.registeredGames) || !isCount(raw.counted)) return null;
+  const completeBy = raw.completeBy === "games" || raw.completeBy === "season-end" ? raw.completeBy : null;
+  if (raw.completeBy !== null && completeBy === null) return null;
+  let reading: StageBView["reading"] = null;
+  if (raw.reading !== null) {
+    const r = raw.reading;
+    const d = isRecord(r) ? r.d : null;
+    if (
+      !isRecord(r) ||
+      !isCount(r.games) ||
+      !isRecord(d) ||
+      ![d.estimate, d.lower, d.upper].every((value) => typeof value === "number" && Number.isFinite(value)) ||
+      typeof r.word !== "string" ||
+      !STAGE_B_WORDS.includes(r.word)
+    ) {
+      return null;
+    }
+    reading = { games: r.games, estimate: d.estimate as number, lower: d.lower as number, upper: d.upper as number, word: r.word };
+  }
+  if ((reading === null) !== (completeBy === null)) return null;
+  return { registeredGames: raw.registeredGames, counted: raw.counted, completeBy, reading };
+}
+
+/** Validates v2m's shadow file and keeps only what the site shows. Throws when malformed. */
+export function parseShadowV2m(text: string): ShadowV2mView {
+  const raw: unknown = JSON.parse(text);
+  const record = isRecord(raw) ? raw.record : null;
+  if (
+    !isRecord(raw) ||
+    raw.version !== 1 ||
+    raw.modelVersion !== V2M_MODEL_VERSION ||
+    !isEtDate(raw.firstEtDate) ||
+    !(raw.stopEtDate === null || isEtDate(raw.stopEtDate)) ||
+    !isEtDate(raw.slate) ||
+    !isRecord(record) ||
+    !["sealed", "scored", "pending", "missed"].every((key) => isCount(record[key])) ||
+    !isOptionalMetric(record.brier) ||
+    !isOptionalMetric(record.logLoss)
+  ) {
+    throw new Error("shadow-v2m.json is malformed");
+  }
+  return {
+    modelVersion: raw.modelVersion,
+    firstEtDate: raw.firstEtDate,
+    stopEtDate: raw.stopEtDate,
+    slate: raw.slate,
+    record: {
+      sealed: record.sealed as number,
+      scored: record.scored as number,
+      pending: record.pending as number,
+      missed: record.missed as number,
+      brier: record.brier,
+      logLoss: record.logLoss,
+    },
+    stageB: parseStageB(raw.stageB),
+  };
+}
+
+/**
+ * v2m's shadow file at the render's commit, or null when the manifest does not list it, it
+ * cannot be read, or it does not validate. Read outside the render's snapshot exactly as
+ * `getShadowV4` is, so it never costs the published pages their snapshot. Never throws.
+ */
+export const getShadowV2m = cache(async (): Promise<ShadowV2mView | null> => {
+  try {
+    const source = await renderSource();
+    const { value: state } = await loadState();
+    const relative = siteShadowV2mPath(state.seasonLabel);
+    if (source.kind !== "network") {
+      return bundled(relative, () => {
+        const text = bundledFile(relative);
+        return text ? parseShadowV2m(text) : null;
+      }, null);
+    }
+    if (!source.manifest || !(relative in source.manifest.files)) return null;
+    const direct: NetworkSource = { kind: "network", ref: source.ref, branch: source.branch, commit: source.commit, manifest: source.manifest };
+    return await fetchPublished(direct, relative, parseShadowV2m);
+  } catch (error) {
+    console.error("[live-data] shadow-v2m.json unavailable:", describe(error));
     return null;
   }
 });
