@@ -435,3 +435,27 @@ follows PR #50's pattern for v2m, piece by piece.
   dates and stop switch only through `scripts/live/v2a-shadow/range-v2a.ts` (re-exports) and v2a's own modules. The
   site reader (`src/lib/live-data/published.ts`) holds v2a's version and Stage B words as literals, which
   `tests/published-shadow-v2a.test.ts` keeps equal to the registered constants.
+- **Proofs** (2026-12-13; throwaway clones with no remote; live-data at 91e4e2b3, the head at 07:40Z; `main` at
+  59404907 against the branch at 6a6b7cb3, which differs from this bullet's commit only in this bullet; every fetch
+  replayed from one recording per run, and `site.api.espn.com` recorded from its mirror `site.web.api.espn.com`;
+  logs outside the repository). (a) **Morning run**, `LIVE_NOW` 2026-12-13T11:01Z, recorded at 07:43Z with the clock
+  set ahead: v1, v2, v4, v5 and v2m each sealed the six Dec 13 games. (b) **Final-seal run** on top of (a),
+  `LIVE_NOW` 2026-12-13T19:35Z: v2, v4, v5 and v2m each wrote final seals for BOS@BKN and TOR@OKC. Results:
+  - `main` gave byte-identical output twice (314 files).
+  - As committed (first date 2026-12-16), every output file was byte-identical to `main`'s, in both runs.
+  - With the first date moved in the clone to 2026-12-13, v2a wrote 6 morning rows in (a) and 2 final rows in (b),
+    each run's v2a rows last, plus `shadow-v2a.json` (3.6 KB). The ledger minus v2a's rows was byte-identical to
+    `main`'s. The manifest differed only by the added `shadow-v2a.json`. Every other file was byte-identical.
+  - With v2a made to throw, no v2a row or file was written. `health.json` gained only `shadowV2aProblem`. Every
+    other file was byte-identical.
+  - With v2m's weights in every band (clone only), each of v2a's 8 rows equalled v2m's row of the same game, kind
+    and run except for `modelVersion` and `paramsHash`. With the registered table, v2a's rows differed from v2m's
+    only in the probability, margin, absence and drivers. The charges that changed were all Q- or A-listed players
+    (13 of them in (a), for example Wembanyama, Q, 2.272 → 1.806 and Trey Murphy III, A, 0.378 → 0.027). No O or D
+    charge changed.
+  - Every run's job, `verify:ledger` and `verify:live` exited 0. v2a's part of a run took 0.5 s.
+  - **Dry run** (`LIVE_DRY_RUN=1`, run (a), as committed and with the first date moved): no ledger row and no
+    `shadow-v2a.json`; with the date moved, the job logged 6 "would write shadow v2a" seals. Both outputs were
+    byte-identical to `main`'s dry run. On `main` and the branch alike, `verify:live` then fails v4's shadow
+    record check ("cannot count more games than v4 sealed"). v4 writes its file in a dry run but not its rows, so
+    this happens whenever a dry run falls in a seal window. It predates v2a and is not changed here.
