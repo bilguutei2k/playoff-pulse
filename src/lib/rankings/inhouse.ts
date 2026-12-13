@@ -152,6 +152,24 @@ export function creditShares(players: readonly CreditInput[], topN: number, offs
   return output;
 }
 
+/**
+ * Team-centred ratings (criteria v2, ruling D8.2): each rating minus the team's
+ * minutes-weighted mean rating over every player of that team-season phase with a rating.
+ * A player without a rating stays null and adds nothing to the mean. Removes the team's
+ * quality from the rating before credit share, so a team's success is not counted twice.
+ */
+export function teamCentred(players: readonly CreditInput[]): CreditInput[] {
+  let sum = 0;
+  let minutes = 0;
+  for (const player of players) {
+    if (player.rating === null || !(player.minutes > 0)) continue;
+    sum += player.rating * player.minutes;
+    minutes += player.minutes;
+  }
+  const teamMean = minutes > 0 ? sum / minutes : 0;
+  return players.map((player) => ({ ...player, rating: player.rating === null ? null : player.rating - teamMean }));
+}
+
 /** Ranks by minutes, 1 = most; ties break by athlete ID. */
 export function minutesRanks(players: ReadonlyArray<{ athleteId: string; minutes: number }>): Map<string, number> {
   const sorted = [...players].sort((a, b) => b.minutes - a.minutes || (a.athleteId < b.athleteId ? -1 : 1));

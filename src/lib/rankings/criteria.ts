@@ -29,13 +29,21 @@ export type Criteria = {
     bands: AgeBand[];
     /** Age in a season is his age on this month-day of the season's ending year. */
     ageDate: string;
+    /**
+     * "none" (v1): every seasonal metric moves by the curve's value in its own units.
+     * "poolSd" (D8.3): each metric's adjustment is the curve value × (its pool SD ÷ the pool SD of
+     * `scaleReference`), both SDs taken from the recency-weighted values before any age adjustment.
+     */
+    scaling: "none" | "poolSd";
+    /** The metric whose units the curve is written in (the 548 box rating). */
+    scaleReference: string;
   };
   shrinkK: number;
   pool: { perTeam: number };
   /** Load factor L = min(1, recency-weighted minutes per game played / loadMinutes), applied to positive Impact and Production points. */
   loadMinutes: number;
-  /** score = base + c × Σ weight × z (+ panel points); c is frozen so the top pre-panel score is targetTopPrePanel. */
-  scale: { base: number; c: number; targetTopPrePanel: number };
+  /** score = base + c × Σ weight × z (+ panel points); c is frozen (build-ranking.ts --freeze-c) so the top pre-panel score is targetTop. */
+  scale: { base: number; c: number; targetTop: number };
   /** The anchored scale's top: value = top × raw / pool max − pool mean of that. */
   anchoredTop: number;
   impact: {
@@ -55,7 +63,12 @@ export type Criteria = {
   winning: {
     weight: number;
     components: { teamSuccess: number; playoffResume: number; playoffLift: number };
-    teamSuccess: { netOffset: number; creditOffset: number; creditTopN: number; shrinkGames: number };
+    /**
+     * creditCentring: "none" (v1) uses the plain ratings in credit share; "teamMean" (D8.2) uses each
+     * rating minus his team's minutes-weighted mean rating in that phase. Applies to the regular-season
+     * credit share (team success) and the playoff credit share (playoff resume) alike.
+     */
+    teamSuccess: { netOffset: number; creditOffset: number; creditTopN: number; shrinkGames: number; creditCentring: "none" | "teamMean" };
     playoffResume: { roundValues: Record<string, number>; recency: Record<string, number> };
     /** Lift for a run = playoff BPM − (a + b × regular-season BPM); a and b fitted once (scripts/rankings/fit-playoff-expectation.ts) and frozen. */
     playoffLift: { shrinkMinutes: number; expectation: { a: number; b: number; n: number; comment: string } };
@@ -69,6 +82,8 @@ export type Criteria = {
     panel: { weight: number; center: number; pointsPerGrade: number; bound: number };
   };
   availability: {
+    /** true (v1): the factor base + slope × A and the out-long factor are charged; false (D8.5): neither is (factor 1 for everyone). */
+    apply: boolean;
     base: number;
     slope: number;
     absenceCap: number;
@@ -90,6 +105,7 @@ export function readCriteria(raw: unknown): Criteria {
     ["shrinkK", criteria.shrinkK],
     ["scale.c", criteria.scale?.c],
     ["scale.base", criteria.scale?.base],
+    ["scale.targetTop", criteria.scale?.targetTop],
     ["anchoredTop", criteria.anchoredTop],
     ["loadMinutes", criteria.loadMinutes],
     ["winning.playoffLift.expectation.a", criteria.winning?.playoffLift?.expectation?.a],
@@ -103,6 +119,10 @@ export function readCriteria(raw: unknown): Criteria {
   for (const [name, value] of numbers) {
     if (typeof value !== "number" || !Number.isFinite(value)) throw new Error(`criteria ${name} is not a number`);
   }
+  if (criteria.ageCurve?.scaling !== "none" && criteria.ageCurve?.scaling !== "poolSd") throw new Error("criteria ageCurve.scaling must be none or poolSd");
+  if (criteria.ageCurve.scaling === "poolSd" && criteria.metrics?.[criteria.ageCurve.scaleReference]?.kind !== "seasonal") throw new Error("criteria ageCurve.scaleReference must name a seasonal metric");
+  if (criteria.winning?.teamSuccess?.creditCentring !== "none" && criteria.winning?.teamSuccess?.creditCentring !== "teamMean") throw new Error("criteria winning.teamSuccess.creditCentring must be none or teamMean");
+  if (typeof criteria.availability?.apply !== "boolean") throw new Error("criteria availability.apply is not a boolean");
   for (const family of Object.values(criteria.impact.families)) {
     for (const metric of Object.keys(family.metrics)) if (!criteria.metrics[metric]) throw new Error(`criteria metric ${metric} is not defined`);
   }
@@ -112,6 +132,8 @@ export function readCriteria(raw: unknown): Criteria {
   if (Math.abs(production.scoring + production.playmaking - criteria.production.weight) > 1e-9) throw new Error("production components do not add up to its weight");
   const eye = criteria.eyeTest;
   if (Math.abs(eye.components.awards + eye.components.media + eye.panel.weight - eye.weight) > 1e-9) throw new Error("eye-test parts do not add up to its weight");
+  const pillarSum = criteria.impact.weight + criteria.production.weight + criteria.winning.weight + eye.weight;
+  if (Math.abs(pillarSum - 100) > 1e-9) throw new Error(`pillar weights add up to ${pillarSum}, not 100`);
   return criteria;
 }
 

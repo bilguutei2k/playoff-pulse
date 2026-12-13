@@ -109,6 +109,8 @@ export type DistributionRow = {
 export type RankingResult = {
   missing: string[];
   c: number;
+  /** Seasonal metric → the age curve's multiplier for it (all 1 under ageCurve.scaling "none"). */
+  ageScales: Record<string, number>;
   poolSize: number;
   /** Pool distribution of each component's score (z or anchored) and of the value behind it. */
   distribution: DistributionRow[];
@@ -144,18 +146,23 @@ export function inhouseEntries(player: InhousePlayer, metric: string): MetricEnt
   return entries;
 }
 
-/** Recency × minutes weighted mean of the entries in the given phases, older seasons moved to today's age. */
+/**
+ * Recency × minutes weighted mean of the entries in the given phases, older seasons moved to
+ * today's age. `ageScale` multiplies the curve (1 in v1; the metric's pool SD over the
+ * reference metric's under ageCurve.scaling "poolSd").
+ */
 export function seasonalValue(
   entries: readonly MetricEntry[],
-  options: { criteria: Criteria; phases: readonly Phase[]; ageAdjust: boolean; birthDate: string | null },
+  options: { criteria: Criteria; phases: readonly Phase[]; ageAdjust: boolean; birthDate: string | null; ageScale?: number },
 ): Weighted | null {
   const { criteria } = options;
+  const curve = { strength: criteria.ageCurve.strength * (options.ageScale ?? 1), bands: criteria.ageCurve.bands };
   const rows = entries
     .filter((entry) => options.phases.includes(entry.phase))
     .map((entry) => {
       const age = options.ageAdjust ? ageInSeason(options.birthDate, entry.season, criteria.ageCurve.ageDate) : null;
       return {
-        value: options.ageAdjust ? ageAdjusted(entry.value, age, criteria.currentSeason - entry.season, criteria.ageCurve) : entry.value,
+        value: options.ageAdjust ? ageAdjusted(entry.value, age, criteria.currentSeason - entry.season, curve) : entry.value,
         weight: evidenceWeight({ recency: criteria.recency, season: entry.season, phase: entry.phase, minutes: entry.minutes, playoffFactor: criteria.playoffMinuteFactor }),
       };
     });
@@ -316,6 +323,32 @@ export function rankPlayers(input: RankingInput): RankingResult {
   const components = new Map<string, Map<string, ComponentResult>>();
   const runsById = new Map<string, PlayoffRun[]>();
 
+  // Age-curve scale per seasonal metric (D8.3): its pool SD over the reference metric's, both
+  // from the recency-weighted values before any age adjustment (so the scale is not circular).
+  const seasonalEntries = (player: InhousePlayer, metric: string) =>
+    metric === "box548" || metric === "onOff" ? inhouseEntries(player, metric) : (external.seasonal?.[metric]?.[player.athleteId] ?? []);
+  const ageScales: Record<string, number> = {};
+  {
+    const unadjustedSd = (metric: string, spec: Extract<MetricSpec, { kind: "seasonal" }>) =>
+      poolStats(
+        players
+          .filter((player) => pool.has(player.athleteId))
+          .map((player) => seasonalValue(seasonalEntries(player, metric), { criteria, phases: spec.phases, ageAdjust: false, birthDate: null }))
+          .filter((value): value is Weighted => value !== null)
+          .map((value) => value.value),
+      ).sd;
+    const seasonalSpecs = (Object.entries(criteria.metrics) as Array<[string, MetricSpec]>).filter((entry): entry is [string, Extract<MetricSpec, { kind: "seasonal" }>] => entry[1].kind === "seasonal");
+    if (criteria.ageCurve.scaling === "poolSd") {
+      const referenceSpec = criteria.metrics[criteria.ageCurve.scaleReference];
+      if (referenceSpec?.kind !== "seasonal") throw new Error("ageCurve.scaleReference is not a seasonal metric");
+      const referenceSd = unadjustedSd(criteria.ageCurve.scaleReference, referenceSpec);
+      if (!(referenceSd > 0)) throw new Error("ageCurve.scaleReference has no spread in the pool");
+      for (const [metric, spec] of seasonalSpecs) ageScales[metric] = unadjustedSd(metric, spec) / referenceSd;
+    } else {
+      for (const [metric] of seasonalSpecs) ageScales[metric] = 1;
+    }
+  }
+
   // Impact metrics.
   for (const [metric, spec] of Object.entries(criteria.metrics) as Array<[string, MetricSpec]>) {
     const raws = new Map<string, Raw>();
@@ -324,8 +357,10 @@ export function rankPlayers(input: RankingInput): RankingResult {
         const value = metric === "onCourt548" ? player.score.published?.scoreOnCourt : external.running?.[metric]?.[player.athleteId];
         raws.set(player.athleteId, value === null || value === undefined ? null : { value, weight: 0 });
       } else {
-        const entries = metric === "box548" || metric === "onOff" ? inhouseEntries(player, metric) : (external.seasonal?.[metric]?.[player.athleteId] ?? []);
-        raws.set(player.athleteId, seasonalValue(entries, { criteria, phases: spec.phases, ageAdjust: true, birthDate: birth(player.athleteId) }));
+        raws.set(
+          player.athleteId,
+          seasonalValue(seasonalEntries(player, metric), { criteria, phases: spec.phases, ageAdjust: true, birthDate: birth(player.athleteId), ageScale: ageScales[metric] }),
+        );
       }
     }
     if ([...raws.values()].every((raw) => raw === null)) missingNotes.push(`impact metric ${metric}: no input`);
@@ -353,9 +388,16 @@ export function rankPlayers(input: RankingInput): RankingResult {
   components.set("production.scoring", production((line) => (line.rts === null ? null : line.per75.points * line.rts)));
   components.set("production.playmaking", production((line) => line.per75.assists - criteria.production.turnoverWeight * line.per75.turnovers));
 
-  // Winning: credited team success, shrunk with k weighted games.
-  const share = (a: number | null, b: number | null) => {
-    const values = [a, b].filter((value): value is number => value !== null);
+  // Winning: credited team success, shrunk with k weighted games. Credit share is the mean of the
+  // 548-box and BPM shares, plain (v1) or from team-centred ratings (D8.2), in both phases.
+  const centred = criteria.winning.teamSuccess.creditCentring === "teamMean";
+  const teamShare = (team: InhousePlayer["teamSeasons"][number]) => {
+    if (centred && (team.creditShare548Centred === undefined || team.creditShareBpmCentred === undefined)) {
+      throw new Error("creditCentring teamMean needs creditShare548Centred and creditShareBpmCentred in inhouse.json (rebuild it with build-inhouse.ts)");
+    }
+    const values = (centred ? [team.creditShare548Centred, team.creditShareBpmCentred] : [team.creditShare548, team.creditShareBpm]).filter(
+      (value): value is number => value !== null && value !== undefined,
+    );
     return values.length ? mean(values) : null;
   };
   {
@@ -365,7 +407,7 @@ export function rankPlayers(input: RankingInput): RankingResult {
       const rows: Weighted[] = [];
       for (const team of player.teamSeasons) {
         const r = recencyFactor(criteria.recency, team.season);
-        const s = share(team.creditShare548, team.creditShareBpm);
+        const s = teamShare(team);
         if (team.phase !== "regular" || r <= 0 || s === null || team.adjustedNet === null) continue;
         rows.push({ value: (team.adjustedNet + ts.netOffset) * s, weight: r * team.gamesPlayed });
       }
@@ -383,7 +425,7 @@ export function rankPlayers(input: RankingInput): RankingResult {
       for (const series of player.series) {
         if (series.won !== true || !series.played) continue;
         const run = player.teamSeasons.find((team) => team.season === series.season && team.phase === "playoff" && team.teamId === series.teamId);
-        const s = run ? share(run.creditShare548, run.creditShareBpm) : null;
+        const s = run ? teamShare(run) : null;
         value += (pr.roundValues[series.round] ?? 0) * (s ?? 0) * (pr.recency[String(series.season)] ?? 0);
       }
       raws.set(player.athleteId, value);
@@ -493,7 +535,8 @@ export function rankPlayers(input: RankingInput): RankingResult {
     const winningPillar = pillar({ ...criteria.winning.components }, "winning");
     // Awards missing for him: its weight moves to the media rankings (redistribution within the pair).
     const eyePillar = pillar({ ...criteria.eyeTest.components }, "eyeTest");
-    const panel = panelPoints(external.panel?.[player.athleteId], criteria.eyeTest.panel);
+    // A panel weight of 0 (D8.1) switches the panel off: no points whatever panel.json holds.
+    const panel = criteria.eyeTest.panel.weight > 0 ? panelPoints(external.panel?.[player.athleteId], criteria.eyeTest.panel) : null;
     own["eyeTest.panel"] = { raw: panel, weight: 0, shrunk: panel, score: panel, kind: "points", ...(panel === null ? { missing: "no grades" } : {}) };
     eyePillar.weights.panel = criteria.eyeTest.panel.weight;
     eyePillar.parts.panel = panel ?? 0;
@@ -520,8 +563,10 @@ export function rankPlayers(input: RankingInput): RankingResult {
       criteria.availability.absenceCap,
     ).share;
     // Availability on the part above the base; then, if listed out long, the out-long factor on what remains above it.
-    const factor = availabilityFactor(share, false, criteria.availability);
-    const isOutLong = outLong.has(player.athleteId);
+    // With availability.apply false (D8.5) neither is charged: factor 1, no out-long cost.
+    const charged = criteria.availability.apply;
+    const factor = charged ? availabilityFactor(share, false, criteria.availability) : 1;
+    const isOutLong = charged && outLong.has(player.athleteId);
     const scoreFrom = (pillarCents: number) => {
       const total = cents(base) + pillarCents;
       const above = total - cents(base);
@@ -558,7 +603,7 @@ export function rankPlayers(input: RankingInput): RankingResult {
 
   const ranked = cards.filter((card) => !outForSeason.has(card.athleteId)).sort((a, b) => b.score - a.score || b.scorePrePanel - a.scorePrePanel || (a.athleteId < b.athleteId ? -1 : 1));
   ranked.forEach((card, i) => (card.rank = i + 1));
-  return { missing: missingNotes, c, poolSize: pool.size, distribution, cards: ranked, outForSeason: cards.filter((card) => outForSeason.has(card.athleteId)) };
+  return { missing: missingNotes, c, ageScales, poolSize: pool.size, distribution, cards: ranked, outForSeason: cards.filter((card) => outForSeason.has(card.athleteId)) };
 }
 
 /** Whole-year age on an ISO date; null without a birth date. */

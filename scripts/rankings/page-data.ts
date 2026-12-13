@@ -452,7 +452,7 @@ export function buildPageData(root: string, commentaryFile = commentaryPath(root
     method: {
       c: c.scale.c,
       base: c.scale.base,
-      targetTopPrePanel: c.scale.targetTopPrePanel,
+      targetTop: c.scale.targetTop,
       anchoredTop: c.anchoredTop,
       pillars: [
         { key: "impact", name: PILLAR_NAMES.impact, weight: c.impact.weight, components: familyKeys.map((family) => ({ label: FAMILY_LABELS[family], weight: round(c.impact.weight / familyKeys.length, 2) as number })) },

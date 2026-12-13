@@ -1,9 +1,10 @@
 // Writes data/rankings/2026-12/ranking.json from the in-house dataset, the outside inputs in
 // data/rankings/2026-12/outside/, the criteria and the optional panel.json, and prints the
-// top-40 table, the pool distribution of every component and the Opus-variant rank changes.
+// top-40 table, the pool distribution of every component and, when criteria.json names an
+// "opus" variant (criteria v1), its rank changes.
 //
 // Run: corepack pnpm exec tsx scripts/rankings/build-ranking.ts [--freeze-c]
-// --freeze-c computes c so the top score before panel points is scale.targetTopPrePanel,
+// --freeze-c computes c so the top score before panel points is scale.targetTop (98.0 in criteria v2),
 // rounds it to four decimals and writes it into criteria.json before ranking.
 
 import * as fs from "node:fs";
@@ -24,7 +25,7 @@ let criteria = inputs.criteria;
 
 if (process.argv.includes("--freeze-c")) {
   const atUnit = rankPlayers({ dataset, criteria: { ...criteria, scale: { ...criteria.scale, c: 1 } }, external: externalBare });
-  const c = Number(cForTopScore(atUnit, criteria.scale.base, criteria.scale.targetTopPrePanel).toFixed(4));
+  const c = Number(cForTopScore(atUnit, criteria.scale.base, criteria.scale.targetTop).toFixed(4));
   const text = fs.readFileSync(criteriaFile, "utf-8").replace(/"c": [0-9.]+/, `"c": ${c}`);
   fs.writeFileSync(criteriaFile, text);
   criteria = readCriteria(JSON.parse(text));
@@ -32,7 +33,7 @@ if (process.argv.includes("--freeze-c")) {
 }
 
 const result = rankPlayers({ dataset, criteria, external });
-const opus = rankPlayers({ dataset, criteria: withVariant(criteria, "opus"), external });
+const opus = criteria.variants.opus ? rankPlayers({ dataset, criteria: withVariant(criteria, "opus"), external }) : null;
 
 // ---------------------------------------------------------------------------
 // ranking.json
@@ -41,7 +42,7 @@ const opus = rankPlayers({ dataset, criteria: withVariant(criteria, "opus"), ext
 const round = (value: number | null | undefined, digits: number) => (value === null || value === undefined ? null : Number(value.toFixed(digits)));
 const abbr = (id: string) => (isLeagueTeam(id) ? teamById(id).abbreviation : id);
 const byId = new Map(dataset.players.map((player) => [player.athleteId, player]));
-const opusRank = new Map(opus.cards.map((card) => [card.athleteId, card.rank]));
+const opusRank = new Map((opus?.cards ?? []).map((card) => [card.athleteId, card.rank]));
 const statusById = new Map([...(status?.outForSeason ?? []), ...(status?.outLong ?? [])].map((row) => [row.athleteId, row]));
 
 // His rank among the pool by today's published 548 score.
@@ -93,7 +94,7 @@ function playerRecord(card: PlayerCard) {
   const points = componentPoints(card, criteria);
   return {
     rank: card.rank,
-    rankOpus: opusRank.get(card.athleteId) ?? null,
+    ...(opus ? { rankOpus: opusRank.get(card.athleteId) ?? null } : {}),
     athleteId: card.athleteId,
     name: card.name,
     team: abbr(card.teamId),
@@ -193,11 +194,14 @@ const output = {
   notes: [
     "score = base + Σ pillar points − availability cost − out-long cost, exact in hundredths; pillar points = c × Σ weight × z (anchored scores for playoff resume, awards and media), panel points added in the eye test.",
     "Load: m = Σ recency × minutes / Σ recency × games played (regular season and playoffs, 2023-24 to today); L = min(1, m / loadMinutes). Positive Impact and Production points are multiplied by L (pillars before and after L are both carried); component points are before L.",
-    "Playoff lift: each run's lift = playoff BPM − (a + b × same-season regular-season BPM), a and b frozen in criteria.json; runs combined by recency × playoff minutes, × M / (M + 500), scaled by the pool SD of the non-zero values.",
+    `Playoff lift: each run's lift = playoff BPM − (a + b × same-season regular-season BPM), a and b frozen in criteria.json; runs combined by recency × playoff minutes, × M / (M + ${criteria.winning.playoffLift.shrinkMinutes}), scaled by the pool SD of the non-zero values.`,
     "Out long (status.json): the part above the base after availability × outLongFactor; the difference is outLongCost.",
     "Impact: z of each metric against the pool; family = weighted mean of the available metric z's; Impact z = mean of the families (a missing family's weight is split over the others).",
-    "Availability: factor = 0.75 + 0.25 A on the part above the base.",
-    "rankOpus: rank under the Opus variant (Impact 39, playoff resume 4) with the same c.",
+    `Availability (when charged): factor = ${criteria.availability.base} + ${criteria.availability.slope} A on the part above the base.`,
+    ...(opus ? ["rankOpus: rank under the Opus variant (Impact 39, playoff resume 4) with the same c."] : []),
+    `Credit share: ${criteria.winning.teamSuccess.creditCentring === "teamMean" ? "from team-centred ratings (rating − the team's minutes-weighted mean in that phase), 548 box and BPM alike, regular season and playoffs" : "from the plain ratings"}.`,
+    `Age curve: ${criteria.ageCurve.scaling === "poolSd" ? `scaled per metric by its pool SD over the ${criteria.ageCurve.scaleReference} pool SD (before age adjustment): ${Object.entries(result.ageScales).map(([metric, scale]) => `${metric} ${scale.toFixed(3)}`).join(", ")}` : "in each metric's own units"}.`,
+    `Availability: ${criteria.availability.apply ? "charged" : "not charged (availability.apply false): factor 1 for everyone, no out-long cost; A is still reported"}. Trait panel: ${criteria.eyeTest.panel.weight > 0 ? "on" : "off (weight 0)"}.`,
   ],
   distribution: result.distribution.map((row) => ({
     component: row.component,
@@ -237,6 +241,8 @@ function printTables(ranking: RankingResult): void {
   console.log("\n| Component | n | Mean | SD | Max |\n|---|---|---|---|---|");
   for (const row of ranking.distribution) console.log(`| ${row.component} | ${row.n} | ${row.mean.toFixed(3)} | ${row.sd.toFixed(3)} | ${row.max.toFixed(3)} |`);
 
+  console.log(`Age scales: ${JSON.stringify(ranking.ageScales)}`);
+  if (!opus) return printCoverage(ranking);
   console.log("\nOpus variant, rank changes in the top 30 (either list):");
   const base = new Map(ranking.cards.map((card) => [card.athleteId, card]));
   const ids = new Set([...ranking.cards.slice(0, 30), ...opus.cards.slice(0, 30)].map((card) => card.athleteId));
@@ -246,7 +252,10 @@ function printTables(ranking: RankingResult): void {
     .sort((a, b) => a.card.rank - b.card.rank);
   console.log("| Player | Rank | Opus rank | Change |\n|---|---|---|---|");
   for (const row of rows) console.log(`| ${row.card.name} | ${row.card.rank} | ${row.opus} | ${row.card.rank - row.opus > 0 ? "+" : ""}${row.card.rank - row.opus} |`);
+  printCoverage(ranking);
+}
 
+function printCoverage(ranking: RankingResult): void {
   console.log("\nCoverage, top 60 (missing inputs):");
   for (const card of ranking.cards.slice(0, 60)) {
     const gaps = Object.entries(card.components)

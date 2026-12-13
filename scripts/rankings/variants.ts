@@ -1,17 +1,18 @@
 // The "If you weigh it differently" variants of the 548 Top 20: the same engine, the same
-// inputs, the frozen c, the frozen playoff-lift fit and the published panel, with one rule
+// inputs, the frozen c and the frozen playoff-lift fit, with one rule or one set of weights
 // changed per variant. Shared by build-variants.ts (which writes variants.json) and the
 // page-data test (which checks that the published variant reproduces ranking.json).
 //
-// Inside a pillar, components keep their proportions: a pillar's new weight scales each of
-// its components (and, for the eye test, the panel's points per grade and its bound) by the
-// same factor.
+// Weights are set component by component and always add up to 100, so scores stay on the
+// published scale. Every variant keeps the rest of criteria v2: team-centred credit share,
+// the scaled age curve, the load factor, no trait panel and (except "withAvailability") no
+// availability charges.
 
-import { withVariant, type Criteria } from "../../src/lib/rankings/criteria";
+import type { Criteria } from "../../src/lib/rankings/criteria";
 import { rankPlayers } from "../../src/lib/rankings/engine";
 import type { ExternalInputs, InhouseDataset } from "../../src/lib/rankings/types";
 
-export type VariantId = "published" | "opus" | "statsHeavy" | "winningHeavy" | "eyeHeavy" | "noPanel" | "everyoneHealthy" | "recentForm";
+export type VariantId = "published" | "withAvailability" | "astra" | "winningHeavier" | "statsOnly" | "recentForm" | "creditAsBefore";
 
 export type VariantsFile = {
   edition: string;
@@ -26,99 +27,94 @@ export type VariantsFile = {
   }>;
 };
 
-type PillarWeights = { impact: number; production: number; winning: number; eyeTest: number };
+/** Every weighted part of criteria v2 (the trait panel stays at 0). */
+export type ComponentWeights = {
+  impact: number;
+  scoring: number;
+  playmaking: number;
+  teamSuccess: number;
+  playoffResume: number;
+  playoffLift: number;
+  awards: number;
+  media: number;
+};
 
 const round4 = (value: number) => Number(value.toFixed(4));
 
-/** The criteria with new pillar weights; each pillar's components scale with it. */
-export function withPillarWeights(criteria: Criteria, weights: PillarWeights): Criteria {
-  const p = criteria.production.weight;
-  const w = criteria.winning.weight;
-  const e = criteria.eyeTest.weight;
-  const fp = weights.production / p;
-  const fw = weights.winning / w;
-  const fe = weights.eyeTest / e;
+export function componentWeights(criteria: Criteria): ComponentWeights {
   return {
-    ...criteria,
-    impact: { ...criteria.impact, weight: weights.impact },
-    production: {
-      ...criteria.production,
-      weight: weights.production,
-      components: { scoring: criteria.production.components.scoring * fp, playmaking: criteria.production.components.playmaking * fp },
-    },
-    winning: {
-      ...criteria.winning,
-      weight: weights.winning,
-      components: {
-        teamSuccess: criteria.winning.components.teamSuccess * fw,
-        playoffResume: criteria.winning.components.playoffResume * fw,
-        playoffLift: criteria.winning.components.playoffLift * fw,
-      },
-    },
-    eyeTest: {
-      ...criteria.eyeTest,
-      weight: weights.eyeTest,
-      components: { awards: criteria.eyeTest.components.awards * fe, media: criteria.eyeTest.components.media * fe },
-      panel: {
-        ...criteria.eyeTest.panel,
-        weight: criteria.eyeTest.panel.weight * fe,
-        pointsPerGrade: criteria.eyeTest.panel.pointsPerGrade * fe,
-        bound: criteria.eyeTest.panel.bound * fe,
-      },
-    },
+    impact: criteria.impact.weight,
+    ...criteria.production.components,
+    ...criteria.winning.components,
+    ...criteria.eyeTest.components,
   };
 }
 
-/** One pillar set to `weight`, the other three scaled in proportion to fill the rest of 100. */
-export function oneHeavy(criteria: Criteria, pillar: keyof PillarWeights, weight: number): PillarWeights {
-  const current: PillarWeights = { impact: criteria.impact.weight, production: criteria.production.weight, winning: criteria.winning.weight, eyeTest: criteria.eyeTest.weight };
-  const others = (Object.keys(current) as Array<keyof PillarWeights>).filter((key) => key !== pillar);
-  const rest = others.reduce((sum, key) => sum + current[key], 0);
-  const out = { ...current, [pillar]: weight };
-  for (const key of others) out[key] = (current[key] * (100 - weight)) / rest;
-  return out;
+/** The criteria with these component weights; pillar weights follow. Throws unless they add up to 100. */
+export function withWeights(criteria: Criteria, weights: ComponentWeights): Criteria {
+  const total = Object.values(weights).reduce((sum, weight) => sum + weight, 0) + criteria.eyeTest.panel.weight;
+  if (Math.abs(total - 100) > 1e-9) throw new Error(`variant weights add up to ${total}, not 100`);
+  return {
+    ...criteria,
+    impact: { ...criteria.impact, weight: weights.impact },
+    production: { ...criteria.production, weight: weights.scoring + weights.playmaking, components: { scoring: weights.scoring, playmaking: weights.playmaking } },
+    winning: {
+      ...criteria.winning,
+      weight: weights.teamSuccess + weights.playoffResume + weights.playoffLift,
+      components: { teamSuccess: weights.teamSuccess, playoffResume: weights.playoffResume, playoffLift: weights.playoffLift },
+    },
+    eyeTest: { ...criteria.eyeTest, weight: weights.awards + weights.media + criteria.eyeTest.panel.weight, components: { awards: weights.awards, media: weights.media } },
+  };
 }
+
+/** The given parts fixed; every other part scaled in proportion to fill the rest of 100. */
+export function fixedAndScaled(criteria: Criteria, fixed: Partial<ComponentWeights>): ComponentWeights {
+  const current = componentWeights(criteria);
+  const keys = Object.keys(current) as Array<keyof ComponentWeights>;
+  const fixedTotal = keys.filter((key) => fixed[key] !== undefined).reduce((sum, key) => sum + (fixed[key] as number), 0);
+  const restTotal = keys.filter((key) => fixed[key] === undefined).reduce((sum, key) => sum + current[key], 0);
+  const free = 100 - criteria.eyeTest.panel.weight - fixedTotal;
+  return Object.fromEntries(keys.map((key) => [key, fixed[key] ?? (current[key] * free) / restTotal])) as ComponentWeights;
+}
+
+const fmt = (weights: ComponentWeights) => {
+  const one = (value: number) => (Number.isInteger(value) ? String(value) : value.toFixed(1));
+  return `Impact ${one(weights.impact)}; Production ${one(weights.scoring + weights.playmaking)} (scoring ${one(weights.scoring)}, playmaking ${one(weights.playmaking)}); Winning ${one(weights.teamSuccess + weights.playoffResume + weights.playoffLift)} (team success ${one(weights.teamSuccess)}, playoff resume ${one(weights.playoffResume)}, playoff lift ${one(weights.playoffLift)}); awards ${one(weights.awards)}; media ${one(weights.media)}`;
+};
 
 type VariantSpec = { id: VariantId; label: string; changes: string; criteria: Criteria; external: ExternalInputs };
 
 export function variantSpecs(criteria: Criteria, external: ExternalInputs): VariantSpec[] {
-  const winningHeavy = oneHeavy(criteria, "winning", 40);
-  const eyeHeavy = oneHeavy(criteria, "eyeTest", 40);
-  const fmt = (weights: PillarWeights) =>
-    `Impact ${weights.impact.toFixed(1)}, Production ${weights.production.toFixed(1)}, Winning ${weights.winning.toFixed(1)}, Eye test ${weights.eyeTest.toFixed(1)}`;
-  const withoutPanel: ExternalInputs = { ...external };
-  delete withoutPanel.panel;
+  const published = componentWeights(criteria);
+  const astra: ComponentWeights = { impact: 50, scoring: 14, playmaking: 6, teamSuccess: 8, playoffResume: 4, playoffLift: 2, awards: 7, media: 9 };
+  const winningHeavier = fixedAndScaled(criteria, { teamSuccess: 14, playoffResume: 6, playoffLift: 8 });
+  const statsOnly = fixedAndScaled(criteria, { teamSuccess: 0, playoffResume: 0, playoffLift: 0, awards: 0, media: 0 });
   return [
-    { id: "published", label: "As published", changes: "Impact 37, Production 10, Winning 28, Eye test 25.", criteria, external },
+    { id: "published", label: "As published", changes: `${fmt(published)}.`, criteria, external },
     {
-      id: "opus",
-      label: "Playoff resume at 4 (Opus's weighting)",
-      changes: "Playoff resume 4 instead of 6, the 2 points to Impact (39); Winning 26. The one point Claude Fable and Claude Opus did not agree on when they set the criteria.",
-      criteria: withVariant(criteria, "opus"),
+      id: "withAvailability",
+      label: "With availability charges",
+      changes:
+        "The December 1 edition's charges put back: the part of the score above 50 multiplied by 0.75 + 0.25 × the share of team games played since 2024-25 (recent seasons weighted more, any one absence counted as at most 30 games), and by a further 0.95 for a player out for more than six weeks.",
+      criteria: { ...criteria, availability: { ...criteria.availability, apply: true } },
       external,
     },
-    {
-      id: "statsHeavy",
-      label: "Stats heavy",
-      changes: "Impact 45, Production 15, Winning 25, Eye test 15.",
-      criteria: withPillarWeights(criteria, { impact: 45, production: 15, winning: 25, eyeTest: 15 }),
-      external,
-    },
-    { id: "winningHeavy", label: "Winning heavy", changes: `Winning 40, the other three scaled to fill 60: ${fmt(winningHeavy)}.`, criteria: withPillarWeights(criteria, winningHeavy), external },
-    { id: "eyeHeavy", label: "Eye-test heavy", changes: `Eye test 40, the other three scaled to fill 60: ${fmt(eyeHeavy)}.`, criteria: withPillarWeights(criteria, eyeHeavy), external },
-    { id: "noPanel", label: "No trait panel", changes: "The two graders' trait points removed; everything else as published (the order before the panel).", criteria, external: withoutPanel },
-    {
-      id: "everyoneHealthy",
-      label: "Everyone healthy",
-      changes: "Availability factor 1 for everyone and no out-long cost: the score as if no game had been missed.",
-      criteria: { ...criteria, availability: { ...criteria.availability, base: 1, slope: 0 } },
-      external: { ...external, outLong: [] },
-    },
+    { id: "astra", label: "Astra's weights", changes: `${fmt(astra)}. More on per-possession impact and production, less on team results.`, criteria: withWeights(criteria, astra), external },
+    { id: "winningHeavier", label: "Winning heavier", changes: `Winning back to 28 as in the December 1 edition (team success 14, playoff resume 6, playoff lift 8), the rest scaled to fill 72: ${fmt(winningHeavier)}.`, criteria: withWeights(criteria, winningHeavier), external },
+    { id: "statsOnly", label: "Stats only", changes: `Impact and Production only, scaled to fill 100: ${fmt(statsOnly)}. No team results, awards or media rankings.`, criteria: withWeights(criteria, statsOnly), external },
     {
       id: "recentForm",
       label: "Recent form",
-      changes: "Evidence recency factors 3.0 / 1.0 / 0.4 / 0.15 for 2026-27 / 2025-26 / 2024-25 / 2023-24 (published: 2.0 / 1.0 / 0.55 / 0.3). Playoff resume and availability keep their own season weights.",
+      changes: "Evidence recency factors 3.0 / 1.0 / 0.4 / 0.15 for 2026-27 / 2025-26 / 2024-25 / 2023-24 (published: 2.0 / 1.0 / 0.55 / 0.3). Playoff resume keeps its own season weights.",
       criteria: { ...criteria, recency: { "2027": 3.0, "2026": 1.0, "2025": 0.4, "2024": 0.15 } },
+      external,
+    },
+    {
+      id: "creditAsBefore",
+      label: "Credit share as before",
+      changes:
+        "Team success and playoff resume credited from plain ratings, as in the December 1 edition, instead of ratings measured against the player's own team (published). A player on a deep, strong team then also gets credit for his teammates' quality.",
+      criteria: { ...criteria, winning: { ...criteria.winning, teamSuccess: { ...criteria.winning.teamSuccess, creditCentring: "none" } } },
       external,
     },
   ];
@@ -143,7 +139,7 @@ export function buildVariants(input: { dataset: InhouseDataset; criteria: Criter
   return {
     edition: input.edition,
     throughEtDate: input.dataset.throughEtDate,
-    note: "Each variant reruns src/lib/rankings/engine.ts on the published inputs with one rule changed. c, the playoff-lift fit and the panel's grades stay as published. Inside a pillar, components keep their proportions (for the eye test, the panel's points per grade and its bound scale too). Written by scripts/rankings/build-variants.ts.",
+    note: "Each variant reruns src/lib/rankings/engine.ts on the published inputs with one rule or one set of weights changed. c and the playoff-lift fit stay as published; weights always add up to 100. Written by scripts/rankings/build-variants.ts.",
     variants,
   };
 }

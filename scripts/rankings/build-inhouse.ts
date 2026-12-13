@@ -40,6 +40,7 @@ import {
   addToTotals,
   adjustedGameNet,
   creditShares,
+  teamCentred,
   deriveSeries,
   emptyOnOff,
   emptyTotals,
@@ -397,6 +398,8 @@ type TeamEntry = {
   bpm: number | null;
   share548: number | null;
   shareBpm: number | null;
+  share548Centred: number | null;
+  shareBpmCentred: number | null;
   minutesRank: number;
   minutesSource: "in-house" | "bbref";
 };
@@ -413,7 +416,10 @@ for (const teamKey of [...teamKeys].sort()) {
   if (phase === "regular") {
     const players = [...inhouse].map(([athleteId, sums]) => ({ athleteId, minutes: sums.minutes, rating: pieceRating(athleteId, season, teamId) }));
     const shares548 = creditShares(players, TOP_N, OFFSET);
-    const sharesBpm = creditShares(rows.map(([bbrefId, , minutes, bpm]) => ({ athleteId: bbrefId, minutes, rating: bpm })), TOP_N, OFFSET);
+    const bpmInputs = rows.map(([bbrefId, , minutes, bpm]) => ({ athleteId: bbrefId, minutes, rating: bpm }));
+    const sharesBpm = creditShares(bpmInputs, TOP_N, OFFSET);
+    const shares548Centred = creditShares(teamCentred(players), TOP_N, OFFSET);
+    const sharesBpmCentred = creditShares(teamCentred(bpmInputs), TOP_N, OFFSET);
     const ranksByMinutes = minutesRanks(players);
     const rowOf = new Map<string, [string, string, number, number | null, number]>();
     for (const row of rows) {
@@ -436,6 +442,8 @@ for (const teamKey of [...teamKeys].sort()) {
         bpm: row?.[3] ?? null,
         share548: shares548.get(player.athleteId) ?? null,
         shareBpm: row ? (sharesBpm.get(row[0]) ?? null) : null,
+        share548Centred: shares548Centred.get(player.athleteId) ?? null,
+        shareBpmCentred: row ? (sharesBpmCentred.get(row[0]) ?? null) : null,
         minutesRank: ranksByMinutes.get(player.athleteId) ?? 0,
         minutesSource: "in-house",
       });
@@ -443,12 +451,12 @@ for (const teamKey of [...teamKeys].sort()) {
   } else if (rows.length > 0) {
     // Playoffs 2023-24 to 2025-26: minutes, games and BPM from Basketball Reference (complete).
     const mapped = rows.map(([bbrefId, name, minutes, bpm, games]) => ({ bbrefId, athleteId: espnForRow(bbrefId, name, season, teamId), minutes, bpm, games }));
-    const shares548 = creditShares(
-      mapped.map((row) => ({ athleteId: row.athleteId ?? `bbref:${row.bbrefId}`, minutes: row.minutes, rating: row.athleteId ? seasonRating(row.athleteId, season) : null })),
-      TOP_N,
-      OFFSET,
-    );
-    const sharesBpm = creditShares(mapped.map((row) => ({ athleteId: row.bbrefId, minutes: row.minutes, rating: row.bpm })), TOP_N, OFFSET);
+    const inputs548 = mapped.map((row) => ({ athleteId: row.athleteId ?? `bbref:${row.bbrefId}`, minutes: row.minutes, rating: row.athleteId ? seasonRating(row.athleteId, season) : null }));
+    const inputsBpm = mapped.map((row) => ({ athleteId: row.bbrefId, minutes: row.minutes, rating: row.bpm }));
+    const shares548 = creditShares(inputs548, TOP_N, OFFSET);
+    const sharesBpm = creditShares(inputsBpm, TOP_N, OFFSET);
+    const shares548Centred = creditShares(teamCentred(inputs548), TOP_N, OFFSET);
+    const sharesBpmCentred = creditShares(teamCentred(inputsBpm), TOP_N, OFFSET);
     const ranksByMinutes = minutesRanks(mapped.map((row) => ({ athleteId: row.bbrefId, minutes: row.minutes })));
     for (const row of mapped) {
       if (!row.athleteId || row.minutes <= 0) continue;
@@ -461,6 +469,8 @@ for (const teamKey of [...teamKeys].sort()) {
         bpm: row.bpm,
         share548: shares548.get(row.athleteId) ?? null,
         shareBpm: sharesBpm.get(row.bbrefId) ?? null,
+        share548Centred: shares548Centred.get(row.athleteId) ?? null,
+        shareBpmCentred: sharesBpmCentred.get(row.bbrefId) ?? null,
         minutesRank: ranksByMinutes.get(row.bbrefId) ?? 0,
         minutesSource: "bbref",
       });
@@ -468,6 +478,7 @@ for (const teamKey of [...teamKeys].sort()) {
   } else {
     const players = [...inhouse].map(([athleteId, sums]) => ({ athleteId, minutes: sums.minutes, rating: seasonRating(athleteId, season) }));
     const shares548 = creditShares(players, TOP_N, OFFSET);
+    const shares548Centred = creditShares(teamCentred(players), TOP_N, OFFSET);
     const ranksByMinutes = minutesRanks(players);
     for (const player of players) {
       const sums = inhouse.get(player.athleteId) as TeamSums;
@@ -479,6 +490,8 @@ for (const teamKey of [...teamKeys].sort()) {
         bpm: null,
         share548: shares548.get(player.athleteId) ?? null,
         shareBpm: null,
+        share548Centred: shares548Centred.get(player.athleteId) ?? null,
+        shareBpmCentred: null,
         minutesRank: ranksByMinutes.get(player.athleteId) ?? 0,
         minutesSource: "in-house",
       });
@@ -683,6 +696,8 @@ for (const athleteId of athleteIds) {
       bpm: entry.bpm,
       creditShare548: entry.share548 === null ? null : round(entry.share548, 4),
       creditShareBpm: entry.shareBpm === null ? null : round(entry.shareBpm, 4),
+      creditShare548Centred: entry.share548Centred === null ? null : round(entry.share548Centred, 4),
+      creditShareBpmCentred: entry.shareBpmCentred === null ? null : round(entry.shareBpmCentred, 4),
       minutesRank: entry.minutesRank,
     });
   }
@@ -817,7 +832,11 @@ if (liveOther.length) console.log(`[inhouse] live stored games that are not regu
 // Write
 // ---------------------------------------------------------------------------
 
+// The archived live-data commit: {scratch}/live/COMMIT when the archive step wrote one (the
+// rev-parse fallback names the branch head at build time, which can be newer than the archive).
 const liveCommit = (() => {
+  const recorded = path.join(scratch, "live", "COMMIT");
+  if (fs.existsSync(recorded)) return fs.readFileSync(recorded, "utf-8").trim();
   try {
     return execSync("git rev-parse origin/live-data", { cwd: root }).toString().trim();
   } catch {
@@ -849,6 +868,7 @@ const dataset: InhouseDataset = {
     "onOff: team points minus opponent points per 100 possessions in the stints he was on the court (onNet) and off it (offNet), in the games he played that have stints.",
     "teamSeasons.adjustedNet: mean over the games he played of 100 (team points - opponent points) / game possessions + the opponent's plain regular-season net per 100 (to date for 2026-27) - s x homeEdge, s = +1 home, -1 away, 0 neutral; homeEdge = mean home margin per 100 over that season's non-neutral regular-season games. Playoff games use the same regular-season values.",
     "teamSeasons.creditShare548: (rating + 2) x minutes, positives only, over the same summed over the team's top 8 by that product in that phase (plus him when he is outside it); players without a rating are left out. Rating: his 548 box piece on that team (regular season) or his season box value (playoffs, by possessions over his teams). creditShareBpm: the same with his Basketball Reference BPM on that team. Playoffs 2023-24 to 2025-26 use Basketball Reference minutes and games (minutesSource bbref).",
+    "teamSeasons.creditShare548Centred and creditShareBpmCentred: the same rule on team-centred ratings: each rating minus the team's minutes-weighted mean rating over every player of that team-season phase with a rating (criteria winning.teamSuccess.creditCentring = teamMean picks these).",
     "availability: regular-season team games from his first to his last listing (a line or a did-not-play row) on each team, extended to the start of the season when he ended the previous season on that team and to the end when he starts the next season on it (today's team for 2026-27); a team game in that span with no line of positive minutes is missed. absences are maximal runs of missed games.",
     "series: playoff games grouped by round and pair of teams from data/season/games; the winner has four wins. A player's teams are his last regular-season team and any team he played playoff minutes for. runMinutesRank is his rank on the team by minutes over the whole run.",
     "score.box: his season box rating (possession-weighted over his team pieces); 2027 is this season's own piece (seasonPieceRatings over every stored live game), not the book value. score.end2026: playerValuesOnDate over every built season 2010-11 to 2025-26 at the end of 2025-26, plus the carried on-court part (absent means 0, as the live code reads it). score.published: the live player index.",

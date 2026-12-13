@@ -196,7 +196,7 @@ export type PageData = {
   method: {
     c: number;
     base: number;
-    targetTopPrePanel: number;
+    targetTop: number;
     anchoredTop: number;
     pillars: Array<{ key: PillarKey; name: string; weight: number; components: Array<{ label: string; weight: number }> }>;
     impactFamilies: Array<{ id: FamilyKey; label: string; metrics: Array<{ label: string; weight: number; kind: string }> }>;

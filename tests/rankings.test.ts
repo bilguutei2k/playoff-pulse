@@ -2,7 +2,9 @@
 // seasonal and running metrics, weighted families, credit share over the top 8 by product,
 // the anchored scale, playoff lift, awards eligibility, the media formula, panel points, the
 // availability factor with the 30-game cap, the exact additivity of the score, c, the Opus
-// variant and the folder's isolation.
+// variant and the folder's isolation. These run on criteria v1 (tests/fixtures/top20-criteria-v1.json,
+// the Dec 9 parameters). The criteria v2 parameters (data/rankings/2026-12/criteria.json: team-centred
+// credit share, the scaled age curve, availability off, panel off, targetTop) have their own block.
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -30,16 +32,18 @@ import {
   availabilityShare,
   evidenceWeight,
   fitLine,
+  poolStats,
   shrink,
   weightedMean,
 } from "@/lib/rankings/evidence";
-import { absences, adjustedGameNet, cappedMissed, creditShares, deriveSeries, trueShooting } from "@/lib/rankings/inhouse";
+import { absences, adjustedGameNet, cappedMissed, creditShares, deriveSeries, teamCentred, trueShooting } from "@/lib/rankings/inhouse";
 import { referencePool, weightedMinutes } from "@/lib/rankings/pool";
 import { readStatus } from "../scripts/rankings/ranking-inputs";
 import type { ExternalInputs, InhouseDataset, InhousePlayer, SeasonLine } from "@/lib/rankings/types";
 
 const ROOT = path.join(__dirname, "..");
-const criteria: Criteria = readCriteria(JSON.parse(fs.readFileSync(path.join(ROOT, "data/rankings/2026-12/criteria.json"), "utf-8")));
+const criteria: Criteria = readCriteria(JSON.parse(fs.readFileSync(path.join(ROOT, "tests/fixtures/top20-criteria-v1.json"), "utf-8")));
+const v2: Criteria = readCriteria(JSON.parse(fs.readFileSync(path.join(ROOT, "data/rankings/2026-12/criteria.json"), "utf-8")));
 
 describe("evidence weights", () => {
   it("is recency × minutes, a playoff minute counted 1.5 times", () => {
@@ -432,6 +436,8 @@ function syntheticPlayer(i: number, teamId: string): InhousePlayer {
     bpm: rating,
     creditShare548: s548,
     creditShareBpm: sBpm,
+    creditShare548Centred: s548 / 2 + ((i % 5) - 2) / 100,
+    creditShareBpmCentred: sBpm / 3,
     minutesRank: 1,
   });
   return {
@@ -698,6 +704,166 @@ describe("the engine", () => {
 
   it("is deterministic", () => {
     expect(JSON.stringify(rankPlayers({ dataset: syntheticDataset(), criteria, external: syntheticExternal(syntheticDataset()) }))).toBe(JSON.stringify(result));
+  });
+});
+
+describe("criteria v2 parameters", () => {
+  const dataset = syntheticDataset();
+  const external = syntheticExternal(dataset);
+  const v1Result = rankPlayers({ dataset, criteria, external });
+  const card = (result: ReturnType<typeof rankPlayers>, id: string) => result.cards.find((entry) => entry.athleteId === id) as (typeof result.cards)[number];
+
+  it("criteria.json holds the D8 rulings", () => {
+    expect(v2.impact.weight).toBe(41);
+    expect(v2.production.components).toEqual({ scoring: 11, playmaking: 5 });
+    expect(v2.winning.components).toEqual({ teamSuccess: 13, playoffResume: 6, playoffLift: 4 });
+    expect(v2.winning.playoffLift.shrinkMinutes).toBe(1000);
+    expect(v2.eyeTest.components).toEqual({ awards: 9, media: 11 });
+    expect(v2.eyeTest.panel.weight).toBe(0);
+    expect(v2.impact.weight + v2.production.weight + v2.winning.weight + v2.eyeTest.weight).toBe(100);
+    expect(v2.winning.teamSuccess.creditCentring).toBe("teamMean");
+    expect(v2.ageCurve.scaling).toBe("poolSd");
+    expect(v2.ageCurve.scaleReference).toBe("box548");
+    expect(v2.availability.apply).toBe(false);
+    expect(v2.loadMinutes).toBe(30);
+    expect(v2.scale.targetTop).toBe(98);
+  });
+
+  it("setting the named parameters back gives criteria v1 exactly (apart from c, which each design freezes)", () => {
+    const back: Criteria = {
+      ...v2,
+      name: criteria.name,
+      ageCurve: { ...v2.ageCurve, scaling: "none" },
+      scale: { ...v2.scale, c: criteria.scale.c, targetTop: 96 },
+      impact: { ...v2.impact, weight: 37 },
+      production: { ...v2.production, weight: 10, components: { scoring: 6, playmaking: 4 } },
+      winning: {
+        ...v2.winning,
+        weight: 28,
+        components: { teamSuccess: 14, playoffResume: 6, playoffLift: 8 },
+        teamSuccess: { ...v2.winning.teamSuccess, creditCentring: "none" },
+        playoffLift: { ...v2.winning.playoffLift, shrinkMinutes: 500 },
+      },
+      eyeTest: { ...v2.eyeTest, weight: 25, components: { awards: 7, media: 6 }, panel: { ...v2.eyeTest.panel, weight: 12 } },
+      availability: { ...v2.availability, apply: true },
+      variants: { opus: { impactWeight: 39, playoffResumeWeight: 4 } },
+    };
+    expect(back).toEqual(criteria);
+  });
+
+  it("rejects an unknown centring or scaling, a missing apply flag and pillar weights that do not add up to 100", () => {
+    const clone = () => JSON.parse(JSON.stringify(v2)) as Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+    const a = clone();
+    a.winning.teamSuccess.creditCentring = "league";
+    expect(() => readCriteria(a)).toThrow(/creditCentring/);
+    const b = clone();
+    b.ageCurve.scaling = "sd";
+    expect(() => readCriteria(b)).toThrow(/scaling/);
+    const c = clone();
+    delete c.availability.apply;
+    expect(() => readCriteria(c)).toThrow(/apply/);
+    const d = clone();
+    d.impact.weight = 40;
+    expect(() => readCriteria(d)).toThrow(/100/);
+    const e = clone();
+    delete e.scale.targetTop;
+    expect(() => readCriteria(e)).toThrow(/targetTop/);
+  });
+
+  it("team-centres ratings on the minutes-weighted team mean before credit share; nulls stay out", () => {
+    const players = [
+      { athleteId: "a", minutes: 2000, rating: 6 },
+      { athleteId: "b", minutes: 1000, rating: 2 },
+      { athleteId: "c", minutes: 1000, rating: -1 },
+      { athleteId: "d", minutes: 500, rating: null },
+    ];
+    // Mean = (6 × 2000 + 2 × 1000 − 1 × 1000) / 4000 = 3.25.
+    expect(teamCentred(players).map((player) => player.rating)).toEqual([2.75, -1.25, -4.25, null]);
+    const shares = creditShares(teamCentred(players), 8, 2);
+    expect(shares.get("a")).toBeCloseTo(9500 / 10250, 12);
+    expect(shares.get("b")).toBeCloseTo(750 / 10250, 12);
+    expect(shares.get("c")).toBe(0);
+    expect(shares.get("d")).toBeNull();
+    // A better team (every rating + 5) changes the plain shares but not the centred ones.
+    const better = players.map((player) => ({ ...player, rating: player.rating === null ? null : player.rating + 5 }));
+    expect(creditShares(better, 8, 2).get("a")).not.toBeCloseTo(shares.get("a") as number, 6);
+    expect(creditShares(teamCentred(better), 8, 2).get("a")).toBeCloseTo(shares.get("a") as number, 12);
+  });
+
+  it("creditCentring teamMean uses the centred shares in team success and playoff resume", () => {
+    const centred = rankPlayers({ dataset, criteria: { ...criteria, winning: { ...criteria.winning, teamSuccess: { ...criteria.winning.teamSuccess, creditCentring: "teamMean" } } }, external });
+    const player = dataset.players.find((candidate) => candidate.athleteId === "1006") as InhousePlayer;
+    const rows = player.teamSeasons.filter((team) => team.phase === "regular");
+    const weight = rows.reduce((sum, team) => sum + criteria.recency[String(team.season)] * team.gamesPlayed, 0);
+    const raw =
+      rows.reduce(
+        (sum, team) => sum + criteria.recency[String(team.season)] * team.gamesPlayed * ((team.adjustedNet as number) + 10) * (((team.creditShare548Centred as number) + (team.creditShareBpmCentred as number)) / 2),
+        0,
+      ) / weight;
+    expect(card(centred, "1006").components["winning.teamSuccess"].raw).toBeCloseTo(raw, 12);
+    const run = player.teamSeasons.find((team) => team.phase === "playoff") as InhousePlayer["teamSeasons"][number];
+    const share = ((run.creditShare548Centred as number) + (run.creditShareBpmCentred as number)) / 2;
+    expect(card(centred, "1006").components["winning.playoffResume"].raw).toBeCloseTo((1 + 1.25) * share, 12);
+    expect(card(v1Result, "1006").components["winning.playoffResume"].raw).toBeCloseTo((1 + 1.25) * 0.25, 12);
+    // A dataset built before the centred fields existed is refused rather than read as v1.
+    const old: InhouseDataset = {
+      ...dataset,
+      players: dataset.players.map((p) => ({ ...p, teamSeasons: p.teamSeasons.map(({ creditShare548Centred: _a, creditShareBpmCentred: _b, ...rest }) => rest) })), // eslint-disable-line @typescript-eslint/no-unused-vars
+    };
+    expect(() => rankPlayers({ dataset: old, criteria: v2, external })).toThrow(/creditCentring/);
+    expect(() => rankPlayers({ dataset: old, criteria, external })).not.toThrow();
+  });
+
+  it("scales the age curve per metric by its pool SD over the 548 box rating's, from unadjusted values", () => {
+    const scaled = rankPlayers({ dataset, criteria: { ...criteria, ageCurve: { ...criteria.ageCurve, scaling: "poolSd" } }, external });
+    const pool = referencePool(dataset.players, criteria);
+    const sd = (values: number[]) => poolStats(values).sd;
+    const poolPlayers = dataset.players.filter((player) => pool.has(player.athleteId));
+    const boxSd = sd(poolPlayers.map((player) => seasonalValue(Object.entries(player.score.box).map(([season, value]) => ({ season: Number(season), phase: "regular" as const, value, minutes: player.seasons[season].regular?.minutes ?? 0 })), { criteria, phases: ["regular"], ageAdjust: false, birthDate: null })?.value as number));
+    const bpmSd = sd(poolPlayers.map((player) => seasonalValue(external.seasonal!.bpm[player.athleteId], { criteria, phases: ["regular", "playoff"], ageAdjust: false, birthDate: null })?.value as number));
+    expect(scaled.ageScales.box548).toBe(1);
+    expect(scaled.ageScales.bpm).toBeCloseTo(bpmSd / boxSd, 12);
+    expect(v1Result.ageScales).toEqual({ box548: 1, bpm: 1, onOff: 1, lebron: 1 });
+    // Band 0 (player 1000, born 1995-03-15, 30 in 2026): no change either way.
+    expect(card(scaled, "1000").components["impact.bpm"].raw).toBeCloseTo(card(v1Result, "1000").components["impact.bpm"].raw as number, 12);
+    const entries = external.seasonal!.bpm["1007"]; // born 2002-03-15 → 23 in 2026 (+0.5 per season of gap)
+    const expected = seasonalValue(entries, { criteria, phases: ["regular", "playoff"], ageAdjust: true, birthDate: "2002-03-15", ageScale: scaled.ageScales.bpm });
+    expect(card(scaled, "1007").components["impact.bpm"].raw).toBeCloseTo(expected?.value as number, 12);
+    const plain = seasonalValue(entries, { criteria, phases: ["regular", "playoff"], ageAdjust: true, birthDate: "2002-03-15" });
+    const none = seasonalValue(entries, { criteria, phases: ["regular", "playoff"], ageAdjust: false, birthDate: null });
+    expect((expected?.value as number) - (none?.value as number)).toBeCloseTo(((plain?.value as number) - (none?.value as number)) * scaled.ageScales.bpm, 12);
+  });
+
+  it("availability.apply false charges nothing, even for a player listed out long", () => {
+    const top = v1Result.cards[0].athleteId;
+    const free = rankPlayers({ dataset, criteria: { ...criteria, availability: { ...criteria.availability, apply: false } }, external: { ...external, outLong: [top] } });
+    for (const entry of free.cards) {
+      expect(entry.availability.factor).toBe(1);
+      expect(entry.availability.cost).toBe(0);
+      expect(entry.availability.outLongCost).toBe(0);
+      expect(entry.availability.outLong).toBe(false);
+      expect(entry.score).toBe(entry.rawTotal);
+    }
+    // A is still reported.
+    expect(card(free, "1005").availability.share).toBeCloseTo(card(v1Result, "1005").availability.share as number, 12);
+    // The load factor stays.
+    expect(card(free, "1005").load).toEqual(card(v1Result, "1005").load);
+  });
+
+  it("a panel weight of 0 gives no panel points whatever panel.json holds", () => {
+    const top = v1Result.cards[0].athleteId;
+    const panel = { [top]: { a: { scalability: 10, playoffTranslatability: 10, defensiveVersatility: 10 } } };
+    const off = rankPlayers({ dataset, criteria: { ...criteria, eyeTest: { ...criteria.eyeTest, components: { awards: 9, media: 16 }, panel: { ...criteria.eyeTest.panel, weight: 0 } } }, external: { ...external, panel } });
+    const entry = card(off, top);
+    expect(entry.panelPoints).toBe(0);
+    expect(entry.score).toBe(entry.scorePrePanel);
+  });
+
+  it("c from scale.targetTop puts the top score at 98 under criteria v2", () => {
+    const atUnit = rankPlayers({ dataset, criteria: { ...v2, scale: { ...v2.scale, c: 1 } }, external });
+    const c = cForTopScore(atUnit, v2.scale.base, v2.scale.targetTop);
+    const frozen = rankPlayers({ dataset, criteria: { ...v2, scale: { ...v2.scale, c } }, external });
+    expect(Math.max(...frozen.cards.map((entry) => entry.score))).toBeCloseTo(98, 1);
   });
 });
 

@@ -1,13 +1,13 @@
 // Evidence sheets for the trait panel: the top 40 by pre-panel score, in alphabetical order
 // (by family name), with no all-in-one metric, no awards other than All-Defensive and DPOY
 // voting, no media ranks and no draft score or rank. Writes data/rankings/2026-12/evidence.json
-// and /Users/bilguutei/dev/548-top20/out/evidence-sheets.md.
+// and the markdown sheets (argv[2], default /Users/bilguutei/dev/548-top20/out/evidence-sheets.md).
 //
 // Pool percentiles ([p..]) are the percentile of the raw value among the 240 reference-pool
 // players with a value for the same figure and season: a higher number means a larger value,
 // not a better one (a high turnover % or foul rate also gets a high percentile).
 //
-// Run: corepack pnpm exec tsx scripts/rankings/build-evidence.ts
+// Run: corepack pnpm exec tsx scripts/rankings/build-evidence.ts [markdownFile]
 
 import * as fs from "node:fs";
 import * as path from "node:path";
@@ -16,7 +16,7 @@ import type { InhouseDataset, Phase } from "../../src/lib/rankings/types";
 const root = process.cwd();
 const folder = path.join(root, "data", "rankings", "2026-12");
 const outside = path.join(folder, "outside");
-const mdFile = "/Users/bilguutei/dev/548-top20/out/evidence-sheets.md";
+const mdFile = process.argv[2] ?? "/Users/bilguutei/dev/548-top20/out/evidence-sheets.md";
 const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, "utf-8")) as T;
 
 type Line = Record<string, number | string | null>;

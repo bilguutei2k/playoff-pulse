@@ -307,7 +307,7 @@ function Method() {
       <H3>The score</H3>
       <p>
         Score = {m.base} + c × Σ weight × pool score, plus the panel&apos;s points in the eye test, then the availability and out-long costs. The
-        scale constant c = {m.c} is frozen: it was set once so the top score before panel points is {m.targetTopPrePanel.toFixed(1)}, without the
+        scale constant c = {m.c} is frozen: it was set once so the top score before panel points is {m.targetTop.toFixed(1)}, without the
         status rulings or the panel. Playoff resume, awards and media are zero for most players, so they use an anchored scale whose best in the
         pool sits near +{m.anchoredTop}. Each part is rounded to the hundredth first, so every card&apos;s sum is exact. The rank follows the published
         score exactly: there is no hidden editorial adjustment.

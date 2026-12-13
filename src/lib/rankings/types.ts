@@ -88,6 +88,10 @@ export type TeamSeason = {
   creditShare548: number | null;
   /** The same with BPM. */
   creditShareBpm: number | null;
+  /** creditShare548 from team-centred ratings (rating − the team's minutes-weighted mean rating in that phase). Absent in datasets built before 2026-12-12. */
+  creditShare548Centred?: number | null;
+  /** creditShareBpm from team-centred BPM. Absent in datasets built before 2026-12-12. */
+  creditShareBpmCentred?: number | null;
   /** His rank on the team by minutes in that phase (1 = most). */
   minutesRank: number;
 };
