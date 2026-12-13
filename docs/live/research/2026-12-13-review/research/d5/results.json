@@ -1,0 +1,708 @@
+{
+  "protocol": "research-protocol.md D5 (SHA-256 4ca6d5a0e8adb3a21d97a36fb8d6d71b386ef0ace29ee2002263a800d6caf461)",
+  "note": "Residual = final margin (uncapped) − [v2 plain margin − β (actual home − actual away)], points. S1 Σ lostValue (Game Score), S2 Σ lostValue², S3 (Σ lostValue)², S4 Σ as-of 548 Stage 1 value (points per 100) × v2 expected minutes / 48; each home minus away. OLS with an intercept, standard errors clustered by ET date (CR1). Under-charging shows as a negative S1 coefficient; per point charged = −b(S1)/β with β = 0.4.",
+  "games": {
+    "total": 3690,
+    "withToldParticipation": 3690,
+    "absentees": 46970,
+    "absenteesWithout548Piece": 1311
+  },
+  "harness": {
+    "starShortfallReproduction": [
+      {
+        "tier": "28+",
+        "coefficient": 0.0434,
+        "se": 0.0778,
+        "archived": [
+          0.0434,
+          0.0778
+        ]
+      },
+      {
+        "tier": "20-28",
+        "coefficient": 0.294,
+        "se": 0.2103,
+        "archived": [
+          0.294,
+          0.2103
+        ]
+      },
+      {
+        "tier": "under 20",
+        "coefficient": -0.3585,
+        "se": 0.3496,
+        "archived": [
+          -0.3585,
+          0.3496
+        ]
+      }
+    ],
+    "passed": true,
+    "s1EqualsEngineActualMaxAbs": 0
+  },
+  "leakage": {
+    "rule": "value from score games of earlier seasons (full-season pieces) and of the same season with etDate strictly before the game's ET date",
+    "sampledDates": [
+      "2021-10-19",
+      "2021-11-29",
+      "2022-01-09",
+      "2022-02-24",
+      "2022-04-06",
+      "2022-11-23",
+      "2023-01-04",
+      "2023-02-13",
+      "2023-03-31",
+      "2023-11-26",
+      "2024-01-09",
+      "2024-02-24"
+    ],
+    "valuesCompared": 1211,
+    "maxAbsDifferenceVsExplicitFilter": 0,
+    "passed": true,
+    "scoreSeasonsRead": [
+      2019,
+      2020,
+      2021,
+      2022,
+      2023,
+      2024
+    ]
+  },
+  "descriptives": {
+    "residual": {
+      "mean": 0.2383,
+      "sd": 13.4295,
+      "min": -48.6215,
+      "max": 63.7721
+    },
+    "S1": {
+      "mean": -0.3338,
+      "sd": 7.871,
+      "min": -35.2604,
+      "max": 36.5067
+    },
+    "S2": {
+      "mean": -2.3042,
+      "sd": 51.9618,
+      "min": -253.0214,
+      "max": 189.4687
+    },
+    "S3": {
+      "mean": -6.0833,
+      "sd": 186.0999,
+      "min": -1466.4308,
+      "max": 1423.0018
+    },
+    "S4": {
+      "mean": -0.0726,
+      "sd": 4.4617,
+      "min": -17.7211,
+      "max": 22.9459
+    }
+  },
+  "correlations": {
+    "S1_S2": 0.9159,
+    "S1_S3": 0.9273,
+    "S1_S4": 0.3712,
+    "S2_S3": 0.87,
+    "S2_S4": 0.5541,
+    "S3_S4": 0.3606
+  },
+  "fits": {
+    "(i) S1": {
+      "pooled": {
+        "games": 3690,
+        "dates": 489,
+        "r2": 0.00023,
+        "intercept": {
+          "coefficient": 0.2298,
+          "se": 0.2205
+        },
+        "terms": {
+          "S1": {
+            "coefficient": -0.025741,
+            "se": 0.029945,
+            "t": -0.86
+          }
+        }
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "dates": 165,
+          "r2": 0.00358,
+          "intercept": {
+            "coefficient": -0.0869,
+            "se": 0.3592
+          },
+          "terms": {
+            "S1": {
+              "coefficient": -0.108368,
+              "se": 0.061731,
+              "t": -1.76
+            }
+          }
+        },
+        "2023": {
+          "games": 1230,
+          "dates": 164,
+          "r2": 0.00077,
+          "intercept": {
+            "coefficient": 0.4879,
+            "se": 0.3847
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.047058,
+              "se": 0.048894,
+              "t": 0.96
+            }
+          }
+        },
+        "2024": {
+          "games": 1230,
+          "dates": 160,
+          "r2": 0.0001,
+          "intercept": {
+            "coefficient": 0.2872,
+            "se": 0.4046
+          },
+          "terms": {
+            "S1": {
+              "coefficient": -0.016091,
+              "se": 0.045239,
+              "t": -0.36
+            }
+          }
+        }
+      }
+    },
+    "(ii) S1+S2+S3": {
+      "pooled": {
+        "games": 3690,
+        "dates": 489,
+        "r2": 0.00239,
+        "intercept": {
+          "coefficient": 0.2404,
+          "se": 0.2201
+        },
+        "terms": {
+          "S1": {
+            "coefficient": 0.177051,
+            "se": 0.093223,
+            "t": 1.9
+          },
+          "S2": {
+            "coefficient": -0.001294,
+            "se": 0.01175,
+            "t": -0.11
+          },
+          "S3": {
+            "coefficient": -0.008893,
+            "se": 0.003693,
+            "t": -2.41
+          }
+        }
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "dates": 165,
+          "r2": 0.00959,
+          "intercept": {
+            "coefficient": -0.088,
+            "se": 0.3585
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.132324,
+              "se": 0.156773,
+              "t": 0.84
+            },
+            "S2": {
+              "coefficient": 0.019527,
+              "se": 0.019824,
+              "t": 0.99
+            },
+            "S3": {
+              "coefficient": -0.016687,
+              "se": 0.00667,
+              "t": -2.5
+            }
+          }
+        },
+        "2023": {
+          "games": 1230,
+          "dates": 164,
+          "r2": 0.0051,
+          "intercept": {
+            "coefficient": 0.4791,
+            "se": 0.3819
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.323738,
+              "se": 0.180497,
+              "t": 1.79
+            },
+            "S2": {
+              "coefficient": 0.005422,
+              "se": 0.018527,
+              "t": 0.29
+            },
+            "S3": {
+              "coefficient": -0.015221,
+              "se": 0.007321,
+              "t": -2.08
+            }
+          }
+        },
+        "2024": {
+          "games": 1230,
+          "dates": 160,
+          "r2": 0.0009,
+          "intercept": {
+            "coefficient": 0.2806,
+            "se": 0.4061
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.117498,
+              "se": 0.152343,
+              "t": 0.77
+            },
+            "S2": {
+              "coefficient": -0.014779,
+              "se": 0.019621,
+              "t": -0.75
+            },
+            "S3": {
+              "coefficient": -0.00204,
+              "se": 0.004846,
+              "t": -0.42
+            }
+          }
+        }
+      }
+    },
+    "(iii) S1+S4": {
+      "pooled": {
+        "games": 3690,
+        "dates": 489,
+        "r2": 0.00079,
+        "intercept": {
+          "coefficient": 0.2296,
+          "se": 0.2206
+        },
+        "terms": {
+          "S1": {
+            "coefficient": -0.009581,
+            "se": 0.033228,
+            "t": -0.29
+          },
+          "S4": {
+            "coefficient": -0.076795,
+            "se": 0.054802,
+            "t": -1.4
+          }
+        }
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "dates": 165,
+          "r2": 0.00361,
+          "intercept": {
+            "coefficient": -0.0856,
+            "se": 0.3591
+          },
+          "terms": {
+            "S1": {
+              "coefficient": -0.104154,
+              "se": 0.068738,
+              "t": -1.52
+            },
+            "S4": {
+              "coefficient": -0.01594,
+              "se": 0.093877,
+              "t": -0.17
+            }
+          }
+        },
+        "2023": {
+          "games": 1230,
+          "dates": 164,
+          "r2": 0.00101,
+          "intercept": {
+            "coefficient": 0.4857,
+            "se": 0.3839
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.063265,
+              "se": 0.061326,
+              "t": 1.03
+            },
+            "S4": {
+              "coefficient": -0.05635,
+              "se": 0.113356,
+              "t": -0.5
+            }
+          }
+        },
+        "2024": {
+          "games": 1230,
+          "dates": 160,
+          "r2": 0.00249,
+          "intercept": {
+            "coefficient": 0.2852,
+            "se": 0.4059
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.000739,
+              "se": 0.047808,
+              "t": 0.02
+            },
+            "S4": {
+              "coefficient": -0.156898,
+              "se": 0.083018,
+              "t": -1.89
+            }
+          }
+        }
+      }
+    },
+    "(iv) S1+S2+S3+S4": {
+      "pooled": {
+        "games": 3690,
+        "dates": 489,
+        "r2": 0.00301,
+        "intercept": {
+          "coefficient": 0.2436,
+          "se": 0.2202
+        },
+        "terms": {
+          "S1": {
+            "coefficient": 0.133393,
+            "se": 0.094384,
+            "t": 1.41
+          },
+          "S2": {
+            "coefficient": 0.010057,
+            "se": 0.013647,
+            "t": 0.74
+          },
+          "S3": {
+            "coefficient": -0.009085,
+            "se": 0.003701,
+            "t": -2.45
+          },
+          "S4": {
+            "coefficient": -0.098702,
+            "se": 0.06333,
+            "t": -1.56
+          }
+        }
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "dates": 165,
+          "r2": 0.00965,
+          "intercept": {
+            "coefficient": -0.0872,
+            "se": 0.3587
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.117738,
+              "se": 0.159336,
+              "t": 0.74
+            },
+            "S2": {
+              "coefficient": 0.022806,
+              "se": 0.022938,
+              "t": 0.99
+            },
+            "S3": {
+              "coefficient": -0.016584,
+              "se": 0.006661,
+              "t": -2.49
+            },
+            "S4": {
+              "coefficient": -0.02842,
+              "se": 0.105741,
+              "t": -0.27
+            }
+          }
+        },
+        "2023": {
+          "games": 1230,
+          "dates": 164,
+          "r2": 0.00538,
+          "intercept": {
+            "coefficient": 0.4787,
+            "se": 0.3817
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.299077,
+              "se": 0.182671,
+              "t": 1.64
+            },
+            "S2": {
+              "coefficient": 0.013645,
+              "se": 0.022287,
+              "t": 0.61
+            },
+            "S3": {
+              "coefficient": -0.01549,
+              "se": 0.007279,
+              "t": -2.13
+            },
+            "S4": {
+              "coefficient": -0.076347,
+              "se": 0.135832,
+              "t": -0.56
+            }
+          }
+        },
+        "2024": {
+          "games": 1230,
+          "dates": 160,
+          "r2": 0.00275,
+          "intercept": {
+            "coefficient": 0.2981,
+            "se": 0.406
+          },
+          "terms": {
+            "S1": {
+              "coefficient": 0.029359,
+              "se": 0.152894,
+              "t": 0.19
+            },
+            "S2": {
+              "coefficient": 0.005428,
+              "se": 0.023008,
+              "t": 0.24
+            },
+            "S3": {
+              "coefficient": -0.002485,
+              "se": 0.004956,
+              "t": -0.5
+            },
+            "S4": {
+              "coefficient": -0.175713,
+              "se": 0.093964,
+              "t": -1.87
+            }
+          }
+        }
+      }
+    }
+  },
+  "sanity": {
+    "note": "Per point charged: regressors are β × (away − home) lost value of absentees, so a positive coefficient means v2 charges too little. Intercept included, errors clustered by ET date.",
+    "twoTier": {
+      "pooled": {
+        "games": 3690,
+        "dates": 489,
+        "r2": 0.00028,
+        "intercept": {
+          "coefficient": 0.232,
+          "se": 0.2203
+        },
+        "terms": {
+          "c28": {
+            "coefficient": 0.051309,
+            "se": 0.080886,
+            "t": 0.63
+          },
+          "cRest": {
+            "coefficient": 0.144128,
+            "se": 0.185897,
+            "t": 0.78
+          }
+        }
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "dates": 165,
+          "r2": 0.00367,
+          "intercept": {
+            "coefficient": -0.0886,
+            "se": 0.3594
+          },
+          "terms": {
+            "c28": {
+              "coefficient": 0.282382,
+              "se": 0.160101,
+              "t": 1.76
+            },
+            "cRest": {
+              "coefficient": 0.164159,
+              "se": 0.333348,
+              "t": 0.49
+            }
+          }
+        },
+        "2023": {
+          "games": 1230,
+          "dates": 164,
+          "r2": 0.00081,
+          "intercept": {
+            "coefficient": 0.4908,
+            "se": 0.3825
+          },
+          "terms": {
+            "c28": {
+              "coefficient": -0.12767,
+              "se": 0.130299,
+              "t": -0.98
+            },
+            "cRest": {
+              "coefficient": -0.05547,
+              "se": 0.314421,
+              "t": -0.18
+            }
+          }
+        },
+        "2024": {
+          "games": 1230,
+          "dates": 160,
+          "r2": 0.00132,
+          "intercept": {
+            "coefficient": 0.2935,
+            "se": 0.4039
+          },
+          "terms": {
+            "c28": {
+              "coefficient": -0.045758,
+              "se": 0.129634,
+              "t": -0.35
+            },
+            "cRest": {
+              "coefficient": 0.440443,
+              "se": 0.338021,
+              "t": 1.3
+            }
+          }
+        }
+      }
+    },
+    "allAbsentees": {
+      "pooled": {
+        "games": 3690,
+        "dates": 489,
+        "r2": 0.00023,
+        "intercept": {
+          "coefficient": 0.2298,
+          "se": 0.2205
+        },
+        "terms": {
+          "cAll": {
+            "coefficient": 0.064351,
+            "se": 0.074862,
+            "t": 0.86
+          }
+        }
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "dates": 165,
+          "r2": 0.00358,
+          "intercept": {
+            "coefficient": -0.0869,
+            "se": 0.3592
+          },
+          "terms": {
+            "cAll": {
+              "coefficient": 0.27092,
+              "se": 0.154327,
+              "t": 1.76
+            }
+          }
+        },
+        "2023": {
+          "games": 1230,
+          "dates": 164,
+          "r2": 0.00077,
+          "intercept": {
+            "coefficient": 0.4879,
+            "se": 0.3847
+          },
+          "terms": {
+            "cAll": {
+              "coefficient": -0.117645,
+              "se": 0.122234,
+              "t": -0.96
+            }
+          }
+        },
+        "2024": {
+          "games": 1230,
+          "dates": 160,
+          "r2": 0.0001,
+          "intercept": {
+            "coefficient": 0.2872,
+            "se": 0.4046
+          },
+          "terms": {
+            "cAll": {
+              "coefficient": 0.040228,
+              "se": 0.113098,
+              "t": 0.36
+            }
+          }
+        }
+      }
+    },
+    "knownSplit": "+0.58 (SE 0.19) for 28+ and +0.21 (SE 0.09) overall: v4's told participation over 2015-16 to 2023-24 (2026-11-23 study, told.ts / told_analysis.py), not v2."
+  },
+  "filesRead": [
+    "data/season/boxscores/2021.json",
+    "data/season/boxscores/2022.json",
+    "data/season/boxscores/2023.json",
+    "data/season/boxscores/2024.json",
+    "data/season/games/2005.json",
+    "data/season/games/2006.json",
+    "data/season/games/2007.json",
+    "data/season/games/2008.json",
+    "data/season/games/2009.json",
+    "data/season/games/2010.json",
+    "data/season/games/2011.json",
+    "data/season/games/2012.json",
+    "data/season/games/2013.json",
+    "data/season/games/2014.json",
+    "data/season/games/2015.json",
+    "data/season/games/2016.json",
+    "data/season/games/2017.json",
+    "data/season/games/2018.json",
+    "data/season/games/2019.json",
+    "data/season/games/2020.json",
+    "data/season/games/2021.json",
+    "data/season/games/2022.json",
+    "data/season/games/2023.json",
+    "data/season/games/2024.json",
+    "data/season/player-games/2011.json.gz",
+    "data/season/player-games/2012.json.gz",
+    "data/season/player-games/2013.json.gz",
+    "data/season/player-games/2014.json.gz",
+    "data/season/player-games/2015.json.gz",
+    "data/season/player-games/2016.json.gz",
+    "data/season/player-games/2017.json.gz",
+    "data/season/player-games/2018.json.gz",
+    "data/season/player-games/2019.json.gz",
+    "data/season/player-games/2020.json.gz",
+    "data/season/player-games/2021.json.gz",
+    "data/season/player-games/2022.json.gz",
+    "data/season/player-games/2023.json.gz",
+    "data/season/player-games/2024.json.gz",
+    "data/season/reports/2022.json",
+    "data/season/reports/2023.json",
+    "data/season/reports/2024.json"
+  ]
+}

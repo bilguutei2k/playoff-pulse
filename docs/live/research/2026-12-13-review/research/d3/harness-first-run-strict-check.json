@@ -1,0 +1,15 @@
+{
+  "games": 3690,
+  "maxAbsRecomputeMinusEngine": {
+    "v2": 0,
+    "v2m": 0
+  },
+  "maxAbsEngineMinusV2FinalRows": 0,
+  "inSampleUnbandedEqualsPublished": false,
+  "problems": [
+    "in-sample O n 27620 vs 27765",
+    "in-sample P 0.18594000457980306 vs published 0.1863",
+    "in-sample A 0.18594000457980306 vs published 0.1863",
+    "in-sample A n 3219 vs 3221"
+  ]
+}

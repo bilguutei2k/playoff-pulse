@@ -1,0 +1,1599 @@
+{
+  "protocol": "research-protocol.md D3 (SHA-256 4ca6d5a0e8adb3a21d97a36fb8d6d71b386ef0ace29ee2002263a800d6caf461)",
+  "note": "Differences are candidate minus reference (negative = better). Intervals: pairedDateBootstrap, 10,000 draws over ET dates, seed 20261213; per-season intervals use the same seed on that season's dates. Tables are fitted leave one season out; v2Published and v2mPublished use v2's published in-sample table (reference only).",
+  "harness": {
+    "games": 3690,
+    "maxAbsRecomputeMinusEngine": {
+      "v2": 0,
+      "v2m": 0
+    },
+    "maxAbsEngineMinusV2FinalRows": 0,
+    "unbandedRuleEqualsEngineRunFitStatusTable": true,
+    "publishedVsDevDataInSample": {
+      "O": {
+        "publishedRate": 0.999,
+        "devDataRate": 0.99895,
+        "publishedRows": 27765,
+        "devDataRows": 27620
+      },
+      "D": {
+        "publishedRate": 0.9834,
+        "devDataRate": 0.983412,
+        "publishedRows": 422,
+        "devDataRows": 422
+      },
+      "Q": {
+        "publishedRate": 0.4827,
+        "devDataRate": 0.482722,
+        "publishedRows": 3762,
+        "devDataRows": 3762
+      },
+      "P": {
+        "publishedRate": 0.1863,
+        "devDataRate": 0.18594,
+        "publishedRows": 1148,
+        "devDataRows": 1148
+      },
+      "A": {
+        "publishedRate": 0.1863,
+        "devDataRate": 0.18594,
+        "publishedRows": 3221,
+        "devDataRows": 3219
+      }
+    },
+    "problems": []
+  },
+  "gate": {
+    "passed": true,
+    "condition1": {
+      "passed": true,
+      "intervalWhollyBelowZero": false,
+      "upperAtMost0002AndGain": true,
+      "upper": 0.0000702
+    },
+    "condition2": {
+      "passed": true,
+      "slopeDifference": 0.0005,
+      "limit": 0.02
+    },
+    "condition3": {
+      "passed": true,
+      "worstSeason": 0.000121,
+      "limit": 0.0005
+    },
+    "condition4": {
+      "passed": true,
+      "listings": 2096,
+      "meanWeight": {
+        "A0": 0.1861,
+        "A1": 0.0183
+      },
+      "ratio": 0.0983,
+      "holds": true,
+      "bySeason": {
+        "2022": {
+          "listings": 528,
+          "A0": 0.1867,
+          "A1": 0.0147
+        },
+        "2023": {
+          "listings": 709,
+          "A0": 0.183,
+          "A1": 0.0221
+        },
+        "2024": {
+          "listings": 859,
+          "A0": 0.1883,
+          "A1": 0.0174
+        }
+      }
+    },
+    "condition5": {
+      "passed": true,
+      "c1": {
+        "passed": true,
+        "intervalWhollyBelowZero": false,
+        "upperAtMost0002AndGain": true,
+        "upper": 0.0000982
+      },
+      "c2": {
+        "passed": true,
+        "slopeDifference": 0.0001,
+        "limit": 0.02
+      },
+      "c3": {
+        "passed": true,
+        "worstSeason": 0.0001264,
+        "limit": 0.0005
+      },
+      "correctnessGainV2mMinutes": {
+        "listings": 2233,
+        "meanWeight": {
+          "B0": 0.1861,
+          "B1": 0.0213
+        },
+        "ratio": 0.1144,
+        "holds": true,
+        "bySeason": {
+          "2022": {
+            "listings": 570,
+            "B0": 0.1867,
+            "B1": 0.0169
+          },
+          "2023": {
+            "listings": 767,
+            "B0": 0.183,
+            "B1": 0.0249
+          },
+          "2024": {
+            "listings": 896,
+            "B0": 0.1883,
+            "B1": 0.021
+          }
+        }
+      }
+    }
+  },
+  "A1minusA0": {
+    "pooled": {
+      "difference": -0.0002646,
+      "lower": -0.0006177,
+      "upper": 0.0000702,
+      "dates": 489,
+      "draws": 10000
+    },
+    "bySeason": [
+      {
+        "season": 2022,
+        "games": 1230,
+        "difference": 0.000121,
+        "lower": -0.0003509,
+        "upper": 0.000605,
+        "dates": 165
+      },
+      {
+        "season": 2023,
+        "games": 1230,
+        "difference": -0.000691,
+        "lower": -0.0013055,
+        "upper": -0.0000806,
+        "dates": 164
+      },
+      {
+        "season": 2024,
+        "games": 1230,
+        "difference": -0.0002239,
+        "lower": -0.0008949,
+        "upper": 0.0004452,
+        "dates": 160
+      }
+    ],
+    "logLossDifference": -0.000534,
+    "slope": {
+      "candidate": 0.8392,
+      "reference": 0.8387,
+      "difference": 0.0005
+    }
+  },
+  "B1minusB0": {
+    "pooled": {
+      "difference": -0.0002342,
+      "lower": -0.0005819,
+      "upper": 0.0000982,
+      "dates": 489,
+      "draws": 10000
+    },
+    "bySeason": [
+      {
+        "season": 2022,
+        "games": 1230,
+        "difference": 0.0001264,
+        "lower": -0.0003409,
+        "upper": 0.0006001,
+        "dates": 165
+      },
+      {
+        "season": 2023,
+        "games": 1230,
+        "difference": -0.0006447,
+        "lower": -0.0012401,
+        "upper": -0.0000558,
+        "dates": 164
+      },
+      {
+        "season": 2024,
+        "games": 1230,
+        "difference": -0.0001843,
+        "lower": -0.000855,
+        "upper": 0.0004857,
+        "dates": 160
+      }
+    ],
+    "logLossDifference": -0.0004629,
+    "slope": {
+      "candidate": 0.8327,
+      "reference": 0.8326,
+      "difference": 0.0001
+    }
+  },
+  "arms": {
+    "A0": {
+      "pooled": {
+        "games": 3690,
+        "brier": 0.2139039,
+        "logLoss": 0.6167864,
+        "calibrationSlope": 0.8387,
+        "calibrationIntercept": 0.0221
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "brier": 0.2127302,
+          "logLoss": 0.614145,
+          "calibrationSlope": 0.8769,
+          "calibrationIntercept": -0.0292
+        },
+        "2023": {
+          "games": 1230,
+          "brier": 0.222841,
+          "logLoss": 0.6381443,
+          "calibrationSlope": 0.7357,
+          "calibrationIntercept": 0.1338
+        },
+        "2024": {
+          "games": 1230,
+          "brier": 0.2061404,
+          "logLoss": 0.5980699,
+          "calibrationSlope": 0.8835,
+          "calibrationIntercept": -0.0357
+        }
+      }
+    },
+    "A1": {
+      "pooled": {
+        "games": 3690,
+        "brier": 0.2136392,
+        "logLoss": 0.6162524,
+        "calibrationSlope": 0.8392,
+        "calibrationIntercept": 0.0205
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "brier": 0.2128512,
+          "logLoss": 0.6144184,
+          "calibrationSlope": 0.8744,
+          "calibrationIntercept": -0.0292
+        },
+        "2023": {
+          "games": 1230,
+          "brier": 0.22215,
+          "logLoss": 0.6367071,
+          "calibrationSlope": 0.7428,
+          "calibrationIntercept": 0.1313
+        },
+        "2024": {
+          "games": 1230,
+          "brier": 0.2059164,
+          "logLoss": 0.5976318,
+          "calibrationSlope": 0.8815,
+          "calibrationIntercept": -0.0384
+        }
+      }
+    },
+    "B0": {
+      "pooled": {
+        "games": 3690,
+        "brier": 0.2139175,
+        "logLoss": 0.6169482,
+        "calibrationSlope": 0.8326,
+        "calibrationIntercept": 0.0238
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "brier": 0.2125898,
+          "logLoss": 0.6138501,
+          "calibrationSlope": 0.8759,
+          "calibrationIntercept": -0.0288
+        },
+        "2023": {
+          "games": 1230,
+          "brier": 0.2230377,
+          "logLoss": 0.6388529,
+          "calibrationSlope": 0.7253,
+          "calibrationIntercept": 0.1363
+        },
+        "2024": {
+          "games": 1230,
+          "brier": 0.2061249,
+          "logLoss": 0.5981415,
+          "calibrationSlope": 0.8775,
+          "calibrationIntercept": -0.0334
+        }
+      }
+    },
+    "B1": {
+      "pooled": {
+        "games": 3690,
+        "brier": 0.2136833,
+        "logLoss": 0.6164853,
+        "calibrationSlope": 0.8327,
+        "calibrationIntercept": 0.0223
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "brier": 0.2127162,
+          "logLoss": 0.6141259,
+          "calibrationSlope": 0.8734,
+          "calibrationIntercept": -0.029
+        },
+        "2023": {
+          "games": 1230,
+          "brier": 0.222393,
+          "logLoss": 0.6375243,
+          "calibrationSlope": 0.7313,
+          "calibrationIntercept": 0.1342
+        },
+        "2024": {
+          "games": 1230,
+          "brier": 0.2059406,
+          "logLoss": 0.5978055,
+          "calibrationSlope": 0.8751,
+          "calibrationIntercept": -0.0359
+        }
+      }
+    },
+    "v2Published": {
+      "pooled": {
+        "games": 3690,
+        "brier": 0.2139269,
+        "logLoss": 0.6168429,
+        "calibrationSlope": 0.8384,
+        "calibrationIntercept": 0.0222
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "brier": 0.2127503,
+          "logLoss": 0.6141867,
+          "calibrationSlope": 0.8767,
+          "calibrationIntercept": -0.029
+        },
+        "2023": {
+          "games": 1230,
+          "brier": 0.2228684,
+          "logLoss": 0.6382156,
+          "calibrationSlope": 0.7353,
+          "calibrationIntercept": 0.1339
+        },
+        "2024": {
+          "games": 1230,
+          "brier": 0.2061621,
+          "logLoss": 0.5981263,
+          "calibrationSlope": 0.8831,
+          "calibrationIntercept": -0.0356
+        }
+      }
+    },
+    "v2mPublished": {
+      "pooled": {
+        "games": 3690,
+        "brier": 0.2139418,
+        "logLoss": 0.6170075,
+        "calibrationSlope": 0.8323,
+        "calibrationIntercept": 0.0239
+      },
+      "bySeason": {
+        "2022": {
+          "games": 1230,
+          "brier": 0.2126112,
+          "logLoss": 0.6138937,
+          "calibrationSlope": 0.8758,
+          "calibrationIntercept": -0.0286
+        },
+        "2023": {
+          "games": 1230,
+          "brier": 0.2230664,
+          "logLoss": 0.6389276,
+          "calibrationSlope": 0.7249,
+          "calibrationIntercept": 0.1364
+        },
+        "2024": {
+          "games": 1230,
+          "brier": 0.2061478,
+          "logLoss": 0.5982011,
+          "calibrationSlope": 0.8771,
+          "calibrationIntercept": -0.0334
+        }
+      }
+    }
+  },
+  "folds": {
+    "2022": {
+      "fitSeasons": [
+        2023,
+        2024
+      ],
+      "unbanded": {
+        "table": {
+          "O": 0.9989,
+          "D": 0.99,
+          "Q": 0.4979,
+          "P": 0.1867,
+          "A": 0.1867
+        },
+        "cells": {
+          "O": {
+            "n": 17819,
+            "absent": 17799
+          },
+          "D": {
+            "n": 300,
+            "absent": 297
+          },
+          "Q": {
+            "n": 2619,
+            "absent": 1304
+          },
+          "P": {
+            "n": 830,
+            "absent": 67
+          },
+          "A": {
+            "n": 2357,
+            "absent": 528
+          }
+        },
+        "pooledGroups": [
+          "O",
+          "D",
+          "Q",
+          "P+A"
+        ]
+      },
+      "unbandedSameForV2m": true,
+      "bandedByV2Minutes": {
+        "cells": [
+          {
+            "status": "Q",
+            "band": "<15",
+            "n": 666,
+            "absent": 504,
+            "rawRate": 0.7568,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.7568
+          },
+          {
+            "status": "Q",
+            "band": "15-24",
+            "n": 500,
+            "absent": 253,
+            "rawRate": 0.506,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.506
+          },
+          {
+            "status": "Q",
+            "band": ">=24",
+            "n": 1453,
+            "absent": 547,
+            "rawRate": 0.3765,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.3765
+          },
+          {
+            "status": "P",
+            "band": "<15",
+            "n": 98,
+            "absent": 34,
+            "rawRate": 0.3469,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5431
+          },
+          {
+            "status": "P",
+            "band": "15-24",
+            "n": 178,
+            "absent": 19,
+            "rawRate": 0.1067,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.109
+          },
+          {
+            "status": "P",
+            "band": ">=24",
+            "n": 554,
+            "absent": 14,
+            "rawRate": 0.0253,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0253
+          },
+          {
+            "status": "A",
+            "band": "<15",
+            "n": 819,
+            "absent": 464,
+            "rawRate": 0.5665,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5431
+          },
+          {
+            "status": "A",
+            "band": "15-24",
+            "n": 501,
+            "absent": 55,
+            "rawRate": 0.1098,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.109
+          },
+          {
+            "status": "A",
+            "band": ">=24",
+            "n": 1037,
+            "absent": 9,
+            "rawRate": 0.0087,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0087
+          }
+        ],
+        "unbandedStatuses": {
+          "O": 0.9989,
+          "D": 0.99
+        },
+        "statusPoolingByBand": {
+          "<15": [
+            "Q",
+            "P+A"
+          ],
+          "15-24": [
+            "Q",
+            "P+A"
+          ],
+          ">=24": [
+            "Q",
+            "P",
+            "A"
+          ]
+        },
+        "smallCellNotes": [],
+        "table": {
+          "Q": {
+            "<15": 0.7567567567567568,
+            "15-24": 0.506,
+            ">=24": 0.3764624913971094
+          },
+          "P": {
+            "<15": 0.5430752453653217,
+            "15-24": 0.10898379970544919,
+            ">=24": 0.02527075812274368
+          },
+          "A": {
+            "<15": 0.5430752453653217,
+            "15-24": 0.10898379970544919,
+            ">=24": 0.008678881388621022
+          }
+        }
+      },
+      "bandedByV2mMinutes": {
+        "cells": [
+          {
+            "status": "Q",
+            "band": "<15",
+            "n": 625,
+            "absent": 485,
+            "rawRate": 0.776,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.776
+          },
+          {
+            "status": "Q",
+            "band": "15-24",
+            "n": 453,
+            "absent": 229,
+            "rawRate": 0.5055,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.5055
+          },
+          {
+            "status": "Q",
+            "band": ">=24",
+            "n": 1541,
+            "absent": 590,
+            "rawRate": 0.3829,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.3829
+          },
+          {
+            "status": "P",
+            "band": "<15",
+            "n": 93,
+            "absent": 35,
+            "rawRate": 0.3763,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5455
+          },
+          {
+            "status": "P",
+            "band": "15-24",
+            "n": 166,
+            "absent": 16,
+            "rawRate": 0.0964,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1263
+          },
+          {
+            "status": "P",
+            "band": ">=24",
+            "n": 571,
+            "absent": 16,
+            "rawRate": 0.028,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.028
+          },
+          {
+            "status": "A",
+            "band": "<15",
+            "n": 809,
+            "absent": 457,
+            "rawRate": 0.5649,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5455
+          },
+          {
+            "status": "A",
+            "band": "15-24",
+            "n": 428,
+            "absent": 59,
+            "rawRate": 0.1379,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1263
+          },
+          {
+            "status": "A",
+            "band": ">=24",
+            "n": 1120,
+            "absent": 12,
+            "rawRate": 0.0107,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0107
+          }
+        ],
+        "unbandedStatuses": {
+          "O": 0.9989,
+          "D": 0.99
+        },
+        "statusPoolingByBand": {
+          "<15": [
+            "Q",
+            "P+A"
+          ],
+          "15-24": [
+            "Q",
+            "P+A"
+          ],
+          ">=24": [
+            "Q",
+            "P",
+            "A"
+          ]
+        },
+        "smallCellNotes": [],
+        "table": {
+          "Q": {
+            "<15": 0.776,
+            "15-24": 0.5055187637969095,
+            ">=24": 0.38286826735885787
+          },
+          "P": {
+            "<15": 0.5454545454545454,
+            "15-24": 0.12626262626262627,
+            ">=24": 0.028021015761821366
+          },
+          "A": {
+            "<15": 0.5454545454545454,
+            "15-24": 0.12626262626262627,
+            ">=24": 0.010714285714285714
+          }
+        }
+      }
+    },
+    "2023": {
+      "fitSeasons": [
+        2022,
+        2024
+      ],
+      "unbanded": {
+        "table": {
+          "O": 0.9992,
+          "D": 0.9816,
+          "Q": 0.4722,
+          "P": 0.183,
+          "A": 0.183
+        },
+        "cells": {
+          "O": {
+            "n": 19099,
+            "absent": 19084
+          },
+          "D": {
+            "n": 272,
+            "absent": 267
+          },
+          "Q": {
+            "n": 2516,
+            "absent": 1188
+          },
+          "P": {
+            "n": 718,
+            "absent": 46
+          },
+          "A": {
+            "n": 2189,
+            "absent": 486
+          }
+        },
+        "pooledGroups": [
+          "O",
+          "D",
+          "Q",
+          "P+A"
+        ]
+      },
+      "unbandedSameForV2m": true,
+      "bandedByV2Minutes": {
+        "cells": [
+          {
+            "status": "Q",
+            "band": "<15",
+            "n": 531,
+            "absent": 402,
+            "rawRate": 0.7571,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.7571
+          },
+          {
+            "status": "Q",
+            "band": "15-24",
+            "n": 575,
+            "absent": 290,
+            "rawRate": 0.5043,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.5043
+          },
+          {
+            "status": "Q",
+            "band": ">=24",
+            "n": 1410,
+            "absent": 496,
+            "rawRate": 0.3518,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.3518
+          },
+          {
+            "status": "P",
+            "band": "<15",
+            "n": 85,
+            "absent": 20,
+            "rawRate": 0.2353,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5071
+          },
+          {
+            "status": "P",
+            "band": "15-24",
+            "n": 166,
+            "absent": 9,
+            "rawRate": 0.0542,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1135
+          },
+          {
+            "status": "P",
+            "band": ">=24",
+            "n": 467,
+            "absent": 17,
+            "rawRate": 0.0364,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0364
+          },
+          {
+            "status": "A",
+            "band": "<15",
+            "n": 763,
+            "absent": 410,
+            "rawRate": 0.5374,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5071
+          },
+          {
+            "status": "A",
+            "band": "15-24",
+            "n": 477,
+            "absent": 64,
+            "rawRate": 0.1342,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1135
+          },
+          {
+            "status": "A",
+            "band": ">=24",
+            "n": 949,
+            "absent": 12,
+            "rawRate": 0.0126,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0126
+          }
+        ],
+        "unbandedStatuses": {
+          "O": 0.9992,
+          "D": 0.9816
+        },
+        "statusPoolingByBand": {
+          "<15": [
+            "Q",
+            "P+A"
+          ],
+          "15-24": [
+            "Q",
+            "P+A"
+          ],
+          ">=24": [
+            "Q",
+            "P",
+            "A"
+          ]
+        },
+        "smallCellNotes": [],
+        "table": {
+          "Q": {
+            "<15": 0.7570621468926554,
+            "15-24": 0.5043478260869565,
+            ">=24": 0.3517730496453901
+          },
+          "P": {
+            "<15": 0.5070754716981132,
+            "15-24": 0.11353032659409021,
+            ">=24": 0.03640256959314775
+          },
+          "A": {
+            "<15": 0.5070754716981132,
+            "15-24": 0.11353032659409021,
+            ">=24": 0.012644889357218124
+          }
+        }
+      },
+      "bandedByV2mMinutes": {
+        "cells": [
+          {
+            "status": "Q",
+            "band": "<15",
+            "n": 518,
+            "absent": 398,
+            "rawRate": 0.7683,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.7683
+          },
+          {
+            "status": "Q",
+            "band": "15-24",
+            "n": 507,
+            "absent": 249,
+            "rawRate": 0.4911,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.4911
+          },
+          {
+            "status": "Q",
+            "band": ">=24",
+            "n": 1491,
+            "absent": 541,
+            "rawRate": 0.3628,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.3628
+          },
+          {
+            "status": "P",
+            "band": "<15",
+            "n": 89,
+            "absent": 21,
+            "rawRate": 0.236,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5054
+          },
+          {
+            "status": "P",
+            "band": "15-24",
+            "n": 144,
+            "absent": 5,
+            "rawRate": 0.0347,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1326
+          },
+          {
+            "status": "P",
+            "band": ">=24",
+            "n": 485,
+            "absent": 20,
+            "rawRate": 0.0412,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0412
+          },
+          {
+            "status": "A",
+            "band": "<15",
+            "n": 744,
+            "absent": 400,
+            "rawRate": 0.5376,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5054
+          },
+          {
+            "status": "A",
+            "band": "15-24",
+            "n": 429,
+            "absent": 71,
+            "rawRate": 0.1655,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1326
+          },
+          {
+            "status": "A",
+            "band": ">=24",
+            "n": 1016,
+            "absent": 15,
+            "rawRate": 0.0148,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0148
+          }
+        ],
+        "unbandedStatuses": {
+          "O": 0.9992,
+          "D": 0.9816
+        },
+        "statusPoolingByBand": {
+          "<15": [
+            "Q",
+            "P+A"
+          ],
+          "15-24": [
+            "Q",
+            "P+A"
+          ],
+          ">=24": [
+            "Q",
+            "P",
+            "A"
+          ]
+        },
+        "smallCellNotes": [],
+        "table": {
+          "Q": {
+            "<15": 0.7683397683397684,
+            "15-24": 0.4911242603550296,
+            ">=24": 0.36284372904091217
+          },
+          "P": {
+            "<15": 0.5054021608643458,
+            "15-24": 0.13263525305410123,
+            ">=24": 0.041237113402061855
+          },
+          "A": {
+            "<15": 0.5054021608643458,
+            "15-24": 0.13263525305410123,
+            ">=24": 0.014763779527559055
+          }
+        }
+      }
+    },
+    "2024": {
+      "fitSeasons": [
+        2022,
+        2023
+      ],
+      "unbanded": {
+        "table": {
+          "O": 0.9987,
+          "D": 0.9779,
+          "Q": 0.4772,
+          "P": 0.1883,
+          "A": 0.1883
+        },
+        "cells": {
+          "O": {
+            "n": 18322,
+            "absent": 18299
+          },
+          "D": {
+            "n": 272,
+            "absent": 266
+          },
+          "Q": {
+            "n": 2389,
+            "absent": 1140
+          },
+          "P": {
+            "n": 748,
+            "absent": 59
+          },
+          "A": {
+            "n": 1892,
+            "absent": 438
+          }
+        },
+        "pooledGroups": [
+          "O",
+          "D",
+          "Q",
+          "P+A"
+        ]
+      },
+      "unbandedSameForV2m": true,
+      "bandedByV2Minutes": {
+        "cells": [
+          {
+            "status": "Q",
+            "band": "<15",
+            "n": 407,
+            "absent": 282,
+            "rawRate": 0.6929,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.6929
+          },
+          {
+            "status": "Q",
+            "band": "15-24",
+            "n": 591,
+            "absent": 307,
+            "rawRate": 0.5195,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.5195
+          },
+          {
+            "status": "Q",
+            "band": ">=24",
+            "n": 1391,
+            "absent": 551,
+            "rawRate": 0.3961,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.3961
+          },
+          {
+            "status": "P",
+            "band": "<15",
+            "n": 81,
+            "absent": 26,
+            "rawRate": 0.321,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5216
+          },
+          {
+            "status": "P",
+            "band": "15-24",
+            "n": 178,
+            "absent": 18,
+            "rawRate": 0.1011,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1218
+          },
+          {
+            "status": "P",
+            "band": ">=24",
+            "n": 489,
+            "absent": 15,
+            "rawRate": 0.0307,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0307
+          },
+          {
+            "status": "A",
+            "band": "<15",
+            "n": 682,
+            "absent": 372,
+            "rawRate": 0.5455,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5216
+          },
+          {
+            "status": "A",
+            "band": "15-24",
+            "n": 438,
+            "absent": 57,
+            "rawRate": 0.1301,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1218
+          },
+          {
+            "status": "A",
+            "band": ">=24",
+            "n": 772,
+            "absent": 9,
+            "rawRate": 0.0117,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0117
+          }
+        ],
+        "unbandedStatuses": {
+          "O": 0.9987,
+          "D": 0.9779
+        },
+        "statusPoolingByBand": {
+          "<15": [
+            "Q",
+            "P+A"
+          ],
+          "15-24": [
+            "Q",
+            "P+A"
+          ],
+          ">=24": [
+            "Q",
+            "P",
+            "A"
+          ]
+        },
+        "smallCellNotes": [],
+        "table": {
+          "Q": {
+            "<15": 0.6928746928746928,
+            "15-24": 0.5194585448392555,
+            ">=24": 0.396117900790798
+          },
+          "P": {
+            "<15": 0.5216251638269986,
+            "15-24": 0.12175324675324675,
+            ">=24": 0.03067484662576687
+          },
+          "A": {
+            "<15": 0.5216251638269986,
+            "15-24": 0.12175324675324675,
+            ">=24": 0.011658031088082901
+          }
+        }
+      },
+      "bandedByV2mMinutes": {
+        "cells": [
+          {
+            "status": "Q",
+            "band": "<15",
+            "n": 387,
+            "absent": 273,
+            "rawRate": 0.7054,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.7054
+          },
+          {
+            "status": "Q",
+            "band": "15-24",
+            "n": 520,
+            "absent": 266,
+            "rawRate": 0.5115,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.5115
+          },
+          {
+            "status": "Q",
+            "band": ">=24",
+            "n": 1482,
+            "absent": 601,
+            "rawRate": 0.4055,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.4055
+          },
+          {
+            "status": "P",
+            "band": "<15",
+            "n": 84,
+            "absent": 26,
+            "rawRate": 0.3095,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5166
+          },
+          {
+            "status": "P",
+            "band": "15-24",
+            "n": 150,
+            "absent": 15,
+            "rawRate": 0.1,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1484
+          },
+          {
+            "status": "P",
+            "band": ">=24",
+            "n": 514,
+            "absent": 18,
+            "rawRate": 0.035,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.035
+          },
+          {
+            "status": "A",
+            "band": "<15",
+            "n": 669,
+            "absent": 363,
+            "rawRate": 0.5426,
+            "bandPooledWith": "<15",
+            "pooledRate": 0.5166
+          },
+          {
+            "status": "A",
+            "band": "15-24",
+            "n": 369,
+            "absent": 62,
+            "rawRate": 0.168,
+            "bandPooledWith": "15-24",
+            "pooledRate": 0.1484
+          },
+          {
+            "status": "A",
+            "band": ">=24",
+            "n": 854,
+            "absent": 13,
+            "rawRate": 0.0152,
+            "bandPooledWith": ">=24",
+            "pooledRate": 0.0152
+          }
+        ],
+        "unbandedStatuses": {
+          "O": 0.9987,
+          "D": 0.9779
+        },
+        "statusPoolingByBand": {
+          "<15": [
+            "Q",
+            "P+A"
+          ],
+          "15-24": [
+            "Q",
+            "P+A"
+          ],
+          ">=24": [
+            "Q",
+            "P",
+            "A"
+          ]
+        },
+        "smallCellNotes": [],
+        "table": {
+          "Q": {
+            "<15": 0.7054263565891473,
+            "15-24": 0.5115384615384615,
+            ">=24": 0.40553306342780027
+          },
+          "P": {
+            "<15": 0.5166002656042497,
+            "15-24": 0.14836223506743737,
+            ">=24": 0.03501945525291829
+          },
+          "A": {
+            "<15": 0.5166002656042497,
+            "15-24": 0.14836223506743737,
+            ">=24": 0.01522248243559719
+          }
+        }
+      }
+    }
+  },
+  "finalBandedTableAllThreeSeasons": {
+    "byV2Minutes": {
+      "cells": [
+        {
+          "status": "Q",
+          "band": "<15",
+          "n": 802,
+          "absent": 594,
+          "rawRate": 0.7406,
+          "bandPooledWith": "<15",
+          "pooledRate": 0.7406
+        },
+        {
+          "status": "Q",
+          "band": "15-24",
+          "n": 833,
+          "absent": 425,
+          "rawRate": 0.5102,
+          "bandPooledWith": "15-24",
+          "pooledRate": 0.5102
+        },
+        {
+          "status": "Q",
+          "band": ">=24",
+          "n": 2127,
+          "absent": 797,
+          "rawRate": 0.3747,
+          "bandPooledWith": ">=24",
+          "pooledRate": 0.3747
+        },
+        {
+          "status": "P",
+          "band": "<15",
+          "n": 132,
+          "absent": 40,
+          "rawRate": 0.303,
+          "bandPooledWith": "<15",
+          "pooledRate": 0.5245
+        },
+        {
+          "status": "P",
+          "band": "15-24",
+          "n": 261,
+          "absent": 23,
+          "rawRate": 0.0881,
+          "bandPooledWith": "15-24",
+          "pooledRate": 0.1146
+        },
+        {
+          "status": "P",
+          "band": ">=24",
+          "n": 755,
+          "absent": 23,
+          "rawRate": 0.0305,
+          "bandPooledWith": ">=24",
+          "pooledRate": 0.0305
+        },
+        {
+          "status": "A",
+          "band": "<15",
+          "n": 1132,
+          "absent": 623,
+          "rawRate": 0.5504,
+          "bandPooledWith": "<15",
+          "pooledRate": 0.5245
+        },
+        {
+          "status": "A",
+          "band": "15-24",
+          "n": 708,
+          "absent": 88,
+          "rawRate": 0.1243,
+          "bandPooledWith": "15-24",
+          "pooledRate": 0.1146
+        },
+        {
+          "status": "A",
+          "band": ">=24",
+          "n": 1379,
+          "absent": 15,
+          "rawRate": 0.0109,
+          "bandPooledWith": ">=24",
+          "pooledRate": 0.0109
+        }
+      ],
+      "unbandedStatuses": {
+        "O": 0.999,
+        "D": 0.9834
+      },
+      "statusPoolingByBand": {
+        "<15": [
+          "Q",
+          "P+A"
+        ],
+        "15-24": [
+          "Q",
+          "P+A"
+        ],
+        ">=24": [
+          "Q",
+          "P",
+          "A"
+        ]
+      },
+      "smallCellNotes": [],
+      "table": {
+        "Q": {
+          "<15": 0.7406483790523691,
+          "15-24": 0.5102040816326531,
+          ">=24": 0.37470615890926184
+        },
+        "P": {
+          "<15": 0.5245253164556962,
+          "15-24": 0.11455108359133127,
+          ">=24": 0.030463576158940398
+        },
+        "A": {
+          "<15": 0.5245253164556962,
+          "15-24": 0.11455108359133127,
+          ">=24": 0.010877447425670777
+        }
+      }
+    },
+    "byV2mMinutes": {
+      "cells": [
+        {
+          "status": "Q",
+          "band": "<15",
+          "n": 765,
+          "absent": 578,
+          "rawRate": 0.7556,
+          "bandPooledWith": "<15",
+          "pooledRate": 0.7556
+        },
+        {
+          "status": "Q",
+          "band": "15-24",
+          "n": 740,
+          "absent": 372,
+          "rawRate": 0.5027,
+          "bandPooledWith": "15-24",
+          "pooledRate": 0.5027
+        },
+        {
+          "status": "Q",
+          "band": ">=24",
+          "n": 2257,
+          "absent": 866,
+          "rawRate": 0.3837,
+          "bandPooledWith": ">=24",
+          "pooledRate": 0.3837
+        },
+        {
+          "status": "P",
+          "band": "<15",
+          "n": 133,
+          "absent": 41,
+          "rawRate": 0.3083,
+          "bandPooledWith": "<15",
+          "pooledRate": 0.5233
+        },
+        {
+          "status": "P",
+          "band": "15-24",
+          "n": 230,
+          "absent": 18,
+          "rawRate": 0.0783,
+          "bandPooledWith": "15-24",
+          "pooledRate": 0.1352
+        },
+        {
+          "status": "P",
+          "band": ">=24",
+          "n": 785,
+          "absent": 27,
+          "rawRate": 0.0344,
+          "bandPooledWith": ">=24",
+          "pooledRate": 0.0344
+        },
+        {
+          "status": "A",
+          "band": "<15",
+          "n": 1111,
+          "absent": 610,
+          "rawRate": 0.5491,
+          "bandPooledWith": "<15",
+          "pooledRate": 0.5233
+        },
+        {
+          "status": "A",
+          "band": "15-24",
+          "n": 613,
+          "absent": 96,
+          "rawRate": 0.1566,
+          "bandPooledWith": "15-24",
+          "pooledRate": 0.1352
+        },
+        {
+          "status": "A",
+          "band": ">=24",
+          "n": 1495,
+          "absent": 20,
+          "rawRate": 0.0134,
+          "bandPooledWith": ">=24",
+          "pooledRate": 0.0134
+        }
+      ],
+      "unbandedStatuses": {
+        "O": 0.999,
+        "D": 0.9834
+      },
+      "statusPoolingByBand": {
+        "<15": [
+          "Q",
+          "P+A"
+        ],
+        "15-24": [
+          "Q",
+          "P+A"
+        ],
+        ">=24": [
+          "Q",
+          "P",
+          "A"
+        ]
+      },
+      "smallCellNotes": [],
+      "table": {
+        "Q": {
+          "<15": 0.7555555555555555,
+          "15-24": 0.5027027027027027,
+          ">=24": 0.38369517058041647
+        },
+        "P": {
+          "<15": 0.5233118971061094,
+          "15-24": 0.13523131672597866,
+          ">=24": 0.034394904458598725
+        },
+        "A": {
+          "<15": 0.5233118971061094,
+          "15-24": 0.13523131672597866,
+          ">=24": 0.013377926421404682
+        }
+      }
+    }
+  },
+  "inSampleUnbanded": {
+    "table": {
+      "O": 0.998950036205648,
+      "D": 0.9834123222748815,
+      "Q": 0.48272195640616694,
+      "P": 0.18594000457980306,
+      "A": 0.18594000457980306
+    },
+    "cells": {
+      "O": {
+        "n": 27620,
+        "absent": 27591
+      },
+      "D": {
+        "n": 422,
+        "absent": 415
+      },
+      "Q": {
+        "n": 3762,
+        "absent": 1816
+      },
+      "P": {
+        "n": 1148,
+        "absent": 86
+      },
+      "A": {
+        "n": 3219,
+        "absent": 726
+      }
+    }
+  },
+  "filesRead": [
+    "data/season/boxscores/2021.json",
+    "data/season/boxscores/2022.json",
+    "data/season/boxscores/2023.json",
+    "data/season/boxscores/2024.json",
+    "data/season/games/2005.json",
+    "data/season/games/2006.json",
+    "data/season/games/2007.json",
+    "data/season/games/2008.json",
+    "data/season/games/2009.json",
+    "data/season/games/2010.json",
+    "data/season/games/2011.json",
+    "data/season/games/2012.json",
+    "data/season/games/2013.json",
+    "data/season/games/2014.json",
+    "data/season/games/2015.json",
+    "data/season/games/2016.json",
+    "data/season/games/2017.json",
+    "data/season/games/2018.json",
+    "data/season/games/2019.json",
+    "data/season/games/2020.json",
+    "data/season/games/2021.json",
+    "data/season/games/2022.json",
+    "data/season/games/2023.json",
+    "data/season/games/2024.json",
+    "data/season/player-games/2011.json.gz",
+    "data/season/player-games/2012.json.gz",
+    "data/season/player-games/2013.json.gz",
+    "data/season/player-games/2014.json.gz",
+    "data/season/player-games/2015.json.gz",
+    "data/season/player-games/2016.json.gz",
+    "data/season/player-games/2017.json.gz",
+    "data/season/player-games/2018.json.gz",
+    "data/season/player-games/2019.json.gz",
+    "data/season/player-games/2020.json.gz",
+    "data/season/player-games/2021.json.gz",
+    "data/season/player-games/2022.json.gz",
+    "data/season/player-games/2023.json.gz",
+    "data/season/player-games/2024.json.gz",
+    "data/season/reports/2022.json",
+    "data/season/reports/2023.json",
+    "data/season/reports/2024.json"
+  ]
+}

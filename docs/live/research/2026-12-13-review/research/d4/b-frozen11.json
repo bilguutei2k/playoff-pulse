@@ -1,0 +1,230 @@
+{
+  "model": "frozen11",
+  "stats": [
+    "points",
+    "fieldGoalsAttempted",
+    "freeThrowsAttempted",
+    "threePointersMade",
+    "assists",
+    "turnovers",
+    "offensiveRebounds",
+    "defensiveRebounds",
+    "steals",
+    "blocks",
+    "fouls"
+  ],
+  "settings": {
+    "folds": 5,
+    "seed": "548-lineup",
+    "alphas": [
+      0,
+      0.0001,
+      0.001,
+      0.01,
+      0.1
+    ]
+  },
+  "periods": {
+    "2010-11 to 2014-15": {
+      "games": 5418,
+      "rows": 133411,
+      "alpha": 0.01,
+      "cv": [
+        {
+          "alpha": 0,
+          "roleAlpha": 0,
+          "loss": 9741.868348285176
+        },
+        {
+          "alpha": 0.0001,
+          "roleAlpha": 0,
+          "loss": 9741.866765822482
+        },
+        {
+          "alpha": 0.001,
+          "roleAlpha": 0,
+          "loss": 9741.854058201583
+        },
+        {
+          "alpha": 0.01,
+          "roleAlpha": 0,
+          "loss": 9741.834199605082
+        },
+        {
+          "alpha": 0.1,
+          "roleAlpha": 0,
+          "loss": 9743.124014377383
+        }
+      ],
+      "cvLoss": 9741.834199605082,
+      "home": 2.843458634674431,
+      "meanSquaredError": 9739.828724564237,
+      "beta": {
+        "points": 0.4699286705651653,
+        "fieldGoalsAttempted": -0.38223903241598284,
+        "freeThrowsAttempted": 0.09387349927015773,
+        "threePointersMade": 0.7804417681795184,
+        "assists": 0.7593383420510577,
+        "turnovers": -0.9310939219522961,
+        "offensiveRebounds": 0.11782532400371237,
+        "defensiveRebounds": 0.22289095302439857,
+        "steals": 1.2695557065898015,
+        "blocks": 0.43121641527725096,
+        "fouls": -0.2907085451990838
+      },
+      "breakEven": {
+        "two": 0.40669899110037117,
+        "three": 0.1745202192795652,
+        "note": "Shot value only: points, FGA, 3PM, 3PA terms; ignores rebounds, fouls and free throws."
+      }
+    },
+    "2015-16 to 2019-20": {
+      "games": 5491,
+      "rows": 132046,
+      "alpha": 0.001,
+      "cv": [
+        {
+          "alpha": 0,
+          "roleAlpha": 0,
+          "loss": 10470.64631153352
+        },
+        {
+          "alpha": 0.0001,
+          "roleAlpha": 0,
+          "loss": 10470.645633209819
+        },
+        {
+          "alpha": 0.001,
+          "roleAlpha": 0,
+          "loss": 10470.640483466032
+        },
+        {
+          "alpha": 0.01,
+          "roleAlpha": 0,
+          "loss": 10470.653974116527
+        },
+        {
+          "alpha": 0.1,
+          "roleAlpha": 0,
+          "loss": 10471.622260625036
+        }
+      ],
+      "cvLoss": 10470.640483466032,
+      "home": 2.4453989181324136,
+      "meanSquaredError": 10468.562573535308,
+      "beta": {
+        "points": 0.4149900549856404,
+        "fieldGoalsAttempted": -0.3783480699234645,
+        "freeThrowsAttempted": 0.11045450717505494,
+        "threePointersMade": 0.845590168883917,
+        "assists": 0.7184419419306495,
+        "turnovers": -0.7840109817224276,
+        "offensiveRebounds": 0.411732032231737,
+        "defensiveRebounds": 0.2099806521392028,
+        "steals": 1.0316828421103394,
+        "blocks": 0.4451620306246104,
+        "fouls": -0.4485718305590907
+      },
+      "breakEven": {
+        "two": 0.45585197208708556,
+        "three": 0.18097926369259693,
+        "note": "Shot value only: points, FGA, 3PM, 3PA terms; ignores rebounds, fouls and free throws."
+      }
+    },
+    "2010-11 to 2019-20": {
+      "games": 10909,
+      "rows": 265457,
+      "alpha": 0.001,
+      "cv": [
+        {
+          "alpha": 0,
+          "roleAlpha": 0,
+          "loss": 10105.191558618255
+        },
+        {
+          "alpha": 0.0001,
+          "roleAlpha": 0,
+          "loss": 10105.190937168856
+        },
+        {
+          "alpha": 0.001,
+          "roleAlpha": 0,
+          "loss": 10105.186505731432
+        },
+        {
+          "alpha": 0.01,
+          "roleAlpha": 0,
+          "loss": 10105.22169549584
+        },
+        {
+          "alpha": 0.1,
+          "roleAlpha": 0,
+          "loss": 10106.52509264182
+        }
+      ],
+      "cvLoss": 10105.186505731432,
+      "home": 2.6383224237669958,
+      "meanSquaredError": 10104.020108408715,
+      "beta": {
+        "points": 0.48030929275536516,
+        "fieldGoalsAttempted": -0.41542755462374464,
+        "freeThrowsAttempted": 0.0697059087738173,
+        "threePointersMade": 0.7754914700092205,
+        "assists": 0.7385756414415388,
+        "turnovers": -0.8712462397697645,
+        "offensiveRebounds": 0.2530402697150996,
+        "defensiveRebounds": 0.21718030845939018,
+        "steals": 1.1669162279062186,
+        "blocks": 0.40488243606508434,
+        "fouls": -0.3537907611499167
+      },
+      "breakEven": {
+        "two": 0.43245837722666486,
+        "three": 0.18743183908180794,
+        "note": "Shot value only: points, FGA, 3PM, 3PA terms; ignores rebounds, fouls and free throws."
+      }
+    }
+  },
+  "trainingEndpoint": {
+    "note": "The registration's endpoint metric on training pairs: RMSE over team-seasons of next-season net predicted from end-of-season-N values (fitTeamLine a, b, c). frozenBook uses φ 0.25, k 250, r −7; retunedBook reruns the registration's book tuning (game-margin LOSO criterion) for this β.",
+    "teamSeasons": 256,
+    "frozenBook": {
+      "decay": 0.25,
+      "pseudoPossessions": 250,
+      "replacement": -7,
+      "rmse": 2.8064620363484396,
+      "line": {
+        "a": 3.2958868309908373,
+        "b": 3.6112273377731245,
+        "c": -16.007892567393867
+      },
+      "pairs": 256
+    },
+    "retunedBook": {
+      "chosen": {
+        "decay": 0.25,
+        "pseudoPossessions": 250,
+        "replacement": -7,
+        "rmse": 12.300135017930478,
+        "endpointRmse": 2.8449087060541305
+      },
+      "rmse": 2.8064620363484396,
+      "pairs": 256
+    }
+  },
+  "harness": {
+    "rows": true,
+    "alpha": true,
+    "maxAbsBetaDiff": 0,
+    "homeDiff": 0,
+    "cvMaxAbsDiff": 0,
+    "mseDiff": 0,
+    "trainingRmse": {
+      "reproduced": 2.8064620363484396,
+      "frozen": 2.8064620363484396,
+      "diff": 0
+    },
+    "bookRetunedEqualsFrozen": true,
+    "passed": true
+  }
+}

@@ -232,3 +232,63 @@ Record: `docs/live/registration-v2m.md` (disclosure, estimator, check, Stage B, 
   v5 from 2026-12-12 and keeps its own record from its first seal; its one reading is taken once at 500 games.
   It is not published; whether it is, is the owner's decision. No number on a game already played was computed
   for it.
+
+### 2026-12-13, status weights banded by expected minutes (D3): passed, candidate `live-2026.27-v2a`
+
+Record: `2026-12-13-review/` (the hashed protocol `research-protocol.md`, `run-log.md`, the review summary, the lead's
+memo, Neon's rulings, and the research batch's scripts and outputs under `research/`; two CSVs over 1 MB are kept as
+SHA-256 in `docs/live/registration-v2a.md`). Run by a research agent for the session lead, outside the repository
+(`/Users/bilguutei/dev/548-review-research/`), on origin/main `594049073` without changes. The candidate's code and
+an in-repo reproduction (`scripts/live/evaluate-v2a.ts`) are in the repository.
+
+- **Question** (the Gemini 4 Neon review's finding 1): v2's table charges every Available or Probable listing 0.1863
+  of the player's value, and a live look counted 50.3 points of such charge over 268 v2 final seals. Does charging
+  A, P and Q by the player's expected minutes do better?
+- **Protocol, hashed before any number** (SHA-256 `4ca6d5a0…caf461`): P(did not play | status, band) for A, P and Q
+  in bands < 15, [15, 24), ≥ 24 expected minutes at the final report point; O and D unbanded; v2's pooling within each
+  band; tables fitted leave one season out on 2021-22 to 2023-24 (2020-21 warm-up). Arms: v2 and v2m, each unbanded
+  (A0, B0) and banded (A1, B1). Gate: A1 − A0 interval wholly below zero, or upper ≤ +0.0002 with a correctness gain
+  (mean weight on A/P listings with 24+ minutes who played at most halved); slope within 0.02; no season above
+  +0.0005; and B1 − B0 meeting the same on v2m's minutes.
+- **Result: passed, on the non-inferiority branch with the correctness gain.** A1 − A0 −0.000265 (−0.000618,
+  +0.000070); B1 − B0 −0.000234 (−0.000582, +0.000098), by season +0.000126, −0.000645, −0.000184; slopes within
+  0.0005; mean weight on playing 24+ minute A/P listings 0.1861 → 0.0183 (v2, n 2,096) and → 0.0213 (v2m, n 2,233).
+  The interval is not wholly below zero: this is not evidence that banding forecasts better.
+- **Side effect:** listings under 15 minutes are charged more (P and A 0.523, Q 0.756). **Deviation:** the
+  development-data refit gives P = A 0.1859, not v2's 0.1863 (the name index leaves out the closed seasons'
+  identities).
+- **Standing:** registered as `live-2026.27-v2a` (v2m with the banded table fitted on all three seasons by v2m's
+  minutes), to be shipped by v2m's path (Neon's ruling R1 (a)), worded "not worse than v2m on the development seasons;
+  stops charging players listed Available or Probable who play". v4 and v5 use the same unbanded rule: a known issue,
+  unchanged.
+
+### 2026-12-13, the 548 score's team frame and the missing 3PA (D4): two nulls against the review
+
+Record: `2026-12-13-review/research/d4/` (report, results and per-player rows; the research copy of the score code in
+`lib/`). Training era 2010-11 to 2019-20 only; the frozen Stage 1 β reproduced to a maximum difference of 0 first.
+
+- **Mover test (the review's finding 2, that `team net / 5` passes team quality off as player value).** For players
+  with 500+ minutes on one team in season N and on a different team in N+1 (n 576), the single-season RAPM in N+1
+  regressed on the old team's adjusted net / 5 (T) and the within-team box part (W): bT +0.400 (SE 0.093), bW +0.214
+  (0.040). bT is not below bW, so there is no evidence that the frame credits teammates' quality to the player. Stayers
+  (n 1,469): bT +0.686, bW +0.288.
+- **3PA refit (finding 3, that a missed three is priced like a missed two).** Adding three-point attempts to Stage 1's
+  lineup regression: 3PA's own coefficient is positive (+0.168 on 2010-20, +0.199 on 2015-19), 3PM falls from 0.776 to
+  0.358, the registration's training endpoint is slightly worse (2.80782 against 2.80646), and missed threes become
+  cheaper (break-even 15.4% against 18.7%), not dearer. The finding's premise is contradicted.
+- **Standing:** no change to `score-2026.27-s1`, Stage 2 or the β in v4 and v5. Both results are nulls against the
+  review's findings.
+
+### 2026-12-13, star under-pricing (D5): the shortfall is v4's, not v2's
+
+Record: `2026-12-13-review/research/d5/` (report, results, per-game rows; the per-absentee CSV is kept as SHA-256).
+The 3,690 development games, told who played, under v2's own machinery; residual against v2's expected margin with
+the actual absentees; OLS with errors clustered by ET date. No gate.
+
+- **The known +0.58 per point charged for 28+ minute absentees is v4's.** It reproduces exactly from the 2026-11-23
+  study's stored v4 outputs (+0.580 against +0.214 for the rest). Under v2 on the same three seasons, 28+ absentees
+  show +0.05 (0.08). The lead's brief had misattributed the figure to v2.
+- **No convexity signal under v2.** Player-level convexity (Σ lostValue²) +0.010 (0.014); multi-injury compounding
+  ((Σ lostValue)²) −0.009 (0.004); the as-of 548 score value −0.099 (0.063). The regressors correlate about 0.9, so the
+  coefficients of the joint fits are not separately interpretable.
+- **Standing:** no action on v2 or v2m. Any star fix belongs in v4's construction; recheck at v4's Stage B reading.
