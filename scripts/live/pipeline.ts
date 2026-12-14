@@ -24,10 +24,18 @@ import { addDays, etWallClockOf } from "../../src/lib/season/dates";
 import { seasonFormat, seasonLabel } from "../../src/lib/season/formats";
 import {
   injuryModelHash,
+  pendingRegularGames,
   sealInjuryGames,
   type InjuryModel,
   type InjurySealDecision,
 } from "../../src/lib/season/live-injury";
+import {
+  adjustAbsences,
+  labelPublishedAbsences,
+  lastAppearances,
+  latestListings,
+  seasonAvailabilityFrom,
+} from "../../src/lib/season/absence-adjustments";
 import {
   chooseReport,
   reportProblem,
@@ -675,7 +683,44 @@ async function main(): Promise<void> {
       .filter((game) => game.status !== "final")
       .flatMap((game) => [game.homeId, game.awayId]),
   );
-  const availability = engine.seasonAvailability(display.tracker, published.model, seasonGames);
+  // Policy revision 4 (absence-adjustments.ts): the engine's current absences without
+  // players whose latest report listing is with another team, and with not-expected-back
+  // players charged to the end of the season. The season odds, the state's absences,
+  // projections and team injury lists all take this one list; seals never read it.
+  // A listing is read across this season's stored report points (every game's morning and
+  // final point) and the run's report, so a move holds between slates and when the new
+  // team's newest report omits him (2026-12-09 correction).
+  // The current absences are the published engine's, valued with its own model: v2's before
+  // V2M_PUBLISH_ET_DATE (the same call as before), v2m's from it. The spread reads only the
+  // rows, so `seasonAvailabilityFrom` serves both.
+  const lastAppearance = lastAppearances(seasonGames, live.source.boxScores);
+  const absenceAdjustment = adjustAbsences(engine.currentAbsences(display.tracker, published.model.injury, published.model.survival), {
+    listings: latestListings(
+      [
+        ...seasonGames.flatMap((game) => {
+          const availability = live.source.availability(game.id);
+          return [availability?.morning, availability?.final];
+        }),
+        reportInUse.point,
+      ],
+      lastAppearance,
+    ),
+    pending: pendingRegularGames(seasonGames),
+    lastAppearance,
+  });
+  for (const row of absenceAdjustment.moved) {
+    log(`absences: ${live.nameOf(row.athleteId) ?? row.athleteId} no longer counted for team ${row.teamId}: his latest report listing is team ${row.listedBy.join(", ")}'s`);
+  }
+  for (const entry of absenceAdjustment.applied) {
+    log(`absences: ${live.nameOf(entry.athleteId) ?? entry.athleteId} not expected back, charged for the rest of the season`);
+  }
+  for (const entry of absenceAdjustment.idle) {
+    log(`absences: not-expected-back ${live.nameOf(entry.athleteId) ?? entry.athleteId} is not a current absence of team ${entry.teamId}; nothing to apply`);
+  }
+  for (const entry of absenceAdjustment.lapsed) {
+    log(`absences: not-expected-back ${live.nameOf(entry.athleteId) ?? entry.athleteId} lapsed: in a box score on ${entry.appearedEtDate}; remove the entry`);
+  }
+  const availability = seasonAvailabilityFrom(absenceAdjustment.current, seasonGames);
   const forecast = roundForecast(
     simulateSeason({
       season: SEASON,
@@ -691,7 +736,10 @@ async function main(): Promise<void> {
       absences: availability.simulation,
     }),
   );
-  const absences = engine.publishAbsences(availability.current, display.tracker, live.nameOf);
+  const absences = labelPublishedAbsences(
+    engine.publishAbsences(availability.current, display.tracker, live.nameOf),
+    absenceAdjustment.applied,
+  );
   const absencePoints = Object.fromEntries(
     SEASON_TEAMS.map((team) => [team.id, roundValue(availability.absencePoints[team.id], 3)]),
   );
@@ -867,6 +915,7 @@ async function main(): Promise<void> {
       ...(v2mPublished ? { engine } : {}),
       tracker: display.tracker,
       current: availability.current,
+      absenceAdjustment,
       slateReport:
         reportInUse.point && chosen.at && reportDay
           ? { etDate: slate, point: reportInUse.point, stale: chosen.stale, file: reportDay.reports[chosen.at]?.file ?? null }
@@ -1284,6 +1333,18 @@ async function main(): Promise<void> {
     ...(shadowV5Problem ? { shadowV5Problem } : {}),
     // Only when v2m failed, independent of v4's and v5's: absent otherwise, so health.json is unchanged by v2m.
     ...(shadowV2mProblem ? { shadowV2mProblem } : {}),
+    // Only when a not-expected-back entry lapsed (he played again): absent otherwise. Not an
+    // alert; the entry is removed by a pull request (AGENTS.md, live rules).
+    ...(absenceAdjustment.lapsed.length > 0
+      ? {
+          notExpectedBackLapsed: absenceAdjustment.lapsed.map((entry) => ({
+            athleteId: entry.athleteId,
+            teamId: entry.teamId,
+            since: entry.since,
+            appearedEtDate: entry.appearedEtDate,
+          })),
+        }
+      : {}),
     // Only when the published odds history left stored snapshots out: absent otherwise. Not an alert.
     ...(oddsHistorySkipped.length > 0 ? { oddsHistorySkipped } : {}),
   };

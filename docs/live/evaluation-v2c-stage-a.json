@@ -1,0 +1,90 @@
+{
+  "version": "live-2026.27-v2c",
+  "note": "Registered development check of live-2026.27-v2c: a reproduction on development seasons (2021-22 to 2023-24) of numbers seen before registration (protocol A's research, A2). Not an untouched test. Differences are calibrated minus raw; negative is better. C4 (property tests, tests/v2c-calibration.test.ts) is run separately at the same commit. C5 does not apply.",
+  "reproduction": {
+    "games": 3690,
+    "v2Brier": 0.213927,
+    "registered": {
+      "games": 3690,
+      "v2Brier": 0.213927
+    }
+  },
+  "rule": {
+    "k": 0.8528,
+    "lower": 0.7792,
+    "upper": 0.9304,
+    "kReg": 0.85,
+    "registered": 0.85
+  },
+  "gates": {
+    "c1": {
+      "slope": 0.9956,
+      "intercept": 0.0214,
+      "limits": [
+        0.9,
+        1.1
+      ],
+      "passed": true
+    },
+    "c2": {
+      "games": 3690,
+      "difference": -0.00056,
+      "lower": -0.001304,
+      "upper": 0.00017,
+      "dates": 489,
+      "draws": 10000,
+      "limits": {
+        "difference": 0,
+        "upper": 0.0005
+      },
+      "passed": true
+    },
+    "c3": {
+      "difference": -0.00184,
+      "lower": -0.004066,
+      "upper": 0.00038,
+      "passed": true
+    }
+  },
+  "reported": {
+    "slopeBefore": 0.8384,
+    "interceptBefore": 0.0222,
+    "perSeason": [
+      {
+        "season": 2022,
+        "games": 1230,
+        "kApplied": 0.8413,
+        "brierRaw": 0.21275,
+        "brierCalibrated": 0.212405,
+        "brierDifference": -0.000345,
+        "logLossDifference": -0.001285,
+        "slopeBefore": 0.8767,
+        "slopeAfter": 1.0536
+      },
+      {
+        "season": 2023,
+        "games": 1230,
+        "kApplied": 0.8807,
+        "brierRaw": 0.222868,
+        "brierCalibrated": 0.221997,
+        "brierDifference": -0.000871,
+        "logLossDifference": -0.003107,
+        "slopeBefore": 0.7353,
+        "slopeAfter": 0.8421
+      },
+      {
+        "season": 2024,
+        "games": 1230,
+        "kApplied": 0.8337,
+        "brierRaw": 0.206162,
+        "brierCalibrated": 0.205698,
+        "brierDifference": -0.000464,
+        "logLossDifference": -0.001128,
+        "slopeBefore": 0.8831,
+        "slopeAfter": 1.0728
+      }
+    ],
+    "seasonsNegative": 3
+  },
+  "passed": true
+}

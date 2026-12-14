@@ -14,6 +14,7 @@ export function lostPoints(points: number): string {
 
 /** "Out, missed 2 games" or, for a player not on the report, "Missed the last 2 games". */
 function statusText(row: PublishedAbsence): string {
+  if (row.notExpectedBack) return row.notExpectedBack.label;
   if (row.status === null) {
     return row.gamesMissed > 1 ? `Not listed, missed the last ${row.gamesMissed} games` : "Not listed, missed the last game";
   }
@@ -32,7 +33,9 @@ export function AbsenceRows({ rows }: { rows: PublishedAbsence[] }) {
           </span>
           <span className="num shrink-0 text-right text-[13px]">
             {lostPoints(row.points)}
-            <span className="block text-ink-2">about {gamesText(row.expectedGames, true)}</span>
+            <span className="block text-ink-2">
+              {row.notExpectedBack ? "rest of season" : <>about {gamesText(row.expectedGames, true)}</>}
+            </span>
           </span>
         </li>
       ))}

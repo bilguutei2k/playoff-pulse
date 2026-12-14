@@ -1,0 +1,84 @@
+{
+  "asOf": "2026-12-12",
+  "rule": "Out long = an absence that has lasted, or is officially expected to last, more than six weeks in total. Stated timeline when one exists, otherwise days absent so far.",
+  "outForSeason": [],
+  "outLong": [
+    {
+      "athleteId": "4594268",
+      "name": "Anthony Edwards",
+      "injury": "Right knee arthroscopic debridement on 2026-10-29; last played 2026-10-26; reported recovery of up to two months",
+      "expectedReturn": "late December 2026",
+      "source": "https://www.nba.com/timberwolves/news/anthony-edwards-injury-update-7",
+      "sourceDate": "2026-10-29",
+      "note": "Still out as of 2026-12-12: listed out (O) in the live data at live-data commit a7289aaf (team injury report of 2026-12-13 01:45 ET or the latest box score), no 2026-27 box score since the date above."
+    },
+    {
+      "athleteId": "4433255",
+      "name": "Chet Holmgren",
+      "injury": "Small right patellar tendon tear; last played 2026-10-25; expected back in 8 to 10 weeks from 2026-10-30",
+      "expectedReturn": "2026-12-25 to 2027-01-08",
+      "source": "https://www.nba.com/news/chet-holmgren-out-8-10-weeks-with-patellar-tendon-tear",
+      "sourceDate": "2026-10-31",
+      "note": "Still out as of 2026-12-12: listed out (O) in the live data at live-data commit a7289aaf (team injury report of 2026-12-13 01:45 ET or the latest box score), no 2026-27 box score since the date above."
+    },
+    {
+      "athleteId": "4593803",
+      "name": "Jalen Williams",
+      "injury": "Broken left fibula and dislocated ankle on 2026-10-25, surgery 2026-10-28; to be re-evaluated before the end of the regular season",
+      "expectedReturn": "no timetable",
+      "source": "https://www.tsn.ca/nba/article/thunders-williams-has-surgery-to-be-reevaluated-before-end-of-season-n1-50312370/",
+      "sourceDate": "2026-10-28",
+      "note": "Still out as of 2026-12-12: listed out (O) in the live data at live-data commit a7289aaf (team injury report of 2026-12-13 01:45 ET or the latest box score), no 2026-27 box score since the date above."
+    },
+    {
+      "athleteId": "6430",
+      "name": "Jimmy Butler III",
+      "injury": "Right ACL repair; has not played in 2026-27",
+      "expectedReturn": "January 2027 at the earliest (ESPN's listed date)",
+      "source": "https://www.espn.com/nba/injuries",
+      "sourceDate": "2026-12-01",
+      "note": "Still out as of 2026-12-12: listed out (O) in the live data at live-data commit a7289aaf (team injury report of 2026-12-13 01:45 ET or the latest box score), no 2026-27 box score since the date above."
+    },
+    {
+      "athleteId": "4683692",
+      "name": "Cason Wallace",
+      "injury": "Surgery; has not played since late October",
+      "expectedReturn": "March 2027 (ESPN's listed date)",
+      "source": "https://www.espn.com/nba/injuries",
+      "sourceDate": "2026-12-01",
+      "note": "Still out as of 2026-12-12: listed out (O) in the live data at live-data commit a7289aaf (team injury report of 2026-12-13 01:45 ET or the latest box score), no 2026-27 box score since the date above."
+    },
+    {
+      "athleteId": "6450",
+      "name": "Kawhi Leonard",
+      "injury": "Left knee swelling; last played 2026-10-23; 20 games missed; assigned to Raptors 905 for practice time on 2026-12-09, return 'in the coming weeks' with no date",
+      "expectedReturn": "no date (reported optimism for the coming weeks)",
+      "source": "https://www.espn.com.sg/nba/story/_/id/50734990/kawhi-leonard-assigned-g-league-latest-recovery-step",
+      "sourceDate": "2026-12-09",
+      "note": "Still out as of 2026-12-12: listed out (O) in the live data at live-data commit a7289aaf (team injury report of 2026-12-13 01:45 ET or the latest box score), no 2026-27 box score since the date above."
+    },
+    {
+      "athleteId": "4432573",
+      "name": "Paolo Banchero",
+      "injury": "Right high ankle sprain; last played 2026-10-23; 19 games missed (v2's absence list)",
+      "expectedReturn": "no stated date",
+      "source": "548 live state (data/live/state.json absences) at live-data 59585b06",
+      "sourceDate": "2026-12-10",
+      "note": "Still out as of 2026-12-12: listed out (O) in the live data at live-data commit a7289aaf (team injury report of 2026-12-13 01:45 ET or the latest box score), no 2026-27 box score since the date above."
+    }
+  ],
+  "notOutLong": [
+    {
+      "name": "Cade Cunningham",
+      "note": "Right knee tendinopathy; last played 2026-11-22; Shams Charania (2026-12-10): at least two more weeks, so about four and a half weeks in all, under six. https://www.espn.com/nba/story/_/id/50687378/pistons-cade-cunningham-nba-cup-game-vs-celtics"
+    },
+    {
+      "name": "Evan Mobley",
+      "note": "Left big toe sprain; last played 2026-11-11; cleared for full activity, listed probable for 2026-12-10 (about four weeks). https://sports.yahoo.com/nba/articles/cavaliers-evan-mobley-cleared-full-184724155.html"
+    },
+    {
+      "name": "LaMelo Ball, Jaylen Brown, OG Anunoby, Luka Doncic, Damian Lillard",
+      "note": "Short absences on v2's list (under three weeks), no long timeline reported."
+    }
+  ]
+}

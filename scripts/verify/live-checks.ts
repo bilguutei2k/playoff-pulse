@@ -15,6 +15,7 @@ import {
 import {
   absenceDetail,
   injuryModelHash,
+  pendingRegularGames,
   replayFullStrength,
   sealInjuryGames,
   type InjuryModel,
@@ -47,6 +48,8 @@ import {
 import type { Five, Stint } from "../../src/lib/score/types";
 import { scoresFrom, scoresWithOnCourt } from "../live/model-views";
 import { checkV3Invariants } from "./v3-invariants";
+import { checkAbsenceAdjustmentInvariants, checkEngineAbsenceAdjustment, checkPublishedAbsenceAdjustments } from "./absence-adjustment-checks";
+import { adjustAbsences, labelTeamInjuries, lastAppearances, latestListings } from "../../src/lib/season/absence-adjustments";
 import { loadCarriedDelta, loadScorePrior } from "../live/score-prior";
 import { loadStintDays } from "../live/stint-collect";
 import {
@@ -503,7 +506,15 @@ function checkProjectionInvariants(): void {
   const outside = scheduled("projection-outside", "2026-11-25", A, C);
   const games = [...finals, today, tomorrow, later, outside];
   const replay = replayFullStrength(games, MODEL, { boxScores: (gameId) => box.get(gameId), availability: () => null }, { asOfEtDate: today.etDate });
-  const current = currentAbsences(replay.tracker, MODEL.injury, MODEL.survival);
+  // Policy revision 4's adjustment, exactly as the job applies it before the views.
+  // This synthetic season has no report points, so no player's listing moves him.
+  const lastAppearance = lastAppearances(games, (gameId) => box.get(gameId));
+  const adjustment = adjustAbsences(currentAbsences(replay.tracker, MODEL.injury, MODEL.survival), {
+    listings: latestListings([], lastAppearance),
+    pending: pendingRegularGames(games),
+    lastAppearance,
+  });
+  const current = adjustment.current;
   const point = (rows: Array<[string, string, "O" | "Q"]>, notSubmitted: string[] = []): ReportPoint => ({
     at: "2026-11-15T12:00",
     notSubmitted,
@@ -580,7 +591,7 @@ function checkProjectionInvariants(): void {
   assert.equal(at(nobody, later.id).basis.kind, "current-absences", "A game beyond the report slates uses current absences.");
   assert.ok(at(nobody, later.id).absencePoints.away > 0, "Current absences must reach later games.");
   // Team lists agree with the projections.
-  const lists: TeamInjuriesFile = teamInjuryLists({
+  const lists: TeamInjuriesFile = labelTeamInjuries(teamInjuryLists({
     season: 2027,
     seasonLabel: "2026-27",
     modelVersion: LIVE_MODEL_VERSION,
@@ -597,7 +608,7 @@ function checkProjectionInvariants(): void {
     nameOf: (athleteId) => athleteId,
     teamIds: SEASON_TEAMS.map((team) => team.id),
     reportFile: () => "check",
-  });
+  }), adjustment);
   assert.deepEqual(teamInjuryProblems(lists, homeOut, SEASON_TEAMS.map((team) => team.id)), [], "Team injury lists must match their projections.");
   // No projection key is ever accepted on a ledger row.
   const leaked = { type: "seal", gameId: "leak", basis: { kind: "current-absences" } } as unknown as LedgerRow;
@@ -1267,6 +1278,7 @@ export function runLiveChecks(): void {
   checkOnCourtInvariants();
   checkV3Invariants();
   checkV2mInvariants();
+  checkAbsenceAdjustmentInvariants();
 
   assert.ok(raw.schemaVersion === 1 || raw.schemaVersion === 2, "Unknown live state schema.");
   if (raw.schemaVersion === 2) checkSchemaTwoState(raw);
@@ -1356,6 +1368,18 @@ export function runLiveChecks(): void {
       )
     : [];
   checkProjections(upgradeLiveState(state), storedGames);
+  if (raw.schemaVersion === 2) {
+    // Policy revision 4 for the model the state's slate publishes (v2 before
+    // V2M_PUBLISH_ET_DATE, v2m from it): the adjustment on its own engine, then the
+    // published state and team lists against the list.
+    checkEngineAbsenceAdjustment(publishedModelAt(raw.slateEtDate));
+    checkPublishedAbsenceAdjustments(
+      upgradeLiveState(state),
+      storedGames,
+      readLiveJson<TeamInjuriesFile>(siteTeamInjuriesPath(seasonLabel(LIVE_SEASON))),
+      LIVE_SEASON,
+    );
+  }
 
   const seeding = runSeedingCheck();
   assert.deepEqual(seeding.mismatches, [], "Computed seeds must match real seasons.");

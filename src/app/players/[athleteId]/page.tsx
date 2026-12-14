@@ -102,6 +102,7 @@ function CurrentStatusLine({ page, listsPublished }: { page: PlayerPageView; lis
           {next.home ? "vs" : "at"} <TeamLink teamId={next.opponentId} className="font-semibold text-ink" />
         </span>
         {reason ? <span>{reason}</span> : null}
+        {status.notExpectedBack ? <span className="text-ink">{status.notExpectedBack}</span> : null}
       </p>
       <p className="mt-1 text-13 text-ink-2">
         Source: {source}.

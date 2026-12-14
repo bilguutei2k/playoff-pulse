@@ -2,7 +2,8 @@
 // as built"). Before `V2M_PUBLISH_ET_DATE` it is v2, exactly as before this file existed: the job's
 // output is byte for byte what it was. From that date it is `live-2026.27-v2m`: state.json, the
 // projections and season odds, team injury lists, 548 impact, expected minutes and driver points
-// all come from v2m's replay. v2 keeps sealing every row it sealed before and becomes a reference
+// all come from v2m's replay. Its current absences take policy revision 4's adjustment
+// (absence-adjustments.ts) exactly as v2's do: the job adjusts `engine.currentAbsences`. v2 keeps sealing every row it sealed before and becomes a reference
 // beside v1.
 //
 // `LIVE_MODEL_VERSION` in params.ts is not changed (that file is hashed by v2m's registration and
@@ -34,6 +35,13 @@ export interface PublishedEngine {
   forgetEarlierSeasonReports(...args: Parameters<typeof v2Live.forgetEarlierSeasonReports>): ReturnType<typeof v2Live.forgetEarlierSeasonReports>;
   applyLatestReport(...args: Parameters<typeof v2Live.applyLatestReport>): ReturnType<typeof v2Live.applyLatestReport>;
   seasonAvailability(...args: Parameters<typeof v2Live.seasonAvailability>): ReturnType<typeof v2Live.seasonAvailability>;
+  /**
+   * Who is out now, valued with this model's own `lostValue`: the list policy revision 4
+   * (absence-adjustments.ts) adjusts before it is spread with `seasonAvailabilityFrom`.
+   * Spreading needs no engine: `simulationAbsences` and `pendingRegularGames` read only the rows
+   * and are the same code in both models' modules.
+   */
+  currentAbsences(...args: Parameters<typeof v2Engine.currentAbsences>): ReturnType<typeof v2Engine.currentAbsences>;
   publishAbsences(...args: Parameters<typeof v2Live.publishAbsences>): ReturnType<typeof v2Live.publishAbsences>;
   absenceDetail(...args: Parameters<typeof v2Live.absenceDetail>): ReturnType<typeof v2Live.absenceDetail>;
   nextGameAbsenceDetail(...args: Parameters<typeof v2Live.nextGameAbsenceDetail>): ReturnType<typeof v2Live.nextGameAbsenceDetail>;
@@ -52,6 +60,7 @@ export const V2_ENGINE: PublishedEngine = {
   forgetEarlierSeasonReports: v2Live.forgetEarlierSeasonReports,
   applyLatestReport: v2Live.applyLatestReport,
   seasonAvailability: v2Live.seasonAvailability,
+  currentAbsences: v2Engine.currentAbsences,
   publishAbsences: v2Live.publishAbsences,
   absenceDetail: v2Live.absenceDetail,
   nextGameAbsenceDetail: v2Live.nextGameAbsenceDetail,
@@ -64,6 +73,7 @@ export const V2M_ENGINE: PublishedEngine = {
   forgetEarlierSeasonReports: v2mLive.forgetEarlierSeasonReports,
   applyLatestReport: v2mLive.applyLatestReport,
   seasonAvailability: v2mLive.seasonAvailability,
+  currentAbsences: v2mEngine.currentAbsences,
   publishAbsences: v2mLive.publishAbsences,
   absenceDetail: v2mLive.absenceDetail,
   nextGameAbsenceDetail: v2mLive.nextGameAbsenceDetail,

@@ -560,3 +560,30 @@ the 31 hashed files is touched (they still match the hashes above).
   injury tables, records and references; the index's expected minutes and impact recomputed with v2m's
   engine; no in-testing fields once published; v2m's rows in the published rows. `verify:ledger` is
   unchanged.
+
+### Policy revision 4 on the published model (2026-12-14, appended before the publish date)
+
+PR B brought up to date with main (v2 policy revision 4, PRs #52 to #54: `src/lib/season/absence-adjustments.ts`).
+Nothing above is changed, and none of the 31 hashed files is touched.
+
+- **From the publish date, v2m's published season odds, the state's absences, projections and team injury lists
+  take revision 4's adjustment**, exactly as v2's do before it: v2m's own current absences (`currentAbsences`
+  from `injury-model-v2m.ts`, valued with v2m's `lostValue` and v2m's injury and survival parameters, carried by
+  the published engine in `src/lib/season/published-model.ts`) pass through `adjustAbsences`, with `listings`
+  built by `latestListings` over every stored morning and final report point of the season plus the report in
+  use, exactly as for v2. A player whose latest report listing since his last box score is another team's is no
+  longer charged to his old team (moved players), and a player on `NOT_EXPECTED_BACK` whom his team has as an
+  absence is charged for every remaining game (pending regular-season games plus `MAX_POSTSEASON_GAMES`) and
+  labelled in the state's absences and his team's injury list. One adjusted list feeds the season simulation,
+  the state, the projections and the team injury lists.
+- **Seals are unchanged**, v2's and v2m's: a seal never reads the adjusted list. v2m's rows carry no
+  `policyRevision` ("revision 4" is v2's revision number).
+- **The spread.** v2m's `simulationAbsences` and `pendingRegularGames` are v2's code (no v2m block inside them)
+  and read only the absence rows, so `seasonAvailabilityFrom` spreads either model's list. With nothing to apply,
+  the adjusted path equals each engine's own `seasonAvailability` (tested for both).
+- **Before the date** the job's absences path is main's call for call (`V2_ENGINE.currentAbsences` is
+  `injury-model.ts`'s `currentAbsences`, with the same frozen `INJURY_PARAMS` and `INJURY_SURVIVAL` objects), and
+  the job's output on pinned inputs is byte for byte main's (PR B's body, "Update 2026-12-14").
+- **Checks.** `verify:live` runs revision 4 on the engine of the model the state's slate publishes
+  (`checkEngineAbsenceAdjustment`), beside the existing checks of the published state and team lists against the
+  list. Tests: `tests/v2m-publish-absences.test.ts`.

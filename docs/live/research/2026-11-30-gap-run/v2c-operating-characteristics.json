@@ -1,0 +1,185 @@
+{
+  "note": "Operating characteristics of the registered live readout of live-2026.27-v2c (k = 0.85), by simulation with no live result: z drawn from v2's 3,690 development-replay forecasts, truth Phi(kappa z), days of Poisson(7) games (at least one), 4,000 seasons per cell, D_B interval by 10,000-draw bootstrap over days. Words are mutually exclusive in the order confirmed, contradicted, supported not established, not supported. Same random streams as protocol A's A4 (confirmed equals A4's R1 in every cell). Script: /Users/bilguutei/dev/548-gap-out/A/oc-cell.ts (outside the repository).",
+  "cells": [
+    {
+      "kappa": 1,
+      "N": 500,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.004,
+        "supportedNotEstablished": 0.20875,
+        "notSupported": 0.67025,
+        "contradicted": 0.117
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.95,
+      "N": 500,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.0135,
+        "supportedNotEstablished": 0.3545,
+        "notSupported": 0.5825,
+        "contradicted": 0.0495
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.9,
+      "N": 500,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.03975,
+        "supportedNotEstablished": 0.52075,
+        "notSupported": 0.42075,
+        "contradicted": 0.01875
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.85,
+      "N": 500,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.0995,
+        "supportedNotEstablished": 0.5905,
+        "notSupported": 0.30425,
+        "contradicted": 0.00575
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.8,
+      "N": 500,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.21025,
+        "supportedNotEstablished": 0.64025,
+        "notSupported": 0.14825,
+        "contradicted": 0.00125
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.75,
+      "N": 500,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.36625,
+        "supportedNotEstablished": 0.57425,
+        "notSupported": 0.0595,
+        "contradicted": 0
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 1,
+      "N": 900,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.00175,
+        "supportedNotEstablished": 0.1455,
+        "notSupported": 0.68925,
+        "contradicted": 0.1635
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.95,
+      "N": 900,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.008,
+        "supportedNotEstablished": 0.30775,
+        "notSupported": 0.62525,
+        "contradicted": 0.059
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.9,
+      "N": 900,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.051,
+        "supportedNotEstablished": 0.52075,
+        "notSupported": 0.41175,
+        "contradicted": 0.0165
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.85,
+      "N": 900,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.14825,
+        "supportedNotEstablished": 0.63825,
+        "notSupported": 0.20925,
+        "contradicted": 0.00425
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.8,
+      "N": 900,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.32825,
+        "supportedNotEstablished": 0.59525,
+        "notSupported": 0.07625,
+        "contradicted": 0.00025
+      },
+      "confirmedWithLogLossNotNegative": 0
+    },
+    {
+      "kappa": 0.75,
+      "N": 900,
+      "k": 0.85,
+      "seasons": 4000,
+      "draws": 10000,
+      "pcalMatchesA4": true,
+      "shares": {
+        "confirmed": 0.57825,
+        "supportedNotEstablished": 0.4,
+        "notSupported": 0.02175,
+        "contradicted": 0
+      },
+      "confirmedWithLogLossNotNegative": 0
+    }
+  ]
+}

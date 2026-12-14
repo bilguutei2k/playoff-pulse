@@ -37,6 +37,8 @@ export type CurrentStatus = {
   nextGame: NonNullable<TeamInjuryList["nextGame"]>;
   /** Header time of the report covering that game, Eastern wall clock; null without one. */
   reportAt: string | null;
+  /** Since policy revision 4, for a player not expected back: "Stepped away (Nov 6) · not expected back". */
+  notExpectedBack?: string;
 };
 
 /** Each listed player's row on his team's list for its next game, by athlete ID. */
@@ -55,6 +57,7 @@ export function currentStatuses(lists: TeamInjuriesFile | null): Map<string, Cur
         points: row.points,
         nextGame: team.nextGame,
         reportAt: team.report?.at ?? null,
+        ...(row.notExpectedBack ? { notExpectedBack: row.notExpectedBack.label } : {}),
       });
     }
   }
