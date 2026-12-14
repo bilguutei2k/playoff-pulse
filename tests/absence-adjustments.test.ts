@@ -256,7 +256,9 @@ describe("wiring", () => {
 
   it("feeds the season odds, the state and the views from one adjusted list, and never the seals", () => {
     const pipeline = read("scripts/live/pipeline.ts");
-    expect(pipeline).toContain("adjustAbsences(currentAbsences(display.tracker, MODEL.injury, MODEL.survival)");
+    // The published engine's current absences: v2's before V2M_PUBLISH_ET_DATE, v2m's from it
+    // (tests/v2m-publish-absences.test.ts).
+    expect(pipeline).toContain("adjustAbsences(engine.currentAbsences(display.tracker, published.model.injury, published.model.survival)");
     expect(pipeline).toContain("const availability = seasonAvailabilityFrom(absenceAdjustment.current, seasonGames);");
     expect(pipeline).not.toMatch(/\bseasonAvailability\(/);
     expect(pipeline.indexOf("const absenceAdjustment")).toBeGreaterThan(pipeline.indexOf("const injurySeals = sealInjuryGames("));

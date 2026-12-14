@@ -28,6 +28,18 @@ export const isShadowPath = (relative: string, seasonLabel: string) =>
   relative === shadowPath(seasonLabel) || relative === shadowV5Path(seasonLabel) || relative === shadowV2mPath(seasonLabel);
 /** The shadow models' versions: their rows never reach the files the site reads. */
 const SHADOW_VERSIONS = new Set([V4_MODEL_VERSION, V5_MODEL_VERSION, V2M_MODEL_VERSION]);
+/** Once v2m is published, only v4 and v5 are shadows. */
+const SHADOW_VERSIONS_ONCE_V2M_PUBLISHED = new Set([V4_MODEL_VERSION, V5_MODEL_VERSION]);
+
+/** The model version the state on disk publishes, or null without a readable state. */
+function publishedVersion(liveDirectory: string): string | null {
+  try {
+    const state = JSON.parse(fs.readFileSync(path.join(liveDirectory, "state.json"), "utf-8")) as { modelVersion?: unknown };
+    return typeof state.modelVersion === "string" ? state.modelVersion : null;
+  } catch {
+    return null;
+  }
+}
 
 export const SITE_DIRECTORY_NAME = "site";
 
@@ -52,9 +64,12 @@ function readLedgerRows(file: string): LedgerRow[] {
  */
 export function expectedSiteFiles(liveDirectory: string, season: number, seasonLabel: string): Map<string, string> {
   // v4's, v5's and v2m's shadow rows stay out of the files the site reads (registration-v4.md,
-  // W2); the site sees each only through its shadow file.
+  // W2); the site sees each only through its shadow file. Once the published state names v2m
+  // (from V2M_PUBLISH_ET_DATE, src/lib/season/published-model.ts), v2m is no longer a shadow:
+  // its rows, all of them from its first seal, are in the day and month files like v2's and v1's.
+  const hidden = publishedVersion(liveDirectory) === V2M_MODEL_VERSION ? SHADOW_VERSIONS_ONCE_V2M_PUBLISHED : SHADOW_VERSIONS;
   const ledger = readLedgerRows(path.join(liveDirectory, "ledger", `${seasonLabel}.jsonl`)).filter(
-    (row) => row.type === "result" || !SHADOW_VERSIONS.has(row.modelVersion ?? ""),
+    (row) => row.type === "result" || !hidden.has(row.modelVersion ?? ""),
   );
   const files = siteFileContents(ledger, seasonLabel);
   const hashes: Record<string, string> = {};

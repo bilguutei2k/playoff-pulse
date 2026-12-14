@@ -125,17 +125,25 @@ export type SlateView = {
 /**
  * The seal a game page shows: the published model's final seal, else its morning
  * seal as reissued if it was, else the reference model's seal (only for games sealed
- * before v2 existed).
+ * before v2 existed; once v2m is published, v2's and then v1's, for games before v2m's
+ * first seal).
  */
 export function displayedSeal(rows: readonly SealRow[] | undefined, state: LiveState): SealRow | null {
   if (!rows || rows.length === 0) return null;
   const own = rows.filter((row) => row.modelVersion === state.modelVersion);
-  return (
-    own.find((row) => sealKindOf(row) === "final") ??
-    morningSeal(own) ??
-    rows.find((row) => row.modelVersion === state.referenceModelVersion) ??
-    rows[0]
-  );
+  const mine = own.find((row) => sealKindOf(row) === "final") ?? morningSeal(own);
+  if (mine) return mine;
+  if (state.referenceModelVersions) {
+    // Once v2m is published, a game it never sealed (before its first seal) shows v2's seal, by
+    // v2's own choice, else v1's: the references in order.
+    for (const version of state.referenceModelVersions) {
+      const theirs = rows.filter((row) => row.modelVersion === version);
+      const pick = theirs.find((row) => sealKindOf(row) === "final") ?? morningSeal(theirs);
+      if (pick) return pick;
+    }
+    return rows[0];
+  }
+  return rows.find((row) => row.modelVersion === state.referenceModelVersion) ?? rows[0];
 }
 
 function sealedForecast(seal: SealRow): GameForecastView {

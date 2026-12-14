@@ -1,6 +1,7 @@
 // verify:live's checks of policy revision 4 (src/lib/season/absence-adjustments.ts): the
-// rules on a synthetic case, the frozen list's form, and the published state and team
-// injury lists against the list and the stored box scores.
+// rules on a synthetic case, the frozen list's form, the adjustment on the published model's
+// own engine (v2's before V2M_PUBLISH_ET_DATE, v2m's from it), and the published state and
+// team injury lists against the list and the stored box scores.
 
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
@@ -13,12 +14,14 @@ import {
   NOT_EXPECTED_BACK,
   notExpectedBackProblems,
   seasonAvailabilityFrom,
+  labelPublishedAbsences,
   type NotExpectedBack,
 } from "../../src/lib/season/absence-adjustments";
-import type { StoredBoxScores } from "../../src/lib/season/box-scores";
+import type { StoredBoxScores, StoredLine } from "../../src/lib/season/box-scores";
 import type { CurrentAbsence, ReportPoint } from "../../src/lib/season/injury-model";
 import { pendingRegularGames } from "../../src/lib/season/live-injury";
 import { policyRevisionAt } from "../../src/lib/season/policy-revisions";
+import type { PublishedModel } from "../../src/lib/season/published-model";
 import type { TeamInjuriesFile } from "../../src/lib/season/projections";
 import { SEASON_TEAMS } from "../../src/lib/season/teams";
 import type { LiveState, SeasonGame } from "../../src/lib/season/types";
@@ -138,6 +141,91 @@ export function checkAbsenceAdjustmentInvariants(): void {
           : { [A]: [["seen", 30, 10]] },
   );
   assert.deepEqual(Object.fromEntries(appearances), { seen: games[1].etDate, other: games[0].etDate }, "Appearances come from final box scores.");
+}
+
+/**
+ * A synthetic season for the published engine's adjustment: A's star missed A's last two games
+ * (a not-expected-back candidate), B's mover missed B's last two and is then listed by C, and
+ * B's other player missed B's last three. Five games of A, B and C are still to come.
+ */
+export function engineAdjustmentSeason(): {
+  games: SeasonGame[];
+  source: { boxScores: (gameId: string) => Record<string, StoredLine[]> | undefined; availability: () => null };
+  teams: { A: string; B: string; C: string };
+  star: string;
+  mover: string;
+  other: string;
+  listedByC: ReportPoint;
+} {
+  const [A, B, C] = SEASON_TEAMS.map((team) => team.id);
+  const day = (n: number) => new Date(Date.UTC(2026, 11, 1 + n)).toISOString().slice(0, 10);
+  const star = `${A}-star`;
+  const mover = `${B}-mover`;
+  const other = `${B}-other`;
+  const games: SeasonGame[] = [];
+  const box = new Map<string, Record<string, StoredLine[]>>();
+  for (let n = 0; n < 12; n += 1) {
+    const id = `engine-adjust-${n}`;
+    games.push({ id, season: 2027, kind: "regular", tipUtc: `${day(n)}T23:30Z`, etDate: day(n), homeId: A, awayId: B, neutral: false, status: "final", homeScore: 106, awayScore: 100 });
+    box.set(id, {
+      [A]: [...(n < 10 ? [[star, 34, 24] as StoredLine] : []), [`${A}-wing`, 30, 12]],
+      [B]: [...(n < 10 ? [[mover, 33, 21] as StoredLine] : []), ...(n < 9 ? [[other, 28, 15] as StoredLine] : []), [`${B}-bench`, 24, 8]],
+    });
+  }
+  for (let n = 12; n < 17; n += 1) {
+    const [homeId, awayId] = n % 3 === 0 ? [A, B] : n % 3 === 1 ? [C, A] : [B, C];
+    games.push({ id: `engine-adjust-${n}`, season: 2027, kind: "regular", tipUtc: `${day(n)}T23:30Z`, etDate: day(n), homeId, awayId, neutral: false, status: "scheduled", homeScore: null, awayScore: null });
+  }
+  const listedByC: ReportPoint = { at: `${day(12)}T12:00`, notSubmitted: [], rows: [{ teamId: C, athleteId: mover, status: "O", reason: "Injury/Illness - Knee" }] };
+  return { games, source: { boxScores: (gameId) => box.get(gameId), availability: () => null }, teams: { A, B, C }, star, mover, other, listedByC };
+}
+
+/**
+ * Policy revision 4 on a published model's own engine, as the job applies it: the engine's
+ * current absences (valued with its own `lostValue`), adjusted, then spread by
+ * `seasonAvailabilityFrom`. With nothing to apply, the result is the engine's own
+ * `seasonAvailability`; with an entry, the player is charged for every remaining game and
+ * labeled; a player another team lists is off his old team.
+ */
+export function checkEngineAbsenceAdjustment(published: Pick<PublishedModel, "modelVersion" | "model" | "engine">): void {
+  const { engine, model, modelVersion } = published;
+  const { games, source, teams, star, mover, other, listedByC } = engineAdjustmentSeason();
+  const { tracker } = engine.replayFullStrength(games, model, source);
+  const lastAppearance = lastAppearances(games, source.boxScores);
+  const pending = pendingRegularGames(games);
+  const current = engine.currentAbsences(tracker, model.injury, model.survival);
+  const name = `${modelVersion}:`;
+  for (const absence of current) {
+    assert.ok(
+      Math.abs(absence.points - model.injury.beta * engine.lostValue(tracker.book, absence.athleteId, model.injury)) < 1e-12,
+      `${name} a current absence must be valued with the published model's own lostValue.`,
+    );
+  }
+  const ids = (list: readonly { teamId: string; athleteId: string }[]) => list.map((row) => `${row.teamId}:${row.athleteId}`).sort();
+  assert.deepEqual(ids(current), ids([{ teamId: teams.A, athleteId: star }, { teamId: teams.B, athleteId: mover }, { teamId: teams.B, athleteId: other }]), `${name} the synthetic season's absences.`);
+
+  const nothing = adjustAbsences(current, { listings: latestListings([], lastAppearance), pending, lastAppearance, notExpectedBack: [] });
+  assert.deepEqual([nothing.applied, nothing.moved], [[], []], `${name} nothing applies without an entry or a listing.`);
+  assert.deepEqual(
+    seasonAvailabilityFrom(nothing.current, games),
+    engine.seasonAvailability(tracker, model, games),
+    `${name} with nothing to apply, the adjusted spread must be the engine's own seasonAvailability.`,
+  );
+
+  const entry: NotExpectedBack = { athleteId: star, teamId: teams.A, since: games[9].etDate, label: "Check · not expected back" };
+  const adjusted = adjustAbsences(current, { listings: latestListings([listedByC], lastAppearance), pending, lastAppearance, notExpectedBack: [entry] });
+  assert.deepEqual(adjusted.applied, [entry], `${name} the entry applies.`);
+  assert.deepEqual(adjusted.moved, [{ teamId: teams.B, athleteId: mover, listedBy: [teams.C] }], `${name} the mover is off his old team.`);
+  const charged = adjusted.current.find((row) => row.athleteId === star);
+  assert.equal(charged?.expectedGames, pending[teams.A] + MAX_POSTSEASON_GAMES, `${name} a not-expected-back player is charged for every remaining game.`);
+  const spread = seasonAvailabilityFrom(adjusted.current, games);
+  const starPoints = charged?.points ?? 0;
+  assert.ok(spread.simulation.regular[teams.A].every((points) => Math.abs(points - starPoints) < 1e-12), `${name} he costs every pending game in full.`);
+  assert.ok(Math.abs(spread.simulation.postseason[teams.A] - starPoints) < 1e-12, `${name} he costs the postseason in full.`);
+  const labeled = labelPublishedAbsences(engine.publishAbsences(adjusted.current, tracker, (id) => id), adjusted.applied);
+  assert.deepEqual(labeled.find((row) => row.athleteId === star)?.notExpectedBack, { since: entry.since, label: entry.label }, `${name} his published absence carries the label.`);
+  assert.ok(!labeled.some((row) => row.athleteId === mover), `${name} the mover is not a published absence of his old team.`);
+  assert.ok(labeled.some((row) => row.teamId === teams.B && row.athleteId === other), `${name} his old team keeps its other absences.`);
 }
 
 /**

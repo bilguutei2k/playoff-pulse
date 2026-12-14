@@ -31,8 +31,9 @@ import {
 import type { LedgerRow, ResultRow, SealRow } from "@/lib/season/types";
 
 /**
- * The comparator, v2, by name. A literal on purpose (as v2c's base version): publishing v2m
- * changes `LIVE_MODEL_VERSION`, and Stage B must keep reading against v2's own rows.
+ * The comparator, v2, by name. A literal on purpose (as v2c's base version): Stage B must keep
+ * reading against v2's own rows whatever is published. (Publishing v2m leaves `LIVE_MODEL_VERSION`
+ * on v2, since params.ts is hashed; the literal makes sure of it.)
  */
 export const V2M_STAGE_B_COMPARATOR = "live-2026.27-v2";
 
