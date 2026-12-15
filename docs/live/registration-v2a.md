@@ -472,3 +472,24 @@ follows PR #50's pattern for v2m, piece by piece.
     v2m's, so the line shows only the status-weight difference. The record page shows v2a's section after #51's
     sections. No copy changed; nothing in v2a's copy names v2 as the published model.
   - v2a's registration, parameters, engine, gate and first date (2026-12-16) are unchanged.
+  - Proofs of the merge (2026-12-15; throwaway clones with no remote; `main` at 911d950c against the merge
+    b147679c, which differs from this bullet's commit only in this bullet; every fetch replayed from a recording):
+    - The PR A runs again, on the same recordings and live-data 91e4e2b3, with v2m still a shadow. `main` gave
+      byte-identical output twice (314 files). As committed, every output was byte-identical to `main`'s. With the
+      first date moved, the throw and the flat table, the differences were exactly those listed above. v2a's 8 rows
+      and `shadow-v2a.json` were byte-identical to PR A's.
+    - The same runs with v2m published in the clone from 2026-12-13 (on the branch, v2a's first date also moved to
+      2026-12-13). `state.json` named v2m in every run. `main` gave byte-identical output twice. With v2a's real
+      first date, every output was byte-identical to `main`'s. With it moved, v2a wrote 6 morning and 2 final rows,
+      each run's last, byte-identical to its rows with v2m a shadow. The ledger minus v2a's rows was
+      byte-identical to `main`'s, and the only other difference was `shadow-v2a.json` and its manifest entry.
+      "v2a" appeared in no other file: not `state.json` (its seals and records name only v1, v2 and v2m), not
+      `projections.json`, not the day and month files, not `health.json`. With v2a made to throw, `health.json`
+      gained only `shadowV2aProblem`. Shown beside v2m's seals, the game-page line named only Q- and A-listed
+      players (8 lines).
+    - Real dates, code unchanged, live-data 28c6da5b, fetches recorded on 2026-12-15 at about 02:10Z, three
+      clocks in sequence: now, 2026-12-15T11:01Z (v2m published) and 2026-12-16T11:01Z (v2a's first date). Each
+      run's output was byte-identical to `main`'s, except that on Dec 16 the branch added only `shadow-v2a.json`
+      (no rows yet) and its manifest entry. No model sealed on Dec 15 or 16 because those days' injury reports
+      did not yet exist. v2a recorded no miss for Dec 15's two games, which fall before its first date.
+    - Every job, `verify:ledger` and `verify:live` exited 0.
