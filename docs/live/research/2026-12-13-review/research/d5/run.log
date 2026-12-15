@@ -1,0 +1,142 @@
+[d5] 3,690 games; 0 without a box score (no told participation)
+[d5] 7059 score games, seasons 2019-2024
+[d5] 46970 absentees, 1311 without a 548 piece (replacement value -7)
+[d5] leakage check {"compared":1211,"max":0}
+[d5] harness: evaluate-v2m starShortfall (v2, tiers by v2 minutes) [{"tier":"28+","coefficient":0.0434,"se":0.0778,"archived":[0.0434,0.0778]},{"tier":"20-28","coefficient":0.294,"se":0.2103,"archived":[0.294,0.2103]},{"tier":"under 20","coefficient":-0.3585,"se":0.3496,"archived":[-0.3585,0.3496]}] -> true
+{
+ "fits": {
+  "(i) S1": {
+   "games": 3690,
+   "dates": 489,
+   "r2": 0.00023,
+   "intercept": {
+    "coefficient": 0.2298,
+    "se": 0.2205
+   },
+   "terms": {
+    "S1": {
+     "coefficient": -0.025741,
+     "se": 0.029945,
+     "t": -0.86
+    }
+   }
+  },
+  "(ii) S1+S2+S3": {
+   "games": 3690,
+   "dates": 489,
+   "r2": 0.00239,
+   "intercept": {
+    "coefficient": 0.2404,
+    "se": 0.2201
+   },
+   "terms": {
+    "S1": {
+     "coefficient": 0.177051,
+     "se": 0.093223,
+     "t": 1.9
+    },
+    "S2": {
+     "coefficient": -0.001294,
+     "se": 0.01175,
+     "t": -0.11
+    },
+    "S3": {
+     "coefficient": -0.008893,
+     "se": 0.003693,
+     "t": -2.41
+    }
+   }
+  },
+  "(iii) S1+S4": {
+   "games": 3690,
+   "dates": 489,
+   "r2": 0.00079,
+   "intercept": {
+    "coefficient": 0.2296,
+    "se": 0.2206
+   },
+   "terms": {
+    "S1": {
+     "coefficient": -0.009581,
+     "se": 0.033228,
+     "t": -0.29
+    },
+    "S4": {
+     "coefficient": -0.076795,
+     "se": 0.054802,
+     "t": -1.4
+    }
+   }
+  },
+  "(iv) S1+S2+S3+S4": {
+   "games": 3690,
+   "dates": 489,
+   "r2": 0.00301,
+   "intercept": {
+    "coefficient": 0.2436,
+    "se": 0.2202
+   },
+   "terms": {
+    "S1": {
+     "coefficient": 0.133393,
+     "se": 0.094384,
+     "t": 1.41
+    },
+    "S2": {
+     "coefficient": 0.010057,
+     "se": 0.013647,
+     "t": 0.74
+    },
+    "S3": {
+     "coefficient": -0.009085,
+     "se": 0.003701,
+     "t": -2.45
+    },
+    "S4": {
+     "coefficient": -0.098702,
+     "se": 0.06333,
+     "t": -1.56
+    }
+   }
+  }
+ },
+ "sanity": {
+  "twoTier": {
+   "games": 3690,
+   "dates": 489,
+   "r2": 0.00028,
+   "intercept": {
+    "coefficient": 0.232,
+    "se": 0.2203
+   },
+   "terms": {
+    "c28": {
+     "coefficient": 0.051309,
+     "se": 0.080886,
+     "t": 0.63
+    },
+    "cRest": {
+     "coefficient": 0.144128,
+     "se": 0.185897,
+     "t": 0.78
+    }
+   }
+  },
+  "allAbsentees": {
+   "games": 3690,
+   "dates": 489,
+   "r2": 0.00023,
+   "intercept": {
+    "coefficient": 0.2298,
+    "se": 0.2205
+   },
+   "terms": {
+    "cAll": {
+     "coefficient": 0.064351,
+     "se": 0.074862,
+     "t": 0.86
+    }
+   }
+  }
+ }
+}

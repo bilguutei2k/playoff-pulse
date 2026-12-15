@@ -503,7 +503,7 @@ function reportNote(game: DayGame): string | null {
   return null;
 }
 
-export function OutSection({ game, today }: { game: DayGame; today: boolean }) {
+export function OutSection({ game, today, inTesting = null }: { game: DayGame; today: boolean; inTesting?: string | null }) {
   const sides = game.absences;
   if (!sides) return null;
   const forecast = game.forecast;
@@ -542,6 +542,8 @@ export function OutSection({ game, today }: { game: DayGame; today: boolean }) {
             minutes shifting to teammates and matchups are not modeled.
           </p>
         ) : null}
+        {/* The shadow model v2a's charges, where they differ (registration-v2a.md, "Wiring as built"). */}
+        {inTesting ? <p>In testing: {inTesting}</p> : null}
       </Notes>
     </Section>
   );

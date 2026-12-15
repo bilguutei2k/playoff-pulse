@@ -15,6 +15,7 @@ import {
 import { V4_MODEL_VERSION } from "../../src/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "../../src/lib/season/params-v5";
 import { V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
+import { V2A_MODEL_VERSION } from "./v2a-shadow/range-v2a";
 import type { LedgerRow } from "../../src/lib/season/types";
 
 /** v4's shadow file (registration-v4.md, W2), under data/live. */
@@ -23,13 +24,18 @@ export const shadowPath = (seasonLabel: string) => `site/${seasonLabel}/shadow-v
 export const shadowV5Path = (seasonLabel: string) => `site/${seasonLabel}/shadow-v5.json`;
 /** v2m's shadow file (registration-v2m.md, "Wiring as built"), under data/live. */
 export const shadowV2mPath = (seasonLabel: string) => `site/${seasonLabel}/shadow-v2m.json`;
+/** v2a's shadow file (registration-v2a.md, "Wiring as built"), under data/live. */
+export const shadowV2aPath = (seasonLabel: string) => `site/${seasonLabel}/shadow-v2a.json`;
 /** Whether a path under data/live is one of the shadow models' files. */
 export const isShadowPath = (relative: string, seasonLabel: string) =>
-  relative === shadowPath(seasonLabel) || relative === shadowV5Path(seasonLabel) || relative === shadowV2mPath(seasonLabel);
+  relative === shadowPath(seasonLabel) ||
+  relative === shadowV5Path(seasonLabel) ||
+  relative === shadowV2mPath(seasonLabel) ||
+  relative === shadowV2aPath(seasonLabel);
 /** The shadow models' versions: their rows never reach the files the site reads. */
-const SHADOW_VERSIONS = new Set([V4_MODEL_VERSION, V5_MODEL_VERSION, V2M_MODEL_VERSION]);
-/** Once v2m is published, only v4 and v5 are shadows. */
-const SHADOW_VERSIONS_ONCE_V2M_PUBLISHED = new Set([V4_MODEL_VERSION, V5_MODEL_VERSION]);
+const SHADOW_VERSIONS = new Set([V4_MODEL_VERSION, V5_MODEL_VERSION, V2M_MODEL_VERSION, V2A_MODEL_VERSION]);
+/** Once v2m is published, only v4, v5 and v2a are shadows. */
+const SHADOW_VERSIONS_ONCE_V2M_PUBLISHED = new Set([V4_MODEL_VERSION, V5_MODEL_VERSION, V2A_MODEL_VERSION]);
 
 /** The model version the state on disk publishes, or null without a readable state. */
 function publishedVersion(liveDirectory: string): string | null {
@@ -63,7 +69,7 @@ function readLedgerRows(file: string): LedgerRow[] {
  * team injury lists, player files), which the job writes before calling this.
  */
 export function expectedSiteFiles(liveDirectory: string, season: number, seasonLabel: string): Map<string, string> {
-  // v4's, v5's and v2m's shadow rows stay out of the files the site reads (registration-v4.md,
+  // v4's, v5's, v2m's and v2a's shadow rows stay out of the files the site reads (registration-v4.md,
   // W2); the site sees each only through its shadow file. Once the published state names v2m
   // (from V2M_PUBLISH_ET_DATE, src/lib/season/published-model.ts), v2m is no longer a shadow:
   // its rows, all of them from its first seal, are in the day and month files like v2's and v1's.

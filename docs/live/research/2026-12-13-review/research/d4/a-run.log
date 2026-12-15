@@ -1,0 +1,212 @@
+[d4a] 10909 games; RAPM penalties λO 2000, λD 4000
+[d4a] identity: max |5 × Σw·rating/Σw − adjNet| = 3.2862601528904634e-14
+[d4a] RAPM 2012: 478 players, 49285 rows
+[d4a] RAPM 2013: 438 players, 32278 rows
+[d4a] RAPM 2014: 449 players, 54022 rows
+[d4a] RAPM 2015: 463 players, 54836 rows
+[d4a] RAPM 2016: 438 players, 25283 rows
+[d4a] RAPM 2017: 460 players, 54449 rows
+[d4a] RAPM 2018: 505 players, 50559 rows
+[d4a] RAPM 2019: 528 players, 61601 rows
+[d4a] RAPM 2020: 528 players, 57366 rows
+{
+ "identityMax": 3.2862601528904634e-14,
+ "exclusions": {
+  "multiple500N": 118,
+  "multiple500N1": 89,
+  "no500N1": 655,
+  "noRapm": 0
+ },
+ "groups": {
+  "movers": {
+   "n": 576,
+   "players": 344,
+   "weightedSd": {
+    "T": 0.8601,
+    "W": 2.6482
+   },
+   "primary": {
+    "n": 576,
+    "players": 344,
+    "r2": 0.1237,
+    "intercept": {
+     "coefficient": 0.1098,
+     "se": 0.081
+    },
+    "T": {
+     "coefficient": 0.4003,
+     "se": 0.0925
+    },
+    "W": {
+     "coefficient": 0.2142,
+     "se": 0.0399
+    },
+    "bTminusBW": {
+     "difference": 0.1862,
+     "se": 0.0893,
+     "z": 2.08
+    }
+   },
+   "stage1Only": {
+    "n": 576,
+    "players": 344,
+    "r2": 0.1161,
+    "intercept": {
+     "coefficient": 0.1133,
+     "se": 0.0821
+    },
+    "stage1": {
+     "coefficient": 0.2267,
+     "se": 0.0397
+    }
+   },
+   "unweighted": {
+    "n": 576,
+    "players": 344,
+    "r2": 0.0988,
+    "intercept": {
+     "coefficient": -0.0519,
+     "se": 0.078
+    },
+    "T": {
+     "coefficient": 0.3616,
+     "se": 0.0828
+    },
+    "W": {
+     "coefficient": 0.1941,
+     "se": 0.0376
+    },
+    "bTminusBW": {
+     "difference": 0.1675,
+     "se": 0.0799,
+     "z": 2.1
+    }
+   },
+   "bySeasonN": {
+    "2011": {
+     "n": 58
+    },
+    "2012": {
+     "n": 77
+    },
+    "2013": {
+     "n": 67
+    },
+    "2014": {
+     "n": 53
+    },
+    "2015": {
+     "n": 72
+    },
+    "2016": {
+     "n": 56
+    },
+    "2017": {
+     "n": 57
+    },
+    "2018": {
+     "n": 54
+    },
+    "2019": {
+     "n": 82
+    }
+   },
+   "withOtherTeamInN1": 68
+  },
+  "stayers": {
+   "n": 1469,
+   "players": 522,
+   "weightedSd": {
+    "T": 0.9515,
+    "W": 2.8066
+   },
+   "primary": {
+    "n": 1469,
+    "players": 522,
+    "r2": 0.292,
+    "intercept": {
+     "coefficient": 0.6534,
+     "se": 0.0531
+    },
+    "T": {
+     "coefficient": 0.6859,
+     "se": 0.0504
+    },
+    "W": {
+     "coefficient": 0.2879,
+     "se": 0.019
+    },
+    "bTminusBW": {
+     "difference": 0.398,
+     "se": 0.0537,
+     "z": 7.42
+    }
+   },
+   "stage1Only": {
+    "n": 1469,
+    "players": 522,
+    "r2": 0.2592,
+    "intercept": {
+     "coefficient": 0.669,
+     "se": 0.0568
+    },
+    "stage1": {
+     "coefficient": 0.3324,
+     "se": 0.0189
+    }
+   },
+   "unweighted": {
+    "n": 1469,
+    "players": 522,
+    "r2": 0.2614,
+    "intercept": {
+     "coefficient": 0.5124,
+     "se": 0.0505
+    },
+    "T": {
+     "coefficient": 0.6346,
+     "se": 0.047
+    },
+    "W": {
+     "coefficient": 0.2846,
+     "se": 0.0191
+    },
+    "bTminusBW": {
+     "difference": 0.3499,
+     "se": 0.05,
+     "z": 7
+    }
+   },
+   "bySeasonN": {
+    "2011": {
+     "n": 179
+    },
+    "2012": {
+     "n": 143
+    },
+    "2013": {
+     "n": 152
+    },
+    "2014": {
+     "n": 172
+    },
+    "2015": {
+     "n": 160
+    },
+    "2016": {
+     "n": 175
+    },
+    "2017": {
+     "n": 160
+    },
+    "2018": {
+     "n": 172
+    },
+    "2019": {
+     "n": 156
+    }
+   },
+   "withOtherTeamInN1": 50
+  }
+ }
+}

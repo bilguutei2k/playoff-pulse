@@ -128,7 +128,7 @@ describe("the job's structure", () => {
   const pipeline = fs.readFileSync(path.join(process.cwd(), "scripts/live/pipeline.ts"), "utf-8");
 
   it("v1 and v2 read the ledger without v2m's rows", () => {
-    expect(pipeline).toContain("const ledger = ledgerAll.filter((row) => !isV4Row(row) && !isV5Row(row) && !isV2mRow(row));");
+    expect(pipeline).toContain("const ledger = ledgerAll.filter((row) => !isV4Row(row) && !isV5Row(row) && !isV2mRow(row) && !isV2aRow(row));");
   });
 
   it("v2m runs after v5, in its own guard, before anything is written, and its rows are appended last", () => {
@@ -141,7 +141,8 @@ describe("the job's structure", () => {
     const guard = pipeline.slice(pipeline.lastIndexOf("try {", v2mGuard), firstWrite);
     expect(guard).toContain("} catch (error) {");
     expect(guard).toContain("v2mRows = [];");
-    expect(pipeline).toContain("const appended = [...newRows, ...v4Rows, ...v5Rows, ...v2mRows];");
+    // v2a's rows (registration-v2a.md) follow v2m's.
+    expect(pipeline).toContain("const appended = [...newRows, ...v4Rows, ...v5Rows, ...v2mRows, ...v2aRows];");
     expect(pipeline).toContain("...(shadowV2mProblem ? { shadowV2mProblem } : {}),");
   });
 

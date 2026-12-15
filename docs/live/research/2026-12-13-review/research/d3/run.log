@@ -1,0 +1,179 @@
+[d3] replay v2
+[d3] replay v2m (rules on)
+[d3] harness {"games":3690,"maxAbsRecomputeMinusEngine":{"v2":0,"v2m":0},"maxAbsEngineMinusV2FinalRows":0,"unbandedRuleEqualsEngineRunFitStatusTable":true,"publishedVsDevDataInSample":{"O":{"publishedRate":0.999,"devDataRate":0.99895,"publishedRows":27765,"devDataRows":27620},"D":{"publishedRate":0.9834,"devDataRate":0.983412,"publishedRows":422,"devDataRows":422},"Q":{"publishedRate":0.4827,"devDataRate":0.482722,"publishedRows":3762,"devDataRows":3762},"P":{"publishedRate":0.1863,"devDataRate":0.18594,"publishedRows":1148,"devDataRows":1148},"A":{"publishedRate":0.1863,"devDataRate":0.18594,"publishedRows":3221,"devDataRows":3219}},"problems":[]}
+[d3] gate passed: true
+{
+ "gate": {
+  "passed": true,
+  "condition1": {
+   "passed": true,
+   "intervalWhollyBelowZero": false,
+   "upperAtMost0002AndGain": true,
+   "upper": 0.0000702
+  },
+  "condition2": {
+   "passed": true,
+   "slopeDifference": 0.0005,
+   "limit": 0.02
+  },
+  "condition3": {
+   "passed": true,
+   "worstSeason": 0.000121,
+   "limit": 0.0005
+  },
+  "condition4": {
+   "passed": true,
+   "listings": 2096,
+   "meanWeight": {
+    "A0": 0.1861,
+    "A1": 0.0183
+   },
+   "ratio": 0.0983,
+   "holds": true,
+   "bySeason": {
+    "2022": {
+     "listings": 528,
+     "A0": 0.1867,
+     "A1": 0.0147
+    },
+    "2023": {
+     "listings": 709,
+     "A0": 0.183,
+     "A1": 0.0221
+    },
+    "2024": {
+     "listings": 859,
+     "A0": 0.1883,
+     "A1": 0.0174
+    }
+   }
+  },
+  "condition5": {
+   "passed": true,
+   "c1": {
+    "passed": true,
+    "intervalWhollyBelowZero": false,
+    "upperAtMost0002AndGain": true,
+    "upper": 0.0000982
+   },
+   "c2": {
+    "passed": true,
+    "slopeDifference": 0.0001,
+    "limit": 0.02
+   },
+   "c3": {
+    "passed": true,
+    "worstSeason": 0.0001264,
+    "limit": 0.0005
+   },
+   "correctnessGainV2mMinutes": {
+    "listings": 2233,
+    "meanWeight": {
+     "B0": 0.1861,
+     "B1": 0.0213
+    },
+    "ratio": 0.1144,
+    "holds": true,
+    "bySeason": {
+     "2022": {
+      "listings": 570,
+      "B0": 0.1867,
+      "B1": 0.0169
+     },
+     "2023": {
+      "listings": 767,
+      "B0": 0.183,
+      "B1": 0.0249
+     },
+     "2024": {
+      "listings": 896,
+      "B0": 0.1883,
+      "B1": 0.021
+     }
+    }
+   }
+  }
+ },
+ "A1minusA0": {
+  "pooled": {
+   "difference": -0.0002646,
+   "lower": -0.0006177,
+   "upper": 0.0000702,
+   "dates": 489,
+   "draws": 10000
+  },
+  "bySeason": [
+   {
+    "season": 2022,
+    "games": 1230,
+    "difference": 0.000121,
+    "lower": -0.0003509,
+    "upper": 0.000605,
+    "dates": 165
+   },
+   {
+    "season": 2023,
+    "games": 1230,
+    "difference": -0.000691,
+    "lower": -0.0013055,
+    "upper": -0.0000806,
+    "dates": 164
+   },
+   {
+    "season": 2024,
+    "games": 1230,
+    "difference": -0.0002239,
+    "lower": -0.0008949,
+    "upper": 0.0004452,
+    "dates": 160
+   }
+  ],
+  "logLossDifference": -0.000534,
+  "slope": {
+   "candidate": 0.8392,
+   "reference": 0.8387,
+   "difference": 0.0005
+  }
+ },
+ "B1minusB0": {
+  "pooled": {
+   "difference": -0.0002342,
+   "lower": -0.0005819,
+   "upper": 0.0000982,
+   "dates": 489,
+   "draws": 10000
+  },
+  "bySeason": [
+   {
+    "season": 2022,
+    "games": 1230,
+    "difference": 0.0001264,
+    "lower": -0.0003409,
+    "upper": 0.0006001,
+    "dates": 165
+   },
+   {
+    "season": 2023,
+    "games": 1230,
+    "difference": -0.0006447,
+    "lower": -0.0012401,
+    "upper": -0.0000558,
+    "dates": 164
+   },
+   {
+    "season": 2024,
+    "games": 1230,
+    "difference": -0.0001843,
+    "lower": -0.000855,
+    "upper": 0.0004857,
+    "dates": 160
+   }
+  ],
+  "logLossDifference": -0.0004629,
+  "slope": {
+   "candidate": 0.8327,
+   "reference": 0.8326,
+   "difference": 0.0001
+  }
+ }
+}

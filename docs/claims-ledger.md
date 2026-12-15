@@ -478,6 +478,47 @@ still does. In addition:
   described that way; "revision 4" names v2's policy revision, and v2m's seals carry no
   `policyRevision`.
 
+## Banded status weights v2a (`live-2026.27-v2a`; in testing, not published)
+
+Sources: `docs/live/registration-v2a.md` (the development check, Stage B and "Wiring as built"),
+`docs/live/evaluation-v2a-stage-a.json` and v2a's shadow file `site/{season}/shadow-v2a.json` on
+`live-data`. These claims appear on `/record` (the "In testing" section for v2a, after v2m's) and
+in one line on the game page (`/game/{gameId}`, in the Out section's notes). v2a seals beside v2,
+v1, v4, v5 and v2m in the ledger from `V2A_FIRST_ET_DATE` (`src/lib/season/params-v2a.ts`). It is
+not the published forecast and changes no published number.
+
+**May be stated:**
+
+- What it is: v2m with one change. How likely a player listed Questionable, Probable or Available
+  is to sit out depends on his expected minutes (under 15, 15 to 24, 24 and over). Out and Doubtful
+  keep v2m's weights. Everything else is v2m's.
+- That it is a registered candidate that passed its development check on the development seasons
+  2021-22 to 2023-24, always worded as the registration words it: "not worse than v2m on the
+  development seasons; stops charging players listed Available or Probable who play". Never shown
+  without that wording. That it is unproven and is not the published forecast.
+- Its own running record from its first seal, with scored games, Brier score and log loss,
+  labelled small-sample below 500 scored games and "running numbers, not a reading", with no
+  other version's numbers beside it.
+- Before the reading, on `/record`, Stage B's progress only: how many games are counted toward
+  500 against v2m, with no difference, interval or word (from `stageB` in v2a's shadow file).
+- A Stage B reading only once it is formed, and only in its registered words ("worse than v2m",
+  "not worse than v2m over 500 games", "not settled"), always with D and its interval and the
+  registration's sentence that 500 games cannot separate the two models.
+- On the game page, labelled "In testing" and "Not the published forecast": the points v2a would
+  charge a player where they differ from the shown seal's charge by 0.1 points or more, next to
+  the published charge.
+- After the stop switch is set (`V2A_STOP_ET_DATE` in `src/lib/season/params-v2a-live.ts`), that
+  it sealed from its first to its last ET date and then stopped.
+
+**Never claim:**
+
+- That v2a is better or more accurate than v2m, v2, v1, v4, v5 or the market, from the
+  development check, the game-page charges or its live record.
+- That v2a's charge for any player is the right one, or that the published charge is wrong where
+  they differ.
+- That v2a is the published forecast, or feeds any published forecast, seal, injury list, season
+  odds or "548 impact".
+
 ## 548 score (Stage 1, `score-2026.27-s1`; display only)
 
 Since Stage 2 shipped, the published score is Stage 1's box-score value plus Stage 2's on-court

@@ -1,0 +1,126 @@
+{
+  "at": "2026-12-13T06:56:44.874Z",
+  "d3": {
+    "games": 3690,
+    "brier": 0.213927,
+    "logLoss": 0.616843,
+    "expected": {
+      "games": 3690,
+      "brier": 0.213927,
+      "logLoss": 0.616843
+    },
+    "passed": true
+  },
+  "d4": {
+    "rows": {
+      "reproduced": 265457,
+      "frozen": 265457
+    },
+    "alpha": 0.001,
+    "home": {
+      "frozen": 2.6383224237669958,
+      "original": 2.6383224237669958,
+      "copy": 2.6383224237669958
+    },
+    "meanSquaredError": {
+      "frozen": 10104.020108408715,
+      "original": 10104.020108408715
+    },
+    "beta": [
+      {
+        "stat": "points",
+        "frozen": 0.48030929275536516,
+        "original": 0.48030929275536516,
+        "copy": 0.48030929275536516,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "fieldGoalsAttempted",
+        "frozen": -0.41542755462374464,
+        "original": -0.41542755462374464,
+        "copy": -0.41542755462374464,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "freeThrowsAttempted",
+        "frozen": 0.0697059087738173,
+        "original": 0.0697059087738173,
+        "copy": 0.0697059087738173,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "threePointersMade",
+        "frozen": 0.7754914700092205,
+        "original": 0.7754914700092205,
+        "copy": 0.7754914700092205,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "assists",
+        "frozen": 0.7385756414415388,
+        "original": 0.7385756414415388,
+        "copy": 0.7385756414415388,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "turnovers",
+        "frozen": -0.8712462397697645,
+        "original": -0.8712462397697645,
+        "copy": -0.8712462397697645,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "offensiveRebounds",
+        "frozen": 0.2530402697150996,
+        "original": 0.2530402697150996,
+        "copy": 0.2530402697150996,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "defensiveRebounds",
+        "frozen": 0.21718030845939018,
+        "original": 0.21718030845939018,
+        "copy": 0.21718030845939018,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "steals",
+        "frozen": 1.1669162279062186,
+        "original": 1.1669162279062186,
+        "copy": 1.1669162279062186,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "blocks",
+        "frozen": 0.40488243606508434,
+        "original": 0.40488243606508434,
+        "copy": 0.40488243606508434,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      },
+      {
+        "stat": "fouls",
+        "frozen": -0.3537907611499167,
+        "original": -0.3537907611499167,
+        "copy": -0.3537907611499167,
+        "absDiffOriginal": 0,
+        "absDiffCopy": 0
+      }
+    ],
+    "maxAbsDiffOriginal": 0,
+    "maxAbsDiffCopy": 0,
+    "copyBitIdenticalToOriginal": true,
+    "tolerance": 0.000001,
+    "passed": true
+  },
+  "passed": true
+}

@@ -91,12 +91,15 @@ import type { LedgerRow, LiveState, SeasonGame, SealRow } from "../../src/lib/se
 import { seasonLabel } from "../../src/lib/season/formats";
 import { LIVE_SEASON } from "../live/game-store";
 import { runSeedingCheck } from "../live/seeding-check";
-import { expectedSiteFiles, isShadowPath, publishedSiteFiles, shadowV2mPath } from "../live/site-files";
+import { expectedSiteFiles, isShadowPath, publishedSiteFiles, shadowV2aPath, shadowV2mPath } from "../live/site-files";
 import { shadowV5FileProblems, v5ParamsProblems } from "../live/v5-shadow/check";
 import { shadowV2mFileProblems } from "../live/v2m-shadow/check";
 import { inTestingFromDisk, inTestingProblems } from "../live/v2m-shadow/in-testing";
 import { checkV2mInvariants } from "../live/v2m-shadow/invariants";
 import { V2M_FIRST_ET_DATE, V2M_MODEL_VERSION } from "../../src/lib/season/params-v2m";
+import { shadowV2aFileProblems } from "../live/v2a-shadow/check-v2a";
+import { checkV2aInvariants } from "../live/v2a-shadow/invariants-v2a";
+import { V2A_FIRST_ET_DATE, V2A_MODEL_VERSION } from "../live/v2a-shadow/range-v2a";
 import { publishedModelAt } from "../../src/lib/season/published-model";
 import { ledgerProblems } from "../live/verify-ledger";
 import { upgradeLiveState } from "../../src/lib/season/state-schema";
@@ -1278,6 +1281,7 @@ export function runLiveChecks(): void {
   checkOnCourtInvariants();
   checkV3Invariants();
   checkV2mInvariants();
+  checkV2aInvariants();
   checkAbsenceAdjustmentInvariants();
 
   assert.ok(raw.schemaVersion === 1 || raw.schemaVersion === 2, "Unknown live state schema.");
@@ -1398,14 +1402,17 @@ export function runLiveChecks(): void {
         .map((line) => JSON.parse(line) as LedgerRow)
     : [];
   assert.deepEqual(ledgerProblems(ledgerRows), [], "Ledger rows must be valid.");
-  // v4's, v5's and v2m's shadow rows are not part of v1's or v2's record or views
-  // (registration-v4.md, W2; registration-v5.md and registration-v2m.md, "Wiring as built").
-  // Once v2m is published its rows are published rows too.
+  // v4's, v5's, v2m's and v2a's shadow rows are not part of v1's or v2's record or views
+  // (registration-v4.md, W2; registration-v5.md, registration-v2m.md and registration-v2a.md,
+  // "Wiring as built"). Once v2m is published its rows are published rows too; v2a's never are.
   const v2mPublished = raw.schemaVersion === 2 && raw.modelVersion === V2M_MODEL_VERSION;
   const publishedRows = ledgerRows.filter(
     (row) =>
       row.type === "result" ||
-      (row.modelVersion !== V4_MODEL_VERSION && row.modelVersion !== V5_MODEL_VERSION && (v2mPublished || row.modelVersion !== V2M_MODEL_VERSION)),
+      (row.modelVersion !== V4_MODEL_VERSION &&
+        row.modelVersion !== V5_MODEL_VERSION &&
+        row.modelVersion !== V2A_MODEL_VERSION &&
+        (v2mPublished || row.modelVersion !== V2M_MODEL_VERSION)),
   );
   if (raw.schemaVersion === 2) checkRecordSplit(raw, publishedRows);
   checkSiteFiles();
@@ -1414,6 +1421,34 @@ export function runLiveChecks(): void {
   checkShadowV4(raw as LiveState, ledgerRows);
   checkShadowV5(raw as LiveState, ledgerRows);
   checkShadowV2m(raw as LiveState, ledgerRows);
+  checkShadowV2a(ledgerRows);
+}
+
+/**
+ * v2a, the shadow model with status weights banded by expected minutes (registration-v2a.md,
+ * "Wiring as built"): no v2a key reaches state.json or the projections, no v2a seal precedes its
+ * first ET date, and the shadow file passes the check the job runs before writing it
+ * (scripts/live/v2a-shadow/check-v2a.ts), its game-page charges included. Which model is published
+ * is not v2a's to check: whichever it is, v2a is beside it.
+ */
+function checkShadowV2a(ledgerRows: readonly LedgerRow[]): void {
+  const stateText = fs.readFileSync(path.join(process.cwd(), "data/live/state.json"), "utf-8");
+  assert.ok(!stateText.includes(V2A_MODEL_VERSION), "No v2a key may appear in state.json.");
+  const label = seasonLabel(LIVE_SEASON);
+  const projections = path.join(process.cwd(), "data/live", siteProjectionsPath(label));
+  if (fs.existsSync(projections)) {
+    assert.ok(!fs.readFileSync(projections, "utf-8").includes(V2A_MODEL_VERSION), "No v2a key may appear in the projections.");
+  }
+  const v2aSeals = ledgerRows.filter((row): row is SealRow => row.type === "seal" && row.modelVersion === V2A_MODEL_VERSION);
+  assert.ok(v2aSeals.every((row) => row.etDate >= V2A_FIRST_ET_DATE), "No v2a seal may precede v2a's first ET date.");
+  const shadowFile = path.join(process.cwd(), "data/live", shadowV2aPath(label));
+  if (fs.existsSync(shadowFile)) {
+    const shadow: unknown = JSON.parse(fs.readFileSync(shadowFile, "utf-8"));
+    assert.deepEqual(shadowV2aFileProblems(shadow, ledgerRows), [], "The v2a shadow file must pass its check.");
+    console.log(`Shadow v2a: ${v2aSeals.length} seal rows, ${(shadow as { record: { scored: number } }).record.scored} scored games.`);
+  } else {
+    console.log(`Shadow v2a: ${v2aSeals.length} seal rows, no shadow file yet.`);
+  }
 }
 
 /**
