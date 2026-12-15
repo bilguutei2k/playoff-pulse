@@ -1,5 +1,6 @@
 import { connection } from "next/server";
 import { getLiveState, getSeasonLedger } from "@/lib/live-data/published";
+import { referenceVersionsOf } from "@/lib/season/params-v2m-publish";
 import { recordCsv } from "@/lib/view/record-csv";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +12,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   await connection();
   const [liveState, ledger] = await Promise.all([getLiveState(), getSeasonLedger()]);
-  const versions = [
-    liveState.modelVersion,
-    ...(liveState.referenceModelVersion !== liveState.modelVersion ? [liveState.referenceModelVersion] : []),
-  ];
+  const versions = [liveState.modelVersion, ...referenceVersionsOf(liveState)];
   return new Response(recordCsv(ledger, versions), {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

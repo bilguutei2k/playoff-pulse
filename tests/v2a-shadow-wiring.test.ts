@@ -368,6 +368,29 @@ describe("site files never carry v2a's rows", () => {
       fs.rmSync(directory, { recursive: true, force: true });
     }
   });
+
+  it("keeps v2a's rows out of the day and month files once v2m is published", () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), "v2a-site-files-v2m-"));
+    try {
+      const write = (rows: LedgerRow[]) => {
+        fs.mkdirSync(path.join(directory, "ledger"), { recursive: true });
+        fs.writeFileSync(path.join(directory, "ledger", "2026-27.jsonl"), `${rows.map((row) => JSON.stringify(row)).join("\n")}\n`);
+        fs.writeFileSync(path.join(directory, "state.json"), `${JSON.stringify({ modelVersion: V2M_MODEL_VERSION })}\n`);
+      };
+      const v2m = seal({ modelVersion: V2M_MODEL_VERSION, gameId: "g1", policyRevision: 3 });
+      const result: LedgerRow = { type: "result", gameId: "g1", homeScore: 100, awayScore: 90, recordedAt: "2026-12-17T03:00:00.000Z" };
+      write([v2m, result]);
+      const without = expectedSiteFiles(directory, 2027, "2026-27");
+      expect([...without.values()].some((content) => content.includes(V2M_MODEL_VERSION))).toBe(true);
+      write([v2m, seal({ gameId: "g1" }), missed({ gameId: "g2" }), result]);
+      const withV2a = expectedSiteFiles(directory, 2027, "2026-27");
+      expect([...withV2a.keys()]).toEqual([...without.keys()]);
+      for (const [relative, content] of without) expect(withV2a.get(relative)).toBe(content);
+      expect([...withV2a.values()].some((content) => content.includes(V2A_MODEL_VERSION))).toBe(false);
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("the watchdog's missing-seal check for v2a", () => {

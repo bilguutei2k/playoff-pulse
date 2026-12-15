@@ -78,6 +78,15 @@ export function firstScoredDate(scored: readonly ScoredGame[]): string | null {
   return scored.reduce<string | null>((first, game) => (first === null || game.seal.etDate < first ? game.seal.etDate : first), null);
 }
 
+/** The ET date of a version's first seal row in the ledger, or null before it has one. */
+export function firstSealEtDate(ledger: readonly LedgerRow[], modelVersion: string): string | null {
+  let first: string | null = null;
+  for (const row of ledger) {
+    if (row.type === "seal" && row.modelVersion === modelVersion && (first === null || row.etDate < first)) first = row.etDate;
+  }
+  return first;
+}
+
 /** "v2" from "live-2026.27-v2". */
 export function versionShort(modelVersion: string): string {
   return modelVersion.split("-").at(-1) ?? modelVersion;

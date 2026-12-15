@@ -1,0 +1,135 @@
+/* top20.css: /top-20, the 548 Top 20 (an editorial ranking; display only). */
+@layer components {
+  /* The rank numeral beside each card: the page's largest figure, ink, square. */
+  .t20-rank {
+    font-size: 64px;
+    font-weight: 900;
+    line-height: 0.85;
+    min-width: 2ch;
+  }
+
+  @media (min-width: 768px) {
+    .t20-rank {
+      font-size: 88px;
+    }
+  }
+
+  /* Photographs keep their 1040 × 760 shape at every width. */
+  .t20-photo,
+  .t20-initials {
+    aspect-ratio: 1040 / 760;
+    height: auto;
+  }
+
+  .t20-card-photo {
+    width: 9.5rem;
+  }
+
+  @media (min-width: 768px) {
+    .t20-card-photo {
+      width: 100%;
+    }
+  }
+
+  .t20-row-photo {
+    width: 100%;
+  }
+
+  /* A small bold label over a block inside a card. */
+  .t20-h4 {
+    color: var(--color-ink);
+    font-size: var(--text-14);
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  /* The question: an ink rule at the left. */
+  .t20-question {
+    border-left: 3px solid var(--color-ink);
+    padding: 2px 0 2px 16px;
+  }
+
+  .t20-glance {
+    border-top: 2px solid var(--color-ink);
+  }
+
+  /* "Show the working": a native disclosure with a square marker. */
+  .t20-summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    font-size: var(--text-15);
+    font-weight: 700;
+    gap: 10px;
+    list-style: none;
+    min-height: 44px;
+  }
+
+  .t20-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .t20-summary::before {
+    border: 1.5px solid var(--color-ink);
+    content: "+";
+    display: inline-flex;
+    font-size: 15px;
+    height: 20px;
+    justify-content: center;
+    line-height: 17px;
+    width: 20px;
+  }
+
+  details[open] > .t20-summary::before {
+    content: "\2212";
+  }
+
+  .t20-summary-sm {
+    font-size: var(--text-14);
+    font-weight: 600;
+    min-height: 36px;
+  }
+
+  .t20-working tr.t20-family > * {
+    padding-top: 14px;
+  }
+
+  .t20-method ul {
+    display: grid;
+    gap: 8px;
+    list-style: disc;
+    margin-top: 8px;
+    padding-left: 1.2em;
+  }
+
+  .t20-method > p {
+    margin-top: 8px;
+  }
+}
+
+@layer components {
+  /* Tables inside "Show the working": labels and heads wrap, so the figures stay on a phone's first screen. */
+  .tb.t20-wrap thead th,
+  .tb.t20-wrap tbody th {
+    white-space: normal;
+  }
+
+  .tb.t20-wrap tbody th {
+    min-width: 9rem;
+  }
+
+  .tb.t20-wrap td.nm {
+    white-space: nowrap;
+  }
+}
+
+@layer components {
+  /* The header's top-three tiles: the neutral tile background, square, a thin team-colour foot. */
+  .t20-tile-photo {
+    width: 100%;
+  }
+
+  .t20-tile:focus-visible {
+    outline-offset: 3px;
+  }
+}

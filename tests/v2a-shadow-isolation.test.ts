@@ -154,6 +154,10 @@ describe("the job's structure", () => {
     expect(pipeline).toContain("const ledger = ledgerAll.filter((row) => !isV4Row(row) && !isV5Row(row) && !isV2mRow(row) && !isV2aRow(row));");
   });
 
+  it("once v2m is published, the published seals and records are built without v2a's rows", () => {
+    expect(pipeline).toContain("const publishedLedger = [...ledgerAll, ...appended].filter((row) => !isV4Row(row) && !isV5Row(row) && !isV2aRow(row));");
+  });
+
   it("v2a runs after v2m, in its own guard, before anything is written, and its rows are appended last", () => {
     const v2mGuard = pipeline.indexOf("const v2m = shadowV2m({");
     const v2aGuard = pipeline.indexOf("const v2a = shadowV2a({");

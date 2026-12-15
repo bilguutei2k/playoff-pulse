@@ -177,7 +177,9 @@ Sources: `docs/live/registration.md`, `docs/live/evaluation-games.json`,
 `docs/live/evaluation-injury.json`, and `data/live/ledger/` (on the `live-data` branch since the cutover; `main` keeps the rows up to then). These claims appear on `/` (games and
 track record), `/odds` (season forecast) and `/how-it-works` (methodology). v2 is v1 with the
 injury adjustment; every rating parameter is shared, so the v1 claims below still describe the
-rating model. Each version's sealed record is reported separately.
+rating model. Each version's sealed record is reported separately. From `V2M_PUBLISH_ET_DATE`
+the published model is v2m (section "Expected-minutes model v2m" below); v2's claims here
+still hold for v2, which keeps sealing as a reference beside v1.
 
 **May be stated plainly, with the numbers:**
 
@@ -404,7 +406,7 @@ home win probability moved toward 50% by a fixed rule, computed from v2's ledger
 - That v2c is the published forecast, or feeds any published forecast, seal, season odds or injury number.
 - That v2c's season odds exist: the candidate covers single-game probabilities only.
 
-## Expected-minutes model v2m (`live-2026.27-v2m`; in testing, not published)
+## Expected-minutes model v2m (`live-2026.27-v2m`; in testing, then published from `V2M_PUBLISH_ET_DATE`)
 
 Sources: `docs/live/registration-v2m.md` (the development check, Stage B and "Wiring as built"),
 `docs/live/evaluation-v2m-stage-a.json`, v2m's shadow file `site/{season}/shadow-v2m.json` and the
@@ -448,7 +450,33 @@ number everywhere.
 - That its expected minutes or any single player's v2m impact are validated or correct.
 - That v2m fixes the under-priced star absences.
 - That v2m is the published forecast, or feeds any published forecast, seal, injury list, season
-  odds or "548 impact".
+  odds or "548 impact" (until the publish date; below).
+
+**From the publish date** (`V2M_PUBLISH_ET_DATE` in `src/lib/season/params-v2m-publish.ts`,
+2026-12-15 provisionally; the registration's "Publication as built"), v2m is the published model.
+The items above that rest on its not being published (that it is not the published forecast, the
+"In testing" labels and the in-testing line on player pages) no longer apply; every other item
+still does. In addition:
+
+- May be stated: that v2m is the published model since that date, that v2 and v1 keep sealing beside
+  it as references with their own records, and that "548 impact", expected minutes, injury lists,
+  game forecasts and season odds are v2m's from that date. `/how-it-works#minutes` says what
+  changed, dated, in the words of "May be stated" above (the rule, the development check in its
+  registered wording, the record and Stage B).
+- `/record` leads with v2m's record from its first seal (Dec 12, including the seals it wrote before
+  it was published), labelled small-sample below 500 scored games, beside v2's (with its revision
+  breakdown) and v1's. Showing the three records side by side is not a comparison claim: no copy may
+  say one is ahead, and Stage B's progress and reading follow the rules above.
+- Never claim that v2m was chosen because it forecasts better, that the switch improved the
+  forecast, or that v2's record or revisions were restated (they were not).
+- From that date v2m's published season odds, the state's absences, projections and team injury
+  lists take policy revision 4's adjustment, exactly as v2's did: a player is not charged to his old
+  team once the latest report to list him is another team's, and a player on the hand-kept
+  not-expected-back list (today Kristaps Porziņģis) is charged for every remaining game. This may be
+  stated in the words of the v2 section above. Seals, v2's and v2m's, are unchanged by it. The list
+  stays the owner's judgement from public news, not a model output (v2m's or v2's), and must be
+  described that way; "revision 4" names v2's policy revision, and v2m's seals carry no
+  `policyRevision`.
 
 ## Banded status weights v2a (`live-2026.27-v2a`; in testing, not published)
 
@@ -603,3 +631,59 @@ is supporting evidence, not confirmation. The live 2026-27 season is the clean c
 - Clean out-of-sample confirmation: the test seasons were reused; only 2026-27 can give that.
 - That it beats or matches any public metric (BPM, EPM, RAPM, RAPTOR, LEBRON or others).
 - Any training-era number as a result: λ, ρ and Stage 2's lines were chosen on those seasons.
+
+## 548 Top 20 (editorial ranking; display only)
+
+Sources: `data/rankings/{month}/criteria.json` (every weight, the frozen scale constant c and the
+frozen playoff-lift fit), `ranking.json` (every player's components, pillars and score, written
+by `scripts/rankings/build-ranking.ts`), `status.json` (who was out on the edition date),
+`variants.json` and `page.json` (written by `scripts/rankings/build-variants.ts` and
+`build-page-data.ts`), and the criteria (v2 from 12 December 2026: criteria v1 with its two
+amendments, the trait panel removed, team-centred credit share, a scaled age curve, no
+availability charges and playoff lift down-weighted). These claims appear on `/top-20` and in the
+promo line on `/players`. The ranking answers one question: "At full health, which 20 players
+would you most want for a playoff series this season?" Each edition is frozen. It has no record,
+no registered test and no effect on anything else on the site. `tests/top20-claims.test.ts` gates
+the page's copy and its data (including the commentary) against the lists below.
+
+**May be stated plainly:**
+
+- It is an editorial ranking from a published formula, built to answer the one stated question.
+- Every weight, the frozen scale constant (c = 0.1477 for December 2026, set so the top score is
+  98) and each player's arithmetic (50 plus four pillars) are on the page.
+- The rank follows the published score exactly: there is no hidden editorial adjustment.
+- What changes under another weighting, from the same engine (the "If you weigh it differently"
+  section). Each variant has its own c, set so its top player is 98, and the page says so once.
+- What changed from the December 1 edition and why, in plain sentences.
+
+**Required labels and disclosures, on the page:**
+
+- "This is an editorial ranking, not a forecast", and the 548 score is one input among several.
+- The eye test is awards votes and media lists, not film study.
+- There is no registered test: nothing here is validated or predictive.
+- Gaps under about a point mean little (places 20 to 22 were within 0.54 points in December
+  2026).
+- Players are ranked at full health: an absence costs nothing, and the status section names who
+  was out on the edition date, with dates.
+- The criteria were written by the AI models that build 548 (Claude Fable and Claude Opus) and
+  revised once after review. Copy describes the changes themselves; it does not attribute them to
+  an outside reviewer or name one.
+- The stated limits of the criteria (credit share repeats part of Impact; MVP voting carries team
+  success; games missed cost nothing; the 548 score is experimental), the sources by name, and
+  that the photographs are ESPN headshots.
+- The 548 score and 548 impact on the cards: each card carries the tag "experimental, not
+  validated per player", linked to one note above the first card that gives the full labels
+  (`SCORE_LABEL`, `IMPACT_LABEL`, the end-of-2025-26 label, and that the 548 score is one input
+  among several); the method section repeats them. As on `/players`, the full label appears once
+  per page rather than beside every number.
+
+**Never claim:**
+
+- That the ranking is validated, tested or predictive, or that it says who will win a series or
+  a title.
+- That the eye-test pillar is film study or a scouting report.
+- That it is the 548 score's ranking, or that the 548 score ranks players reliably.
+- That it feeds or changes the forecast, the injury model, a seal or the record.
+- That a gap under a point is meaningful, or that one player is clearly better than another on
+  such a gap.
+- That an outside model reviewed, approved or chose the revised criteria.

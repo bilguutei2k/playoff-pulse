@@ -1,6 +1,8 @@
 import { SiteLink } from "@/components/layout/SiteLink";
 import { getLiveState } from "@/lib/live-data/published";
 import { LIVE_MODEL_VERSION, REFERENCE_MODEL_VERSION } from "@/lib/season/params";
+import { V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
+import { referenceVersionsOf } from "@/lib/season/params-v2m-publish";
 import { currentPolicyRevision } from "@/lib/season/policy-revisions";
 
 const REPO_URL = "https://github.com/bilguutei2k/playoff-pulse";
@@ -13,6 +15,7 @@ export const FORECAST_LINKS = [
   { href: "/odds", label: "Odds" },
   { href: "/injuries", label: "Injuries" },
   { href: "/players", label: "Players" },
+  { href: "/top-20", label: "Top 20" },
   { href: "/teams", label: "Teams" },
   { href: "/record", label: "Record" },
   { href: "/how-it-works", label: "How it works" },
@@ -30,6 +33,7 @@ export const ARCHIVE_LINKS = [
 
 /** What each live model is, in a reader's words; any other version shows as it is. */
 const MODEL_WORDS: Record<string, string> = {
+  [V2M_MODEL_VERSION]: "team ratings plus injuries, with a new rule for expected minutes",
   [LIVE_MODEL_VERSION]: "team ratings plus injuries",
   [REFERENCE_MODEL_VERSION]: "team ratings only",
 };
@@ -59,8 +63,7 @@ export async function SiteFooter() {
   const liveState = await getLiveState();
   const version = liveState.modelVersion;
   const revision = currentPolicyRevision(version, liveState.generatedAt);
-  const reference = liveState.referenceModelVersion;
-  const sameModel = reference === version;
+  const references = referenceVersionsOf(liveState);
   return (
     <footer className="mt-12 sm:mt-[72px]">
       <div className="pp-container grid gap-4 pb-12 text-[13px] leading-5 text-ink-2">
@@ -81,10 +84,17 @@ export async function SiteFooter() {
               </SiteLink>
             </>
           ) : null}
-          {sameModel ? null : (
+          {references.length === 0 ? null : (
             <>
-              ; model <span className="whitespace-nowrap">{reference}</span>
-              {MODEL_WORDS[reference] ? ` (${MODEL_WORDS[reference]})` : null} keeps sealing beside it as a reference
+              ; {references.length > 1 ? "models" : "model"}{" "}
+              {references.map((reference, index) => (
+                <span key={reference}>
+                  {index === 0 ? null : index === references.length - 1 ? " and " : ", "}
+                  <span className="whitespace-nowrap">{reference}</span>
+                  {MODEL_WORDS[reference] ? ` (${MODEL_WORDS[reference]})` : null}
+                </span>
+              ))}{" "}
+              {references.length > 1 ? "keep sealing beside it as references" : "keeps sealing beside it as a reference"}
             </>
           )}
           . Every forecast is in the{" "}

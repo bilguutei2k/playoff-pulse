@@ -18,6 +18,8 @@ import { stageBSummary, type StageBSummary } from "../../../src/lib/season/v2m-r
 
 export const SHADOW_V2M_FILE = (seasonLabel: string) => `site/${seasonLabel}/shadow-v2m.json`;
 export const SHADOW_V2M_LABEL = "In testing: model v2m (v2 with a new rule for expected minutes). Not the published forecast.";
+/** The file's label once v2m is the published model (src/lib/season/published-model.ts). */
+export const PUBLISHED_V2M_LABEL = "Model v2m (v2 with a new rule for expected minutes), the published forecast: its record and its Stage B standing.";
 
 export const isV2mRow = (row: LedgerRow): boolean => row.type !== "result" && row.modelVersion === V2M_MODEL_VERSION;
 
@@ -38,6 +40,8 @@ export type ShadowV2mInput = {
   nameOf: (athleteId: string) => string | undefined;
   marketFor: (gameId: string) => MarketReference | null;
   priorHomeWinRate: number;
+  /** Whether v2m is the published model this run: only the file's label changes. */
+  published?: boolean;
   /** Tests only: v2m's first ET date and stop switch (default: the constants). */
   firstEtDate?: string | null;
   stopEtDate?: string | null;
@@ -116,7 +120,7 @@ export function shadowV2m(input: ShadowV2mInput): ShadowV2mOutput {
     shadow: {
       version: 1,
       modelVersion: V2M_MODEL_VERSION,
-      label: SHADOW_V2M_LABEL,
+      label: input.published ? PUBLISHED_V2M_LABEL : SHADOW_V2M_LABEL,
       firstEtDate: first,
       stopEtDate: stop,
       slate: input.slate,

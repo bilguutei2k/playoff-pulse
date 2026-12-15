@@ -459,3 +459,16 @@ follows PR #50's pattern for v2m, piece by piece.
     byte-identical to `main`'s dry run. On `main` and the branch alike, `verify:live` then fails v4's shadow
     record check ("cannot count more games than v4 sealed"). v4 writes its file in a dry run but not its rows, so
     this happens whenever a dry run falls in a seal window. It predates v2a and is not changed here.
+- **Merge with v2m's publication** (2026-12-15, lead's instruction after PR #51 merged into `main` as 911d950c).
+  From `V2M_PUBLISH_ET_DATE` (2026-12-15) v2m is the published model, and v2a stays a shadow beside it:
+  - `scripts/live/pipeline.ts`: the published ledger that rebuilds `state.json`'s seals and records once v2m is
+    published leaves out v2a's rows, as it does v4's and v5's. v1 and v2 still read the ledger without v2a's rows.
+    v2a still runs last, in its own guard, and its rows are still appended last.
+  - `scripts/live/site-files.ts`: v2a is a shadow in both sets, before and after v2m's publication. Its rows are
+    never in the day and month files.
+  - `scripts/verify/live-checks.ts`: v2a's rows are never among the published rows, whether or not v2m is
+    published.
+  - Pages: the game page's in-testing line compares v2a with the displayed published seal. From Dec 15 that is
+    v2m's, so the line shows only the status-weight difference. The record page shows v2a's section after #51's
+    sections. No copy changed; nothing in v2a's copy names v2 as the published model.
+  - v2a's registration, parameters, engine, gate and first date (2026-12-16) are unchanged.

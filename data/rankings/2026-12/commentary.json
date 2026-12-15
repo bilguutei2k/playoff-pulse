@@ -1,0 +1,198 @@
+{
+  "edition": "2026-12",
+  "standfirst": "Twenty players, one question, and the arithmetic behind every place: three seasons of impact numbers, plain production, playoff records, and the judgment of voters and writers.",
+  "intro": [
+    "The question is narrow on purpose. At full health, which 20 players would you most want for a playoff series this season? Not careers, not contracts, not who will be best in 2030. A player who is hurt today is ranked as if he were healthy; the Status section says who is out.",
+    "Each player has a score, and 50 is an average rotation player. The score is a sum you can check on every card: impact metrics from three independent families, plain production, winning (team success he can be credited with, playoff series won, and whether his play held up in the playoffs), and an eye test made of awards votes and six preseason media lists. Recent seasons count most.",
+    "Three players are far ahead of the rest: 0.08 points separate the first two, and nine points separate third from fourth. From 16th to 22nd, seven players sit within 1.7 points of each other. Where this list disagrees with the people who watch the games for a living, the page says so and shows why."
+  ],
+  "changes": [
+    "This edition uses revised criteria, written after a review of the first edition's method, and data through December 12. Five rules changed. Scores are rescaled for the new weights, so compare ranks between editions, not scores.",
+    "The trait panel is gone. In the December 1 edition two language models graded each player on a set of traits from a stat sheet, worth 12 of the 100 points of weight. It was the one input on the page a reader could not check, and it decided places, first place among them. Its weight went to parts that can be checked: Impact rises from 37 to 41, Production from 10 to 16, awards votes from 7 to 9 and media lists from 6 to 11.",
+    "Team quality is no longer counted twice. Credited team success multiplies a team's results by each player's share of the credit. That share used to come from raw ratings, which run high for everyone on a good team, so a strong team's quality reached its players through its results and again through their ratings. Each rating is now measured against the team's own minutes-weighted average before the share is taken, so on a deep, good team the credit goes mostly to the players who lift it above its own level.",
+    "The age curve is scaled. The first edition moved every impact metric's older seasons by the same number of points, set for the 548 box rating, which moved metrics with a wide spread too little and metrics with a narrow spread too much. Each metric's adjustment is now scaled to its own spread in the pool.",
+    "\"At full health\" now means what it says. The first edition charged players for games missed over three seasons and added a charge for anyone out more than six weeks. The question asks who you would want at full health, so neither charge remains. The Status section lists who is out, with dates, and one of the alternative weightings further down puts the charges back.",
+    "Playoff lift counts for less. Whether a player beat his expected playoff numbers is measured on small samples, so it now carries 4 points of weight instead of 8 and needs 1,000 playoff minutes to count in full instead of 500.",
+    "The net effect on the 20: Franz Wagner, Alperen Sengun, LaMelo Ball and Jamal Murray come in; Derrick White, Chet Holmgren, Scottie Barnes and OG Anunoby drop out. Gilgeous-Alexander passes Jokic for second. Wembanyama stays first."
+  ],
+  "players": {
+    "5104157": {
+      "kicker": "Thirty-one a night, and still the best defender",
+      "body": "At 22 he is first in the plus-minus and hybrid impact families and second in the box family. Last season brought a unanimous Defensive Player of the Year award and a trip to the Finals, lost 4-1 to New York. This one has brought 31.6 points, 12.3 rebounds and 3.6 blocks a game for a 20-5 San Antonio team. He is listed questionable with a left hip contusion on the December 13 injury report.",
+      "why": "First in Impact, where his 23.76 points are 3.81 more than anyone else's. Gilgeous-Alexander is first in the other three pillars and finishes 0.08 behind; Impact alone keeps Wembanyama ahead."
+    },
+    "4278073": {
+      "kicker": "First in three pillars of four",
+      "body": "He leads the pool in Production, Winning and the eye test, on the strength of a title in 2025, a seven-game conference final in 2026 and MVP vote shares of 0.913 and 0.939 in those two seasons. This season is quieter: 31.3 points on 57.0 percent true shooting, down from 66.5, and a BPM of 6.8 after 11.7, for a 12-12 Oklahoma City team without Jalen Williams and Chet Holmgren since late October.",
+      "why": "Third in Impact (16.97) but first in Winning by 3.34 points, with 11.13 points of credited team success. His lead over Jokic in Winning (4.02 points) outweighs Jokic's in Impact (2.98), which takes him from third on December 1 to second."
+    },
+    "3112335": {
+      "kicker": "A step down from historic, and still third",
+      "body": "First in the box family and second in plus-minus. Last season's 27.7 points, 12.9 rebounds and 10.7 assists on 67.0 percent true shooting drew a 0.634 MVP vote share. This season it is 23.8, 10.7 and 8.9 for a 13-10 Denver team, with his BPM at 7.7 after 14.2. Denver went out to Minnesota 4-2 in the first round in the spring.",
+      "why": "Second in Impact (19.95) and third in Production, Winning and the eye test. Second on December 1, he is now 2.04 behind Gilgeous-Alexander and 9.03 ahead of Doncic."
+    },
+    "3945274": {
+      "kicker": "Thirty-six points a night",
+      "body": "35.9 points, 7.9 assists and 6.7 rebounds a game for an 18-6 Lakers team. Second in the hybrid family and third in the box family, but 22nd in plus-minus: lineups with him have done worse than his box score predicts (a 548 on-court part of -1.02 this season, -1.51 last). He missed the Lakers' last game, on a right calf contusion.",
+      "why": "Fourth in Impact (15.50) and second in Production (6.30). Nine points behind Jokic and 3.80 ahead of Antetokounmpo."
+    },
+    "3032977": {
+      "kicker": "No impact family doubts him",
+      "body": "27.9 points, 12.6 rebounds and 5.2 assists on 63.4 percent true shooting for a 16-8 Miami team. Fifth in the box family, fourth in plus-minus, fifth in the hybrid family. Last season he played 36 games and drew no awards votes; his All-NBA season of 2024-25 still counts.",
+      "why": "Fourth in Production and the eye test, fifth in Impact. Winning is his weakest pillar (11th, 4.75): he has not won a playoff series in the three springs counted."
+    },
+    "4065648": {
+      "kicker": "All the way back",
+      "body": "Sixteen games last season; 22 so far in this one, at 26.3 points, 7.2 rebounds and 6.7 assists for a 16-8 Boston team. Seventh in the box family and ninth in the hybrid family. The 2024 title and his All-NBA season of 2024-25 still count, discounted for age.",
+      "why": "Fourth in Winning (8.09), including 1.34 points of playoff lift, the most of anyone in the top ten. Ninth in Impact (9.86)."
+    },
+    "3975": {
+      "kicker": "Seventy-three percent true shooting at 38",
+      "body": "In 13 games and 27 minutes a night he is scoring 28.6 points on 73.5 percent true shooting, with a BPM of 14.7. The three impact families agree on him (11th, ninth and eighth), and the 548 score has him third in the pool today. Thirteen games is a small sample, and the method pulls it toward his longer record.",
+      "why": "Seventh in Impact (11.28) and fifth in Production (5.05). The eye test (12th) and Winning (eighth) keep him 1.92 points behind Tatum."
+    },
+    "6450": {
+      "kicker": "Two games, ranked at full health",
+      "body": "He has played two games this season and none since October 23. Last season he played 65, scoring 27.9 points on 62.9 percent true shooting with a 0.554 All-NBA vote share. At full health he is sixth in Impact, and the plus-minus and hybrid families (seventh and sixth) back the box score.",
+      "why": "Ranked at full health, as the question asks: sixth in Impact (11.56), 12th in Winning, 13th in the eye test. Ninth on December 1."
+    },
+    "4432166": {
+      "kicker": "All-NBA last season, out since November 22",
+      "body": "24.2 points and 8.3 assists a game for a 15-8 Detroit team before right knee tendinopathy stopped him. Last season brought 23.9 points, 9.9 assists, a 0.828 All-NBA vote share and MVP votes. Eighth in the box family and in the eye test.",
+      "why": "Up from 12th. Measuring credit against Detroit's own average moves him from 11th to ninth: more of Detroit's results run through him than through its depth. Eleventh in Impact (9.31)."
+    },
+    "4396993": {
+      "kicker": "Seven games back from a lost season",
+      "body": "He missed all of last season and has played seven games of this one: 20.9 points and 8.0 assists on 64.7 percent true shooting, with a BPM of 9.7, for a 9-15 Indiana team. The box family has him sixth; the plus-minus family 76th. He is questionable with right calf soreness on the December 13 report.",
+      "why": "Eighth in Impact and Production, ninth in Winning, where the 2025 run to the seventh game of the Finals is worth 1.37 points of playoff resume. Up from 13th on December 1."
+    },
+    "3934672": {
+      "kicker": "Seven series in three springs",
+      "body": "New York won the 2026 title losing three games in four rounds, the last of them a 4-1 Finals over San Antonio. He has won seven playoff series in the three springs counted. This season: 25.6 points and 6.0 assists on 53.4 percent true shooting for a 13-12 team.",
+      "why": "Sixth in Production and in Winning, where series won are worth 2.50 points. Impact is 29th: the plus-minus family has him 83rd."
+    },
+    "4594268": {
+      "kicker": "Four games, then the knee",
+      "body": "33.3 points a game over four games before right knee arthroscopy on October 29. Minnesota are 19-7. Last season he scored 28.8 in 61 games, and in 2024-25 he drew a 0.636 All-NBA vote share. Ninth in the box family, 87th in plus-minus.",
+      "why": "Ranked at full health: seventh in the eye test, tenth in Winning, 17th in Impact. Fourteenth on December 1."
+    },
+    "3908809": {
+      "kicker": "Two Game 7s, then a sweep",
+      "body": "Cleveland won two seven-game series in the spring, against Toronto and Detroit, and were swept by New York in the conference final. This season: 25.6 points and 5.1 assists on 60.2 percent true shooting for a 10-15 team. Fourteenth in the hybrid family, 15th in the box family.",
+      "why": "Seventh in Production and 15th in Impact. 0.63 behind Edwards and 0.45 ahead of Towns."
+    },
+    "3136195": {
+      "kicker": "Eight series won, and the most playoff lift here",
+      "body": "21.6 points and 13.2 rebounds on 64.4 percent true shooting, with an EPM of 4.46, for New York this season. He has won eight playoff series in three springs, two with Minnesota and six with New York. Seventeenth in the plus-minus family, 11th in the hybrid family.",
+      "why": "Fifth in Winning (7.17), with 1.64 points of playoff lift, the most in the top 20. Eighth on December 1. Production now carries 16 points of weight instead of 10, and he is 37th in it; under the old playoff-lift rule he would be 13th."
+    },
+    "4431678": {
+      "kicker": "The scorer the new weights favour",
+      "body": "24.6 points and 5.4 assists in 35.3 minutes for an 18-8 Philadelphia team, after 28.3 points last season. Fourteenth in the box family, 78th in plus-minus. Philadelphia beat Boston in seven games in the first round in the spring and were swept by New York.",
+      "why": "Production now carries 16 points of weight instead of 10, and he is 13th in it. Up from 19th on December 1, and 0.82 ahead of Durant."
+    },
+    "3202": {
+      "kicker": "Sixty-six percent true shooting at 38",
+      "body": "21.3 points on 66.5 percent true shooting for a 19-5 Houston team. The hybrid family (27th) and his EPM of 4.26 rate him higher than the box family does (54th). Houston lost to the Lakers in six games in the first round in the spring.",
+      "why": "Fourteenth in the eye test and 18th in Production. Sixteenth on December 1 and 16th now."
+    },
+    "4566434": {
+      "kicker": "Sixth in plus-minus, 44th on the lists",
+      "body": "24.7 points, 6.7 rebounds and 7.7 assists a game, up from 20.6, 5.2 and 3.3 in a 34-game season last year. Lineups with him win their minutes: sixth in the plus-minus family, with a 548 on-court part of 2.65. The media lists put him 44th.",
+      "why": "Thirteenth in Impact (8.83), up from 22nd overall on December 1. The eye test, 31st, is his weakest pillar."
+    },
+    "4871144": {
+      "kicker": "Twenty-two, nine and seven",
+      "body": "22.6 points, 9.1 rebounds and 7.3 assists on 62.8 percent true shooting, with a BPM of 8.2, for a 19-5 Houston team. Tenth in the box family, 71st in plus-minus. At 24 he has played two playoff series, both lost.",
+      "why": "Fourteenth in Winning, with 4.45 points of credited team success, the most of anyone from ninth to 20th. Twenty-fourth on December 1."
+    },
+    "4432816": {
+      "kicker": "Never a playoff game, and still in",
+      "body": "Traded to Minnesota in the summer, he is at 17.3 points and 5.7 assists in 28.5 minutes a game, after 20.1 and 7.1 last season. All three impact families have him in the top 30 (12th, 28th and 15th). He has never played a playoff game, and he has been out since November 25 with a left ankle sprain.",
+      "why": "Fourteenth in Impact, counted at 97 percent because he plays fewer than 30 minutes a night. Twenty-sixth on December 1; now 0.10 ahead of Murray."
+    },
+    "3936299": {
+      "kicker": "Twentieth, by 0.48",
+      "body": "25.9 points on 65.2 percent true shooting this season, with an EPM of 4.5, for a 13-10 Denver team. The playoff record cuts against him: his playoff BPM has come in below expectation, worth -1.00 points, the lowest in the top 20.",
+      "why": "Twelfth in Production. The lighter playoff-lift weight is what keeps him in: under the old lift rule he would be 22nd. 0.48 points ahead of Holmgren."
+    }
+  },
+  "justMissed": {
+    "4433255": "0.48 points out, and credit share is what moved him. Measured against Oklahoma City's own average, on a deep roster led by Gilgeous-Alexander, his credited team success is 1.51 points; under the old share it would be 1.92 and he would be 18th. Tenth in Impact and eighth in plus-minus, 90th in Production.",
+    "4433134": "Playoff lift now has half the weight and needs twice the minutes. His one run in the window, 273 minutes against Cleveland in 2026, earns 0.85 points instead of 1.92 under the old rule, which would have him 19th. He is scoring 29.0 points a game this season, up from 18.1.",
+    "3078576": "Fifteenth on December 1, when the trait panel added 3.17 points to his score. Without it he is 23rd, 1.48 points out. The numbers that remain still like him: 13th in the pool by 548 score and 11th in the plus-minus family. The box family (39th) and the media lists (43rd) do not.",
+    "6442": "Back after missing all of last season, scoring 20.2 for a 13-10 Dallas team. Twelfth in the plus-minus family; his one playoff run in the window, to the 2024 Finals, came in below expectation (-0.76 points).",
+    "1966": "At 41, and now in Philadelphia, 17.7 points, 6.7 rebounds and 6.5 assists. Fifteenth in the eye test and 16th in Production; the plus-minus family has him 172nd.",
+    "4683021": "Tenth in the pool by 548 score: 24.0 points, 7.3 rebounds and 6.2 assists on 60.7 percent true shooting for a 15-10 Portland team. One playoff series in the window, lost 4-1 to San Antonio. Up from 34th on December 1.",
+    "3059318": "19.3 points and 9.1 rebounds in 19 games, down from 26.9 points last season. Ranked at full health, he is up from 36th on December 1, after 19 games in 2024-25 and 38 in 2025-26.",
+    "4066261": "Thirteenth in the hybrid family, with a 548 on-court part of 1.98 this season, 18.8 points and 1.8 steals. Miami have not won a playoff series in the window, which leaves his Winning pillar 45th.",
+    "5041939": "At 19: 25.2 points, 6.5 rebounds, 7.0 assists and 2.1 steals, with his BPM up from 1.4 to 7.3. A season and a quarter is thin evidence, and the method pulls it toward average.",
+    "6606": "At 36, after missing all of last season, 20.9 points in 18 games for Portland, and 59th on the media lists. Out since November 25 with a right calf injury. Up from 45th on December 1."
+  },
+  "omissions": [
+    {
+      "athleteId": "3917376",
+      "note": "15th on the media lists, with a 0.768 All-NBA vote share and MVP votes last season. Impact has him 114th: the plus-minus family ranks him 212th, and lineups with him have done worse than his box score predicts (548 on-court part -2.25 this season, -2.15 last). No one on the page divides the watchers and the numbers more."
+    },
+    {
+      "athleteId": "3934719",
+      "note": "20th on December 1, now 43rd. Two changes cost him: the trait panel, which had added 3.83 points, is gone, and his playoff lift of 2.24 points would be 3.82 under the old rule. He is 121st in Production."
+    },
+    {
+      "athleteId": "4432158",
+      "note": "21st on December 1, now 32nd. He is 20th in Winning but 45th in Impact and 64th in Production, and under the old playoff-lift rule he would be 28th. The 548 on-court part is -0.49 this season."
+    },
+    {
+      "athleteId": "3136193",
+      "note": "19th on the media lists and 14th in Production, but Impact is 49th, Phoenix were swept in both of his playoff series in the window, and the Suns are 10-14."
+    },
+    {
+      "athleteId": "4593803",
+      "note": "Out since October 25 with a broken left fibula. Ranked at full health he is still 34th: 22nd in the box family but 170th in plus-minus, over 33 games last season and three this one."
+    }
+  ],
+  "disagreements": [
+    "At the top there is little argument. Taken together, the six media lists have the same five players as this ranking: Wembanyama, Jokic, Gilgeous-Alexander, Doncic, Antetokounmpo. Here Gilgeous-Alexander is second and Jokic third.",
+    "Below that the formula leans toward impact numbers over reputation. It ranks higher players whose impact numbers run ahead of their profile: Franz Wagner (17th here, 44th on the lists), LaMelo Ball (19th, 37th), Alperen Sengun (18th, 31st), Tyrese Haliburton (10th, 17th). It ranks lower scorers whose lineup numbers trail their box scores: Jaylen Brown (37th, 15th), Devin Booker (31st, 19th), Anthony Edwards (12th, 6th), Jalen Brunson (11th, 7th).",
+    "Taking out the trait panel moved the list toward what can be checked. The four players who drop out of the 20 since December 1 had all been helped by it, and the four who come in had all been marked down by it. Not every move is the panel's, though: Holmgren falls on credit share and Barnes on playoff lift, and the alternative weightings further down undo those changes one at a time.",
+    "Neither side is the answer key. Media lists reward reputation and last season's story. These numbers reward what lineups did, in samples that are sometimes small. Where the two disagree by 20 places, the fair reading is that the player is hard to rate."
+  ],
+  "statusNotes": [
+    {
+      "athleteId": "3945274",
+      "note": "Right calf contusion. Last played December 6; missed the Lakers' one game since."
+    },
+    {
+      "athleteId": "6450",
+      "note": "Left knee; last played October 23 and has missed 21 straight team games. Assigned to Raptors 905 for practice time on December 9, with a return reported for the coming weeks and no date."
+    },
+    {
+      "athleteId": "4432166",
+      "note": "Right knee tendinopathy; last played November 22 and has missed seven straight team games. Reported on December 10 to need at least two more weeks."
+    },
+    {
+      "athleteId": "4594268",
+      "note": "Right knee arthroscopy on October 29; last played October 26 and has missed 22 straight team games. Reported recovery of up to two months, which points to late December."
+    },
+    {
+      "athleteId": "4432816",
+      "note": "Left ankle sprain; last played November 25 and has missed seven straight team games."
+    },
+    {
+      "athleteId": "4433255",
+      "note": "Small tear in the right patellar tendon; last played October 25 and has missed 21 straight team games. Expected back 8 to 10 weeks from October 30, between December 25 and January 8."
+    },
+    {
+      "athleteId": "6606",
+      "note": "Right calf; last played November 25 and has missed seven straight team games."
+    },
+    {
+      "athleteId": "4593803",
+      "note": "Broken left fibula and dislocated ankle on October 25, surgery on October 28; to be re-evaluated before the end of the regular season. He has not been ruled out for the season."
+    },
+    {
+      "athleteId": "3917376",
+      "note": "Left hamstring; last played November 25 and has missed seven straight team games."
+    }
+  ]
+}

@@ -320,12 +320,12 @@ describe("served pages", SLOW, () => {
     expect(result.status, result.stderr).toBe(0);
     expect(result.logged.site.probeAll).toBe(true);
     const pages = result.logged.site.pages;
-    expect(pages).toHaveLength(28);
-    expect(new Set(pages.map((page) => page.path))).toEqual(new Set(["/", "/odds", "/injuries", "/players", "/teams", "/record", "/how-it-works", "/about", "/retrospective", "/snapshot", "/evidence", "/methodology", "/lab", expect.stringMatching(/^\/games\/\d{4}-\d{2}-\d{2}$/)]));
-    expect(pages.filter((page) => page.kind === "rsc")).toHaveLength(14);
+    expect(pages).toHaveLength(30);
+    expect(new Set(pages.map((page) => page.path))).toEqual(new Set(["/", "/odds", "/injuries", "/players", "/top-20", "/teams", "/record", "/how-it-works", "/about", "/retrospective", "/snapshot", "/evidence", "/methodology", "/lab", expect.stringMatching(/^\/games\/\d{4}-\d{2}-\d{2}$/)]));
+    expect(pages.filter((page) => page.kind === "rsc")).toHaveLength(15);
     const served = requests.filter((request) => request.path !== "/api/live/health");
-    expect(served.filter((request) => request.rsc === "1")).toHaveLength(14);
-    expect(served.filter((request) => request.rsc === null)).toHaveLength(14);
+    expect(served.filter((request) => request.rsc === "1")).toHaveLength(15);
+    expect(served.filter((request) => request.rsc === null)).toHaveLength(15);
     expect(result.stdout).toContain("No alerts.");
   });
 
