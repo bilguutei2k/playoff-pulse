@@ -25,7 +25,7 @@ export function SeedGrid({
   const [query] = useQueryState(ODDS_DEFAULT, parseOddsQuery, serializeOddsQuery);
   const shown = query.view === "League" ? grids : grids.filter((grid) => grid.conference === query.view);
   return (
-    <div className="grid gap-y-10">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-y-10">
       {shown.map((grid) => (
         <ConferenceGrid key={grid.conference} grid={grid} exact={exact} titled={shown.length > 1} />
       ))}
