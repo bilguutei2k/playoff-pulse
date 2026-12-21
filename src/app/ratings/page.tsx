@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import { SiteLink } from "@/components/layout/SiteLink";
+import { PageStamp } from "@/components/live/FreshnessGuard";
+import { RatingsTable } from "@/components/live/RatingsTable";
+import { TeamsTabs } from "@/components/live/TeamsTabs";
+import { Ticker } from "@/components/live/Ticker";
+import { getLiveState, getOddsHistory } from "@/lib/live-data/published";
+import type { SeasonPhase } from "@/lib/season/types";
+import { formatDateTimePt } from "@/lib/utils/dates";
+import { ratingsView } from "@/lib/view/ratings";
+import { RATINGS_DESCRIPTION, RATINGS_INTRO, RATINGS_TITLE, ratingsNotes } from "@/lib/view/ratings-copy";
+
+export const metadata: Metadata = {
+  title: "NBA team ratings",
+  description: RATINGS_DESCRIPTION,
+  alternates: { canonical: "/ratings" },
+};
+
+const PHASE_LABELS: Record<SeasonPhase, string> = {
+  "regular-season": "Regular season",
+  "play-in": "Play-in tournament",
+  playoffs: "Playoffs",
+  complete: "Season complete",
+};
+
+export default async function RatingsPage() {
+  const [liveState, oddsHistory] = await Promise.all([getLiveState(), getOddsHistory()]);
+  const { forecast, generatedAt, seasonLabel } = liveState;
+  const view = ratingsView(liveState, oddsHistory);
+
+  return (
+    <>
+      <Ticker />
+      <PageStamp generatedAt={generatedAt} />
+      <TeamsTabs current="ratings" />
+      <main className="pp-container pb-4 pt-7 sm:pt-11">
+        <header>
+          <h1 className="headline text-32 sm:text-46">{RATINGS_TITLE}</h1>
+          <p className="mt-2.5 text-15 text-ink-2 sm:text-[16px]">
+            {seasonLabel} · {PHASE_LABELS[forecast.phase]} · ratings as of {formatDateTimePt(generatedAt)}
+          </p>
+          <p className="mt-2 max-w-3xl text-14 text-ink-2">{RATINGS_INTRO}</p>
+        </header>
+
+        <section aria-label="Ratings table" className="mt-7">
+          <RatingsTable view={view} exact={forecast.phase !== "regular-season"} />
+        </section>
+
+        <section aria-labelledby="reading-title" className="mt-12 sm:mt-14">
+          <div className="sh">
+            <h2 id="reading-title">Reading the ratings</h2>
+            <SiteLink href="/how-it-works#ratings">How the rating works</SiteLink>
+          </div>
+          <div className="grid gap-x-12 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
+            {ratingsNotes(view).map(({ lead, text }) => (
+              <p key={lead} className="text-14 leading-[1.5] text-ink-2">
+                <b className="text-ink">{lead}</b> {text}
+              </p>
+            ))}
+          </div>
+        </section>
+      </main>
+    </>
+  );
+}

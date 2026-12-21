@@ -1,0 +1,75 @@
+// Every sentence the ratings page prints about its numbers, in one place, so
+// tests/ratings-claims.test.ts can hold them to docs/claims-ledger.md ("548 rating on the
+// Elo scale"). Numbers come from src/lib/view/ratings.ts.
+
+import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
+import { formatShortDay } from "@/lib/utils/dates";
+import type { RatingsView } from "@/lib/view/ratings";
+import { formatEloChange } from "@/lib/view/rating-format";
+
+export const RATINGS_TITLE = "Team ratings";
+
+export const RATINGS_DESCRIPTION =
+  "All 30 NBA teams rated on the Elo scale: the 548 rating at full strength and with current injuries, its likely range, and how it has moved this season.";
+
+export const RATINGS_INTRO = `How good each team is, on the Elo scale: ${ELO_AVERAGE} is an average team at full strength, and ${ELO_PER_POINT} points here is one point per game. It is the rating 548's forecasts start from, on a scale many readers already know.`;
+
+export const LEGEND = {
+  full: "Full strength",
+  now: "Now",
+  /** Follows `now` from 640 px; the note under the table says it at every width. */
+  nowDetail: ", with current absences",
+  range: "Likely range",
+} as const;
+
+export const RATING_HINT = `The 548 rating at full strength: the model's estimate of the team with everyone available, updated after every game day. ${ELO_AVERAGE} is an average team and ${ELO_PER_POINT} points is one point per game. In grey, the same rating in points per game.`;
+
+export const NOW_HINT =
+  "The rating with current absences taken off, as the season odds count them; in grey, what they take off. A team's next game can count others once its NBA report is filed: its team page shows that game's number.";
+
+export function change7Hint(since: string | null): string {
+  return since ? `Change in the full-strength rating since ${formatShortDay(since)}.` : "Not available yet: it needs a rating published a week ago.";
+}
+
+export function seasonHint(since: string): string {
+  return `The full-strength rating as published each day since ${formatShortDay(since)}. Every line has the same scale, centered on the team's own range, so a steeper line is a bigger move. When the published model changed, the line carries that change too.`;
+}
+
+export const TITLE_HINT = "Chance of winning the championship";
+
+/** A note under the table: a bold lead-in, then the text. */
+export type RatingsNote = { lead: string; text: string };
+
+/** The notes that apply to today's numbers; one whose numbers are missing is left out. */
+export function ratingsNotes(view: Pick<RatingsView, "band" | "pairGap" | "modeled" | "nowAverage" | "cost">): RatingsNote[] {
+  const notes: RatingsNote[] = [];
+  const { band, pairGap, modeled, nowAverage, cost } = view;
+  if (band && pairGap !== null) {
+    const width = band.low === band.high ? `±${band.low}` : `±${band.low} to ±${band.high}`;
+    notes.push({
+      lead: "The likely range",
+      text: `is one standard deviation either side of the rating, about two chances in three, measured against the league average. Today that is ${width}, so teams within about ${pairGap} points of each other are not reliably ordered.`,
+    });
+  }
+  if (modeled && nowAverage !== null && cost) {
+    const spread = `from ${formatEloChange(cost.least.elo)} (${cost.least.code}) to ${formatEloChange(cost.most.elo)} (${cost.most.code}) today`;
+    notes.push({
+      lead: "Now",
+      text: `takes off the points the season odds count for players currently out, ${spread}. Full strength is a hypothetical for every team, so the league average now is ${nowAverage}, not ${ELO_AVERAGE}. A team's next game can count others once its NBA report is filed; its team page shows that game's number.`,
+    });
+  }
+  notes.push({
+    lead: "Not game odds.",
+    text: "The rating is the model's estimate, not a measurement, and it is for display only: no forecast changes with it. 548 does not compute game odds from this number; a game's forecast also counts home court, rest and the injury report.",
+  });
+  return notes;
+}
+
+/** Under the table on phones, where the headings have no room for their hints. */
+export function phoneKey(view: Pick<RatingsView, "modeled" | "change7Since">): string {
+  const grey = `In grey: the rating in points per game${view.modeled ? ", and what current absences take off" : ""}.`;
+  return view.change7Since ? `${grey} 7 days is the change since ${formatShortDay(view.change7Since)}.` : grey;
+}
+
+/** Under the table below 1024 px, which has no title column. */
+export const NARROW_NOTE = "Title odds are on each team's page.";

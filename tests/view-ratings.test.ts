@@ -1,0 +1,219 @@
+// The ratings page's numbers. Expected values were worked out by a separate Python script
+// from the same fixture (the state published 2026-12-21), not read off this code.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { addDays } from "@/lib/season/dates";
+import type { OddsHistoryFile } from "@/lib/season/odds-history";
+import { change7Baseline, homeCourt, ratingsAxis, ratingsView, type RatingsState } from "@/lib/view/ratings";
+import { change7Hint, phoneKey, ratingsNotes } from "@/lib/view/ratings-copy";
+import { ratingRanks } from "@/lib/view/teams";
+
+const state = JSON.parse(readFileSync(new URL("./fixtures/ratings-state-2026-12-21.json", import.meta.url), "utf8")) as RatingsState;
+const SPURS = "24";
+const BUCKS = "15";
+
+/** A history of the given dates: every team at `rating(date index)` points per game. */
+function history(dates: string[], rating: (index: number) => number = () => 0): OddsHistoryFile {
+  const teamIds = state.teamOrder;
+  const matrix = dates.map((_, index) => teamIds.map(() => rating(index)));
+  return {
+    version: 1,
+    season: state.season,
+    seasonLabel: "2026-27",
+    teamIds,
+    dates,
+    makePlayoffs: matrix,
+    topSix: matrix,
+    playIn: matrix,
+    champion: matrix,
+    projectedWins: matrix,
+    rating: matrix,
+  };
+}
+
+/** `count` consecutive dates ending `gap` days before the slate. */
+const datesEnding = (gap: number, count: number) => Array.from({ length: count }, (_, index) => addDays(state.slateEtDate, index - gap - count + 1));
+
+const rowOf = (view: ReturnType<typeof ratingsView>, teamId: string) => view.rows.find((row) => row.teamId === teamId)!;
+
+describe("the ratings table's numbers", () => {
+  const view = ratingsView(state, null);
+
+  it("puts each published rating on the Elo scale", () => {
+    expect(rowOf(view, SPURS)).toMatchObject({ name: "San Antonio Spurs", conference: "West", rank: 1, elo: 1665, band: 42, eloNow: 1585, cost: -80 });
+    expect(rowOf(view, "2")).toMatchObject({ rank: 2, elo: 1650, band: 43, eloNow: 1597, cost: -53 });
+    expect(rowOf(view, "28")).toMatchObject({ elo: 1557, band: 44, eloNow: 1366, cost: -191 });
+    expect(rowOf(view, "6")).toMatchObject({ elo: 1522, band: 45, eloNow: 1422, cost: -100 });
+    expect(rowOf(view, BUCKS)).toMatchObject({ rank: 29, elo: 1299, eloNow: 1188, cost: -111 });
+    expect(rowOf(view, "23")).toMatchObject({ rank: 30, elo: 1290, eloNow: 1266, cost: -24 });
+  });
+
+  it("lists all 30 from best to worst, ranked by the unrounded rating", () => {
+    expect(view.rows).toHaveLength(30);
+    expect(view.rows.map((row) => row.rank)).toEqual(Array.from({ length: 30 }, (_, index) => index + 1));
+    const ranks = ratingRanks(state.forecast.teams);
+    for (const row of view.rows) expect(row.rank).toBe(ranks[row.teamId]);
+  });
+
+  it("averages 1500 at full strength, and says what it averages now", () => {
+    expect(view.rows.reduce((sum, row) => sum + row.elo, 0) / 30).toBeCloseTo(1500, 0);
+    expect(view.nowAverage).toBe(1411);
+  });
+
+  it("prints a charge that adds up to the printed numbers", () => {
+    for (const row of view.rows) expect(row.elo + row.cost!).toBe(row.eloNow);
+  });
+
+  it("summarizes the likely ranges and the absence charges", () => {
+    expect(view.band).toEqual({ low: 42, high: 45 });
+    expect(view.pairGap).toBe(60);
+    // Brooklyn and Sacramento both print −24; the smaller unrounded charge is named.
+    expect(view.cost!.least.elo).toBe(-24);
+    expect(view.cost!.most).toEqual({ code: "TOR", elo: -191 });
+  });
+
+  it("reads home court from the same state", () => {
+    expect(homeCourt(state)!.points).toBeCloseTo(1.504, 3);
+    expect(homeCourt(state)!.elo).toBe(33);
+    expect(homeCourt({ teamOrder: state.teamOrder, ratings: { mean: state.ratings.mean.slice(0, 30), cov: [] } })).toBeNull();
+  });
+});
+
+describe("the axis", () => {
+  it("holds every mark, ends on a multiple of 50 and has a tick each 100", () => {
+    const { axis, rows } = ratingsView(state, null);
+    expect(axis).toEqual({ domain: [1150, 1750], ticks: [1200, 1300, 1400, 1500, 1600, 1700] });
+    for (const { elo, band, eloNow } of rows) {
+      for (const mark of [elo - band!, elo + band!, eloNow!]) {
+        expect(mark).toBeGreaterThanOrEqual(axis.domain[0]);
+        expect(mark).toBeLessThanOrEqual(axis.domain[1]);
+      }
+    }
+  });
+
+  it("never shows less than 1200 to 1700, and widens for an outlier", () => {
+    expect(ratingsAxis([{ elo: 1500, band: 40, eloNow: 1450 }])).toEqual({ domain: [1200, 1700], ticks: [1200, 1300, 1400, 1500, 1600, 1700] });
+    expect(ratingsAxis([{ elo: 1790, band: 45, eloNow: 1049 }])).toEqual({
+      domain: [1000, 1850],
+      ticks: [1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800],
+    });
+    expect(ratingsAxis([]).domain).toEqual([1200, 1700]);
+  });
+});
+
+describe("the 7-day change", () => {
+  it("starts from the last date at least 7 days back, reaching at most 10", () => {
+    const slate = "2026-12-21";
+    expect(change7Baseline(["2026-12-13", "2026-12-14", "2026-12-15"], slate)).toBe("2026-12-14");
+    expect(change7Baseline(["2026-12-12", "2026-12-13", "2026-12-15"], slate)).toBe("2026-12-13");
+    expect(change7Baseline(["2026-12-11", "2026-12-20"], slate)).toBe("2026-12-11");
+    expect(change7Baseline(["2026-12-10", "2026-12-20"], slate)).toBeNull();
+    expect(change7Baseline(["2026-12-18", "2026-12-19", "2026-12-20"], slate)).toBeNull();
+    expect(change7Baseline([], slate)).toBeNull();
+  });
+
+  it("is the difference of the two printed numbers", () => {
+    // Twenty days ending yesterday, every team at +1.0 (1522) until the last six days.
+    const view = ratingsView(state, history(datesEnding(1, 20), (index) => (index < 14 ? 1 : 9)));
+    expect(view.change7Since).toBe("2026-12-14");
+    expect(rowOf(view, SPURS).change7).toBe(1665 - 1522);
+    expect(rowOf(view, BUCKS).change7).toBe(1299 - 1522);
+  });
+
+  it("is left out in the first week", () => {
+    const view = ratingsView(state, history(datesEnding(1, 5)));
+    expect(view.change7Since).toBeNull();
+    expect(view.rows.every((row) => row.change7 === null)).toBe(true);
+    expect(view.spark).not.toBeNull();
+    expect(change7Hint(null)).toMatch(/^Not available yet/);
+    expect(phoneKey(view)).not.toContain("7 days");
+  });
+});
+
+describe("the season line", () => {
+  it("runs from the first published date to today, by calendar day", () => {
+    const dates = ["2026-12-01", "2026-12-02", "2026-12-11"];
+    const view = ratingsView(state, history(dates, (index) => index));
+    expect(view.spark!.since).toBe("2026-12-01");
+    expect(view.spark!.x).toEqual([0, 0.05, 0.5, 1]);
+    expect(rowOf(view, SPURS).spark).toEqual([1500, 1522, 1544, 1665]);
+    // The same units for every team: the widest range fills the height (Sacramento, 1544 to 1290).
+    expect(view.spark!.span).toBe(254);
+  });
+
+  it("uses today's published rating, not the history's own row for today", () => {
+    const view = ratingsView(state, history([...datesEnding(1, 2), state.slateEtDate], () => 20));
+    expect(rowOf(view, SPURS).spark).toEqual([1940, 1940, 1665]);
+  });
+
+  it("keeps a quiet start flat rather than stretching it", () => {
+    const quiet = { ...state, forecast: { ...state.forecast, teams: state.forecast.teams.map((team) => ({ ...team, rating: 0.1 })) } };
+    expect(ratingsView(quiet, history(datesEnding(1, 3))).spark!.span).toBe(50);
+  });
+
+  it("skips a day whose ratings are not all numbers", () => {
+    const file = history(datesEnding(1, 3), (index) => index);
+    file.rating[1] = file.rating[1].map((value, team) => (team === 4 ? NaN : value));
+    expect(rowOf(ratingsView(state, file), SPURS).spark).toEqual([1500, 1544, 1665]);
+    file.rating[2] = file.rating[2].slice(1);
+    expect(rowOf(ratingsView(state, file), SPURS).spark).toEqual([1500, 1665]);
+  });
+});
+
+describe("missing data", () => {
+  it("shows no history when there is none, or it is another season's or lacks a team", () => {
+    const dates = datesEnding(1, 12);
+    const short = history(dates);
+    for (const file of [null, history([]), history([state.slateEtDate]), { ...history(dates), season: 2026 }, { ...short, teamIds: short.teamIds.slice(1) }]) {
+      const view = ratingsView(state, file);
+      expect(view.spark).toBeNull();
+      expect(view.change7Since).toBeNull();
+      expect(view.rows.every((row) => row.spark === null && row.change7 === null)).toBe(true);
+      expect(rowOf(view, SPURS).elo).toBe(1665);
+    }
+  });
+
+  it("has no Now while the model does not count absences", () => {
+    const view = ratingsView({ ...state, injury: null }, null);
+    expect(view.modeled).toBe(false);
+    expect(view.rows.every((row) => row.eloNow === null && row.cost === null)).toBe(true);
+    expect(view.nowAverage).toBeNull();
+    expect(view.cost).toBeNull();
+    expect(ratingsNotes(view).map((note) => note.lead)).toEqual(["The likely range", "Not game odds."]);
+    expect(phoneKey(view)).not.toContain("absences");
+  });
+
+  it("leaves one team's Now blank and says nothing about the league's", () => {
+    const currentRatings = Object.fromEntries(Object.entries(state.currentRatings).filter(([teamId]) => teamId !== BUCKS));
+    const view = ratingsView({ ...state, currentRatings }, null);
+    expect(rowOf(view, BUCKS)).toMatchObject({ elo: 1299, eloNow: null, cost: null });
+    expect(rowOf(view, SPURS).eloNow).toBe(1585);
+    expect(view.nowAverage).toBeNull();
+    expect(view.cost).toBeNull();
+  });
+
+  it("drops the likely range when the covariance is unusable", () => {
+    for (const cov of [[], state.ratings.cov.slice(1), state.ratings.cov.map((value, index) => (index === 40 ? NaN : value))]) {
+      const view = ratingsView({ ...state, ratings: { ...state.ratings, cov } }, null);
+      expect(view.band).toBeNull();
+      expect(view.pairGap).toBeNull();
+      expect(view.rows.every((row) => row.band === null)).toBe(true);
+      expect(ratingsNotes(view).map((note) => note.lead)).toEqual(["Now", "Not game odds."]);
+    }
+  });
+});
+
+describe("the notes", () => {
+  it("state today's numbers", () => {
+    const [range, now, odds] = ratingsNotes(ratingsView(state, null)).map(({ lead, text }) => `${lead} ${text}`);
+    expect(range).toContain("Today that is ±42 to ±45, so teams within about 60 points of each other are not reliably ordered.");
+    expect(now).toMatch(/from −24 \((?:BKN|SAC)\) to −191 \(TOR\) today/);
+    expect(now).toContain("the league average now is 1411, not 1500");
+    expect(odds).toContain("548 does not compute game odds from this number");
+  });
+
+  it("write one width once", () => {
+    const [range] = ratingsNotes({ ...ratingsView(state, null), band: { low: 44, high: 44 } });
+    expect(range.text).toContain("Today that is ±44, so");
+  });
+});

@@ -1,0 +1,406 @@
+/*
+ * ratings.css: /ratings (RatingsTable, RatingStrip, RatingSparkline) and the Standings /
+ * Ratings strip's page. Marks are in team colors, text stays ink. Every strip shares one
+ * axis, drawn once in the table's head, and its rules run down the rows.
+ */
+@layer components {
+  .ratings-table {
+    --strip-gap: 24px;
+    /* Separate borders: a collapsed one stays behind when the head sticks. */
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  /*
+   * Which cells show: rt-md from 768 px (the strip moves into the row), rt-lg from
+   * 1024 px, rt-xl from 1280 px; rt-narrow (the strip on its own row) below 768 px.
+   */
+  .ratings-table :is(.rt-md, .rt-lg, .rt-xl) {
+    display: none;
+  }
+
+  @media (min-width: 48rem) {
+    .ratings-table {
+      --cell-gap: 16px;
+    }
+
+    .ratings-table .rt-md {
+      display: table-cell;
+    }
+
+    .ratings-table .rt-narrow {
+      display: none;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .ratings-table .rt-lg {
+      display: table-cell;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .ratings-table {
+      --cell-gap: 22px;
+    }
+
+    .ratings-table .rt-xl {
+      display: table-cell;
+    }
+  }
+
+  .ratings-table :is(td, th) + :is(td, th) {
+    padding-left: var(--cell-gap);
+  }
+
+  /* The head sticks as one block, both of its rows on a phone, clear of the masthead. */
+  .ratings-table thead {
+    background: var(--color-panel);
+    position: sticky;
+    top: var(--mast);
+    z-index: 10;
+  }
+
+  .ratings-table thead tr:first-child > th {
+    padding-top: 12px;
+  }
+
+  /* The sort arrow sits in the gap after its label, so every heading ends where its figures do. */
+  .ratings-table .sort-arrow {
+    left: 100%;
+    position: absolute;
+  }
+
+  @media (min-width: 48rem) {
+    .ratings-table .sort-arrow {
+      margin-left: 2px;
+    }
+  }
+
+  .ratings-table tbody {
+    --surface: var(--color-panel);
+  }
+
+  @media (hover: hover) {
+    .ratings-table tbody:hover {
+      --surface: var(--color-wash);
+      background: var(--surface);
+    }
+  }
+
+  /*
+   * Rows have their own height, a little over the content's, so every engine lands on whole
+   * pixels and the hairlines stay sharp (on the cells, WebKit adds its baseline shift).
+   * Odd, so that without the rule there is an even height to center 12px marks in.
+   */
+  .ratings-table tbody tr {
+    height: 49px;
+  }
+
+  /* One baseline per row across names and figures of every size; the marks are centered. */
+  .ratings-table tbody :is(td, th) {
+    line-height: 22px;
+    padding-block: 12px 10px;
+    vertical-align: baseline;
+  }
+
+  .ratings-table tbody .rt-season {
+    padding-block: 0;
+    vertical-align: middle;
+  }
+
+  .ratings-table .rt-rank {
+    color: var(--color-ink-2);
+    min-width: 20px;
+    text-align: right;
+    width: 1px;
+  }
+
+  .ratings-table .rt-team {
+    white-space: nowrap;
+  }
+
+  .ratings-table .rt-team .tl {
+    font-size: var(--text-15);
+    /* The logo is taller than the line: it may use the row's padding, not add to it. */
+    height: 22px;
+  }
+
+  .rt-detail {
+    color: var(--color-ink-2);
+    font-size: var(--text-13);
+    font-weight: 400;
+  }
+
+  .rt-quiet.rt-quiet {
+    color: var(--color-ink-2);
+  }
+
+  /* A figure and its smaller grey partner: side by side, each in its own slot. */
+  .rt-pair {
+    align-items: baseline;
+    display: inline-grid;
+    justify-items: end;
+  }
+
+  .rt-rating > :first-child {
+    font-size: var(--text-17);
+    font-weight: 800;
+  }
+
+  @media (min-width: 64rem) {
+    .rt-pair {
+      column-gap: 6px;
+      grid-template-columns: auto 2.9em;
+    }
+  }
+
+  /* The strip column takes whatever width the figures leave. */
+  .ratings-table .rt-strip {
+    padding-left: var(--strip-gap);
+    position: relative;
+    width: 100%;
+  }
+
+  .rs {
+    display: block;
+    height: 22px;
+    position: relative;
+  }
+
+  /* In the wide table the strip fills its cell, so the rules join from row to row. */
+  .rt-strip > .rs {
+    height: auto;
+    inset: 0 0 0 var(--strip-gap);
+    position: absolute;
+  }
+
+  .rs > i {
+    position: absolute;
+  }
+
+  .rs-tick,
+  .rs-average {
+    bottom: 0;
+    top: 0;
+    width: 1px;
+  }
+
+  .rs-tick {
+    background: var(--color-grid);
+  }
+
+  .rs-average {
+    background: var(--color-line-strong);
+  }
+
+  .rs-range {
+    background: var(--team);
+    height: 2px;
+    margin-top: -1px;
+    top: 50%;
+  }
+
+  .rs-full,
+  .rs-now {
+    border-radius: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  /* A gap around the rating keeps it apart from its range and from a close "now". */
+  .rs-full {
+    background: var(--team);
+    box-shadow: 0 0 0 2px var(--surface, var(--color-panel));
+    height: 12px;
+    width: 12px;
+  }
+
+  .rs-now {
+    background: var(--surface, var(--color-panel));
+    border: 2px solid var(--team);
+    height: 12px;
+    width: 12px;
+  }
+
+  .rs-axis {
+    display: block;
+    height: 1.45em;
+    position: relative;
+  }
+
+  .rs-label {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  .rs-label-average {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .rs-spark {
+    display: block;
+  }
+
+  /* Below 1024 px the small figures (the record, points per game, what absences cost) go on
+     a second line, which leaves the strip its width. */
+  @media (max-width: 63.999rem) {
+    .ratings-table tbody tr {
+      height: 65px;
+    }
+
+    .ratings-table tbody :is(td, th) {
+      padding-block: 11px 9px;
+    }
+
+    .ratings-table .rt-detail {
+      line-height: 17px;
+    }
+
+    /* The larger figure above it sits a pixel lower in its line. */
+    .ratings-table .rt-rating .rt-detail {
+      margin-top: 1px;
+    }
+
+    .ratings-table .rt-record {
+      display: block;
+      padding-left: 30px;
+    }
+  }
+
+  /* Phones: a team's figures, then its strip from the name to the edge. */
+  @media (max-width: 47.999rem) {
+    .ratings-table {
+      --cell-gap: 10px;
+    }
+
+    .ratings-table .sort-arrow {
+      height: 10px;
+      width: 10px;
+    }
+
+    .ratings-table thead tr:first-child > th {
+      border-bottom: 0;
+      padding-bottom: 2px;
+    }
+
+    .ratings-table .rt-axis-row td {
+      border-bottom: 2px solid var(--color-ink);
+      color: var(--color-ink-2);
+      font-size: var(--text-12);
+      padding-block: 0 4px;
+    }
+
+    .ratings-table tbody tr:first-child {
+      height: 53px;
+    }
+
+    .ratings-table tbody tr:first-child > :is(td, th) {
+      border-bottom: 0;
+      padding-block: 10px 2px;
+    }
+
+    /* The rules reach down to the row's own, so each strip stands on it. */
+    .ratings-table tbody .rt-strip-row {
+      height: 31px;
+    }
+
+    .ratings-table .rt-strip-row > td {
+      padding-block: 0;
+    }
+
+    .rt-strip-row .rs {
+      height: 30px;
+    }
+
+    .rt-strip-row .rs > :is(.rs-range, .rs-full, .rs-now) {
+      top: 11px;
+    }
+
+    .ratings-table thead .hint {
+      display: none;
+    }
+  }
+
+  /* The narrowest phones: no logos, so five columns fit 284 px with "Timberwolves" whole. */
+  @media (max-width: 21.999rem) {
+    .ratings-table {
+      --cell-gap: 9px;
+    }
+
+    .ratings-table .sort-arrow {
+      height: 9px;
+      width: 9px;
+    }
+
+    .ratings-table .rt-team .tl-logo {
+      display: none;
+    }
+
+    .ratings-table .rt-record {
+      padding-left: 0;
+    }
+  }
+
+  @media (min-width: 48rem) and (max-width: 79.999rem) {
+    .rs-label-extra {
+      display: none;
+    }
+  }
+
+  @media (min-width: 64rem) and (max-width: 79.999rem) {
+    .ratings-table .rt-record {
+      margin-left: 8px;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .ratings-table .rt-record {
+      display: none;
+    }
+  }
+
+  /* The filter tabs and the key to the marks, on one line where they fit. */
+  .rt-controls {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 32px;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+
+  .rt-legend {
+    color: var(--color-ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--text-13);
+    gap: 4px 20px;
+  }
+
+  .rt-legend > span {
+    align-items: center;
+    display: inline-flex;
+    gap: 7px;
+  }
+
+  .rt-key-full,
+  .rt-key-now {
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+    height: 12px;
+    width: 12px;
+  }
+
+  .rt-key-full {
+    background: var(--color-ink);
+  }
+
+  .rt-key-range {
+    background: var(--color-ink);
+    height: 2px;
+    width: 22px;
+  }
+}
+
