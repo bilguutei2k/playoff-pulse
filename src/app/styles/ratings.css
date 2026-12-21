@@ -81,6 +81,30 @@
     padding-top: 12px;
   }
 
+  /*
+   * The rule under the head. Column edges fall between pixels, and where two cells' borders
+   * meet Firefox leaves a faint break, so the borders only keep the room and each cell draws
+   * its piece from a pixel inside the one before it.
+   */
+  .ratings-table thead :is(th, td) {
+    border-bottom-color: transparent;
+    position: relative;
+  }
+
+  .ratings-table thead :is(th, td)::after {
+    background: var(--color-ink);
+    bottom: -2px;
+    content: "";
+    height: 2px;
+    left: -1px;
+    position: absolute;
+    right: 0;
+  }
+
+  .ratings-table thead :is(th, td):first-child::after {
+    left: 0;
+  }
+
   /* The sort arrow sits in the gap after its label, so every heading ends where its figures do. */
   .ratings-table .sort-arrow {
     left: 100%;
@@ -301,8 +325,12 @@
       padding-bottom: 2px;
     }
 
+    .ratings-table thead tr:first-child > th::after {
+      content: none;
+    }
+
     .ratings-table .rt-axis-row td {
-      border-bottom: 2px solid var(--color-ink);
+      border-bottom: 2px solid transparent;
       color: var(--color-ink-2);
       font-size: var(--text-12);
       padding-block: 0 4px;
