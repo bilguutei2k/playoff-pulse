@@ -692,8 +692,10 @@ the page's copy and its data (including the commentary) against the lists below.
 
 Sources: `src/lib/elo/scale.ts` (the one constant, with its derivation, and the likely range),
 `src/lib/view/ratings.ts` and `src/lib/view/ratings-copy.ts` (the page's numbers and sentences), from
-the published `state.json` and `odds-history.json`. These claims appear on `/ratings` and in the
-section "Team ratings on the Elo scale" and the glossary of `/how-it-works`. The number is the
+the published `state.json` and `odds-history.json`. These claims appear on `/ratings`, in the section
+"Team ratings on the Elo scale" and the glossary of `/how-it-works`, and beside the rating wherever
+`/teams`, a team page or the table on `/odds` prints it. Game pages and the "Rating over time" chart
+stay in points per game, the unit an expected margin is made of. The number is the
 published full-strength rating in other units. It has no record and no registered test of its own, and
 no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.test.ts`).
 `tests/ratings-claims.test.ts` gates the copy against the lists below.

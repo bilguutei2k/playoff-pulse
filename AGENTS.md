@@ -32,6 +32,7 @@
 ## Team ratings
 - `/ratings` shows the published full-strength rating on the Elo scale, `1500 + 22 × points per game` (`src/lib/elo/scale.ts`), with its likely range, the rating with current absences taken off (`state.currentRatings`: the season odds' charge, not the next game's), the 7-day change and the season so far. Display only: it has no record and no registered test, and nothing under `src/lib/season/`, `src/lib/model/`, `src/lib/score/` or `scripts/live/` imports `src/lib/elo/` (`tests/elo-isolation.test.ts`). It is the "548 rating", never "548 Elo". Claims follow "548 rating on the Elo scale" in `docs/claims-ledger.md`, gated by `tests/ratings-claims.test.ts`.
 - Numbers come from `src/lib/view/ratings.ts`, printed forms from `rating-format.ts`, sentences from `ratings-copy.ts`, the URL state and the sorting from `src/app/ratings/query.ts`; the marks are `RatingStrip.tsx` and `RatingSparkline.tsx`. `TeamsTabs.tsx` is the Standings / Ratings strip at the top of `/teams` and `/ratings`.
+- `/teams`, the team page's two rating figures and the `/odds` table print the same Elo-scale number (`formatElo`, `formatRatingInline`). Game pages and the "Rating over time" chart stay in points per game, the unit an expected margin is made of.
 
 ## Hard Model-Correctness Rules
 - Probabilities MUST be bounded between 0 and 1. Validate at output boundaries.

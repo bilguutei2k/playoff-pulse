@@ -1243,9 +1243,9 @@ export default async function HowItWorksPage() {
                 The difference between two ratings, plus home court and rest, is the expected margin. The rank
                 shown as #3 on a game card is the team&apos;s place among all 30 ratings. The{" "}
                 <SiteLink href="/ratings" className="pp-link">
-                  ratings page
-                </SiteLink>{" "}
-                shows the same rating on the{" "}
+                  ratings
+                </SiteLink>
+                , teams and odds pages print it on the{" "}
                 <a href="#ratings" className="pp-link">
                   Elo scale
                 </a>

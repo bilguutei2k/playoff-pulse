@@ -7,7 +7,9 @@ import { Ticker } from "@/components/live/Ticker";
 import { getLiveState, getSeasonGames } from "@/lib/live-data/published";
 import type { Conference } from "@/lib/season/types";
 import { formatChance } from "@/lib/utils/format";
-import { formatRating, oddsRows } from "@/lib/view/odds";
+import { ELO_AVERAGE } from "@/lib/elo/scale";
+import { oddsRows } from "@/lib/view/odds";
+import { formatRatingInline } from "@/lib/view/rating-format";
 import { conferenceOrder, formatRecord, ordinal } from "@/lib/view/teams";
 
 export const metadata: Metadata = {
@@ -31,9 +33,9 @@ export default async function TeamsPage() {
         <header className="mb-12 sm:mb-[60px]">
           <h1 className="headline text-32 sm:text-46">Teams</h1>
           <p className="mt-2.5 max-w-2xl text-15 text-ink-2">
-            {liveState.seasonLabel}. Each conference in order of record, with every team&apos;s 548 rating (points per
-            game better or worse than an average team, with its rank) and its chances to make the playoffs and win the
-            title. Pick a team for its schedule, odds and injuries.
+            {liveState.seasonLabel}. Each conference in order of record, with every team&apos;s 548 rating and its chances
+            to make the playoffs and win the title. {ELO_AVERAGE} is an average rating; in brackets, points per game
+            against an average team, then the rank. Pick a team for its schedule, odds and injuries.
           </p>
         </header>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[72px] gap-y-14 lg:grid-cols-2">
@@ -67,8 +69,13 @@ export default async function TeamsPage() {
                             {team.name}
                           </span>
                           <span className="num mt-0.5 block text-13 text-ink-2">
-                            {formatRecord(team.wins, team.losses)} · <span className="hidden sm:inline">rating </span>
-                            {formatRating(team.rating)} (#{team.ratingRank})
+                            {/* On the narrowest phones the record gets its own line, so the rank never does. */}
+                            <span className="max-[360px]:block">{formatRecord(team.wins, team.losses)}</span>
+                            <span className="max-[360px]:sr-only"> · </span>
+                            <span className="hidden sm:inline">rating </span>
+                            <span className="whitespace-nowrap">
+                              {formatRatingInline(team.rating)} · #{team.ratingRank}
+                            </span>
                           </span>
                         </span>
                         <span className={`num text-right text-15 ${team.makePlayoffs >= 0.5 ? "font-bold" : ""}`}>
