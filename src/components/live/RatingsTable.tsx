@@ -21,7 +21,7 @@ import { formatChance } from "@/lib/utils/format";
 import { formatRating } from "@/lib/view/odds";
 import { formatEloChange } from "@/lib/view/rating-format";
 import type { RatingsRow, RatingsView } from "@/lib/view/ratings";
-import { LEGEND, NARROW_NOTE, NOW_HINT, RATING_HINT, TITLE_HINT, change7Hint, phoneKey, seasonHint } from "@/lib/view/ratings-copy";
+import { CLASSIC_HINT, LEGEND, NOW_HINT, RATING_HINT, TITLE_HINT, change7Hint, narrowNote, phoneKey, seasonHint } from "@/lib/view/ratings-copy";
 import { formatRecord, teamColor } from "@/lib/view/teams";
 
 const FILTERS: Array<{ key: RatingsFilter; label: string }> = [
@@ -36,6 +36,7 @@ const SORTED_BY: Record<RatingsSortKey, string> = {
   record: "record",
   now: "rating now",
   change7: "change in 7 days",
+  classic: "Classic Elo",
   champion: "title odds",
 };
 
@@ -103,7 +104,7 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
   const { view: filter, sort } = query;
   const id = useId();
   const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const { rows, modeled, axis, spark } = view;
+  const { rows, modeled, classicShown, axis, spark } = view;
 
   const shown = useMemo(() => queryRatings(rows, query), [rows, query]);
 
@@ -189,11 +190,12 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
               {modeled ? header("now", "Now", { hint: NOW_HINT }) : null}
               {header("change7", "7 days", { hint: change7Hint(view.change7Since) })}
               {spark ? (
-                <th scope="col" className="rt-season rt-lg">
+                <th scope="col" className="rt-season">
                   Season
                   <Hint label="Season">{seasonHint(spark.since)}</Hint>
                 </th>
               ) : null}
+              {classicShown ? header("classic", "Classic Elo", { hint: CLASSIC_HINT, className: "rt-lg rt-classic" }) : null}
               {header("champion", "Title", { title: TITLE_HINT, className: "rt-lg" })}
             </tr>
             <tr aria-hidden className="rt-narrow rt-axis-row">
@@ -229,11 +231,14 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
                   ) : null}
                   <td className={`nm ${row.change7 ? "" : "rt-quiet"}`}>{row.change7 === null ? "–" : formatEloChange(row.change7)}</td>
                   {spark ? (
-                    <td className="rt-season rt-lg">
+                    <td className="rt-season">
                       {row.spark ? (
                         <RatingSparkline values={row.spark} x={spark.x} span={spark.span} color={color} label={sparkLabel(row.spark, spark.since)} />
                       ) : null}
                     </td>
+                  ) : null}
+                  {classicShown ? (
+                    <td className="nm rt-lg rt-classic">{row.classic ? <Pair main={row.classic.elo} detail={`#${row.classic.rank}`} /> : "–"}</td>
                   ) : null}
                   <td className={`nm rt-lg ${row.champion < 0.005 ? "rt-quiet" : ""}`}>{formatChance(row.champion, { exact })}</td>
                 </tr>
@@ -249,7 +254,7 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
         </table>
       </div>
       <p className="mt-3.5 text-13 text-ink-2 lg:hidden">
-        <span className="md:hidden">{phoneKey(view)}</span> {NARROW_NOTE}
+        <span className="md:hidden">{phoneKey(view)}</span> {narrowNote(view)}
       </p>
     </div>
   );

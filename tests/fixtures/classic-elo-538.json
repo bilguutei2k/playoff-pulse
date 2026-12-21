@@ -1,0 +1,348 @@
+{
+ "source": {
+  "file": "nba_elo.csv",
+  "archived": "https://web.archive.org/web/20231024142254/https://projects.fivethirtyeight.com/nba-model/nba_elo.csv",
+  "sha256": "26944ae477b6cd57f3baf2527ad33c4d52386b4eaa0e5b29d49310dddb43f689",
+  "licence": "CC BY 4.0"
+ },
+ "rows": [
+  {
+   "rule": "first game of 2014-15",
+   "date": "2014-10-28",
+   "team1": "LAL",
+   "team2": "HOU",
+   "neutral": false,
+   "score1": 90,
+   "score2": 108,
+   "elo1_pre": 1421.9985,
+   "elo2_pre": 1596.4641,
+   "elo1_post": 1410.6588,
+   "elo2_post": 1607.8038
+  },
+  {
+   "rule": "first game of 2015-16",
+   "date": "2015-10-27",
+   "team1": "CHI",
+   "team2": "CLE",
+   "neutral": false,
+   "score1": 97,
+   "score2": 95,
+   "elo1_pre": 1569.533975,
+   "elo2_pre": 1645.314425,
+   "elo1_post": 1573.94410810685,
+   "elo2_post": 1640.90429189315
+  },
+  {
+   "rule": "first game of 2016-17",
+   "date": "2016-10-25",
+   "team1": "CLE",
+   "team2": "NYK",
+   "neutral": false,
+   "score1": 117,
+   "score2": 88,
+   "elo1_pre": 1695.52182780045,
+   "elo2_pre": 1414.54584984421,
+   "elo1_post": 1698.80408896661,
+   "elo2_post": 1411.26358867805
+  },
+  {
+   "rule": "first game of 2017-18",
+   "date": "2017-10-17",
+   "team1": "CLE",
+   "team2": "BOS",
+   "neutral": false,
+   "score1": 102,
+   "score2": 99,
+   "elo1_pre": 1647.98980499184,
+   "elo2_pre": 1532.47001417512,
+   "elo1_post": 1650.12918425956,
+   "elo2_post": 1530.3306349074
+  },
+  {
+   "rule": "first game of 2018-19",
+   "date": "2018-10-16",
+   "team1": "BOS",
+   "team2": "PHI",
+   "neutral": false,
+   "score1": 105,
+   "score2": 87,
+   "elo1_pre": 1561.52419307645,
+   "elo2_pre": 1607.05768800629,
+   "elo1_post": 1573.84937213462,
+   "elo2_post": 1594.73250894812
+  },
+  {
+   "rule": "first game of 2019-20",
+   "date": "2019-10-22",
+   "team1": "TOR",
+   "team2": "NOP",
+   "neutral": false,
+   "score1": 130,
+   "score2": 122,
+   "elo1_pre": 1672.98650511735,
+   "elo2_pre": 1415.32053882373,
+   "elo1_post": 1674.58414486437,
+   "elo2_post": 1413.72289907671
+  },
+  {
+   "rule": "first game of 2020-21",
+   "date": "2020-12-22",
+   "team1": "BRK",
+   "team2": "GSW",
+   "neutral": false,
+   "score1": 125,
+   "score2": 99,
+   "elo1_pre": 1489.19028489763,
+   "elo2_pre": 1395.12311978133,
+   "elo1_post": 1497.60619003589,
+   "elo2_post": 1386.70721464307
+  },
+  {
+   "rule": "first game of 2021-22",
+   "date": "2021-10-19",
+   "team1": "MIL",
+   "team2": "BRK",
+   "neutral": false,
+   "score1": 127,
+   "score2": 104,
+   "elo1_pre": 1657.7498895549,
+   "elo2_pre": 1605.05373238011,
+   "elo1_post": 1667.19778198462,
+   "elo2_post": 1595.60583995039
+  },
+  {
+   "rule": "first game of 2022-23",
+   "date": "2022-10-18",
+   "team1": "BOS",
+   "team2": "PHI",
+   "neutral": false,
+   "score1": 126,
+   "score2": 117,
+   "elo1_pre": 1657.63974912662,
+   "elo2_pre": 1582.24732707837,
+   "elo1_post": 1662.1988835837,
+   "elo2_post": 1577.68819262129
+  },
+  {
+   "rule": "first game on a neutral floor",
+   "date": "2014-11-12",
+   "team1": "MIN",
+   "team2": "HOU",
+   "neutral": true,
+   "score1": 101,
+   "score2": 113,
+   "elo1_pre": 1502.9229,
+   "elo2_pre": 1635.7723,
+   "elo1_post": 1496.2412,
+   "elo2_post": 1642.454
+  },
+  {
+   "rule": "first playoff game of 2015-16",
+   "date": "2016-04-16",
+   "team1": "TOR",
+   "team2": "IND",
+   "neutral": false,
+   "score1": 90,
+   "score2": 100,
+   "elo1_pre": 1632.91328255185,
+   "elo2_pre": 1519.04923453697,
+   "elo1_post": 1613.53283144029,
+   "elo2_post": 1538.42968564853
+  },
+  {
+   "rule": "largest margin",
+   "date": "2021-12-02",
+   "team1": "MEM",
+   "team2": "OKC",
+   "neutral": false,
+   "score1": 152,
+   "score2": 79,
+   "elo1_pre": 1468.39891085442,
+   "elo2_pre": 1299.95953439638,
+   "elo1_post": 1480.7322655073,
+   "elo2_post": 1287.6261797435
+  }
+ ],
+ "final": [
+  {
+   "teamId": "1",
+   "code538": "ATL",
+   "etDate": "2023-04-27",
+   "elo": 1531.14813262977
+  },
+  {
+   "teamId": "2",
+   "code538": "BOS",
+   "etDate": "2023-05-29",
+   "elo": 1663.59059001555
+  },
+  {
+   "teamId": "3",
+   "code538": "NOP",
+   "etDate": "2023-04-12",
+   "elo": 1529.81616246268
+  },
+  {
+   "teamId": "4",
+   "code538": "CHI",
+   "etDate": "2023-04-14",
+   "elo": 1543.21950549269
+  },
+  {
+   "teamId": "5",
+   "code538": "CLE",
+   "etDate": "2023-04-26",
+   "elo": 1569.95855632027
+  },
+  {
+   "teamId": "6",
+   "code538": "DAL",
+   "etDate": "2023-04-09",
+   "elo": 1442.29727014238
+  },
+  {
+   "teamId": "7",
+   "code538": "DEN",
+   "etDate": "2023-06-12",
+   "elo": 1685.23186051702
+  },
+  {
+   "teamId": "8",
+   "code538": "DET",
+   "etDate": "2023-04-09",
+   "elo": 1271.08689063748
+  },
+  {
+   "teamId": "9",
+   "code538": "GSW",
+   "etDate": "2023-05-12",
+   "elo": 1590.70122978342
+  },
+  {
+   "teamId": "10",
+   "code538": "HOU",
+   "etDate": "2023-04-09",
+   "elo": 1328.38329893004
+  },
+  {
+   "teamId": "11",
+   "code538": "IND",
+   "etDate": "2023-04-09",
+   "elo": 1399.74604277871
+  },
+  {
+   "teamId": "12",
+   "code538": "LAC",
+   "etDate": "2023-04-25",
+   "elo": 1523.61864378196
+  },
+  {
+   "teamId": "13",
+   "code538": "LAL",
+   "etDate": "2023-05-22",
+   "elo": 1591.52855506893
+  },
+  {
+   "teamId": "14",
+   "code538": "MIA",
+   "etDate": "2023-06-12",
+   "elo": 1605.08456179961
+  },
+  {
+   "teamId": "15",
+   "code538": "MIL",
+   "etDate": "2023-04-26",
+   "elo": 1561.36245006859
+  },
+  {
+   "teamId": "16",
+   "code538": "MIN",
+   "etDate": "2023-04-25",
+   "elo": 1519.81850994438
+  },
+  {
+   "teamId": "17",
+   "code538": "BRK",
+   "etDate": "2023-04-22",
+   "elo": 1491.31594587507
+  },
+  {
+   "teamId": "18",
+   "code538": "NYK",
+   "etDate": "2023-05-12",
+   "elo": 1595.15919185464
+  },
+  {
+   "teamId": "19",
+   "code538": "ORL",
+   "etDate": "2023-04-09",
+   "elo": 1448.4712390906
+  },
+  {
+   "teamId": "20",
+   "code538": "PHI",
+   "etDate": "2023-05-14",
+   "elo": 1640.09604396574
+  },
+  {
+   "teamId": "21",
+   "code538": "PHO",
+   "etDate": "2023-05-11",
+   "elo": 1557.1486122428
+  },
+  {
+   "teamId": "22",
+   "code538": "POR",
+   "etDate": "2023-04-09",
+   "elo": 1310.23458716293
+  },
+  {
+   "teamId": "23",
+   "code538": "SAC",
+   "etDate": "2023-04-30",
+   "elo": 1537.08738247098
+  },
+  {
+   "teamId": "24",
+   "code538": "SAS",
+   "etDate": "2023-04-09",
+   "elo": 1329.73144825725
+  },
+  {
+   "teamId": "25",
+   "code538": "OKC",
+   "etDate": "2023-04-14",
+   "elo": 1516.82995372155
+  },
+  {
+   "teamId": "26",
+   "code538": "UTA",
+   "etDate": "2023-04-09",
+   "elo": 1414.42380708535
+  },
+  {
+   "teamId": "27",
+   "code538": "WAS",
+   "etDate": "2023-04-09",
+   "elo": 1436.36327117883
+  },
+  {
+   "teamId": "28",
+   "code538": "TOR",
+   "etDate": "2023-04-12",
+   "elo": 1560.15823610647
+  },
+  {
+   "teamId": "29",
+   "code538": "MEM",
+   "etDate": "2023-04-28",
+   "elo": 1568.28214308121
+  },
+  {
+   "teamId": "30",
+   "code538": "CHO",
+   "etDate": "2023-04-09",
+   "elo": 1386.72135596327
+  }
+ ]
+}

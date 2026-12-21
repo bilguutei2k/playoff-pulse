@@ -1,16 +1,18 @@
 // The ratings page's numbers: each team's published rating on the Elo scale, its likely
-// range, the rating now with current absences taken off, and how it has moved. Everything
-// comes from the published state and the odds history the site already reads; nothing is
+// range, the rating now with current absences taken off, how it has moved, and Classic Elo
+// beside it. Everything comes from the published files the site already reads; nothing is
 // estimated here, and nothing reads it back (tests/elo-isolation.test.ts). Units come from
 // src/lib/elo/scale.ts, words from ratings-copy.ts. Tests: tests/view-ratings.test.ts.
 //
 // Odd data never breaks the page: each derived field falls back to null on its own, and the
 // table prints a dash or leaves the column out.
 
+import { classicNow } from "@/lib/elo/classic";
+import { CLASSIC_CARRY } from "@/lib/elo/classic-data";
 import { ELO_PER_POINT, eloRounded, meanPairSd, relativeSds } from "@/lib/elo/scale";
 import { addDays, daysBetween } from "@/lib/season/dates";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
-import type { Conference, LiveState } from "@/lib/season/types";
+import type { Conference, LiveState, SeasonGame } from "@/lib/season/types";
 import { ratingRanks, teamDisplay } from "@/lib/view/teams";
 
 export type RatingsRow = {
@@ -36,6 +38,8 @@ export type RatingsRow = {
   change7: number | null;
   /** The whole Elo-scale rating on each history date, oldest first, ending with today's. */
   spark: number[] | null;
+  /** Classic Elo, whole, and its place among the 30 (unrounded). */
+  classic: { elo: number; rank: number } | null;
   champion: number;
 };
 
@@ -44,9 +48,11 @@ export type RatingsView = {
   rows: RatingsRow[];
   /** The state's model counts absences: there is a "now". */
   modeled: boolean;
+  /** Classic Elo could be worked out: every row has one. Otherwise none has. */
+  classicShown: boolean;
   /** The narrowest and widest likely range today. */
   band: { low: number; high: number } | null;
-  /** The mean SD of the difference between two teams, to the nearest 10. */
+  /** See `pairGap` below: teams closer than this are not reliably ordered. */
   pairGap: number | null;
   /** The league average of "now". */
   nowAverage: number | null;
@@ -97,6 +103,13 @@ export function homeCourt(state: Pick<LiveState, "ratings" | "teamOrder">): { po
   return Number.isFinite(points) ? { points, elo: Math.round(ELO_PER_POINT * points) } : null;
 }
 
+/** The SD of the difference between two teams' ratings, averaged over every pair: Elo points, to the nearest 10. */
+export function pairGap(state: Pick<LiveState, "ratings" | "teamOrder">): number | null {
+  const teams = state.teamOrder.length;
+  const sd = meanPairSd(state.ratings.cov, teams + 1, teams);
+  return sd === null ? null : Math.round((ELO_PER_POINT * sd) / 10) * 10;
+}
+
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 
 /** Published ratings by date for this season, or null when the history cannot supply them. */
@@ -116,7 +129,8 @@ function ratingHistory(state: RatingsState, history: OddsHistoryFile | null) {
   };
 }
 
-export function ratingsView(state: RatingsState, history: OddsHistoryFile | null): RatingsView {
+/** `games` is the season's schedule, which Classic Elo replays; the 548 rating comes from `state` alone. */
+export function ratingsView(state: RatingsState, history: OddsHistoryFile | null, games: readonly SeasonGame[]): RatingsView {
   const { teams } = state.forecast;
   const ranks = ratingRanks(teams);
   const modeled = state.injury !== null;
@@ -127,6 +141,9 @@ export function ratingsView(state: RatingsState, history: OddsHistoryFile | null
   const past = ratingHistory(state, history);
   const baseline = past ? change7Baseline(past.dates, state.slateEtDate) : null;
   const baselineIndex = past && baseline ? past.dates.indexOf(baseline) : -1;
+  // The published ratings count every final in the same games file, so both cover the same results.
+  const classic = classicNow(CLASSIC_CARRY, state.season, games);
+  const classicRanks = classic ? ratingRanks(Object.entries(classic).map(([teamId, rating]) => ({ teamId, rating }))) : null;
 
   const rows = teams
     .map((team): RatingsRow => {
@@ -149,13 +166,13 @@ export function ratingsView(state: RatingsState, history: OddsHistoryFile | null
         cost: eloNow === null ? null : eloNow - elo,
         change7: elos && baselineIndex >= 0 ? elo - elos[baselineIndex] : null,
         spark: elos ? [...elos, elo] : null,
+        classic: classic && classicRanks ? { elo: Math.round(classic[team.teamId]), rank: classicRanks[team.teamId] } : null,
         champion: team.champion,
       };
     })
     .sort((a, b) => b.points - a.points);
 
   const bandValues = rows.flatMap((row) => (row.band === null ? [] : [row.band]));
-  const pairSd = meanPairSd(cov, size, state.teamOrder.length);
   const everyNow = rows.every((row) => row.eloNow !== null);
   // Ordered by the unrounded charge, so two teams that print the same number never swap.
   const charged = everyNow
@@ -170,8 +187,9 @@ export function ratingsView(state: RatingsState, history: OddsHistoryFile | null
   return {
     rows,
     modeled,
+    classicShown: classic !== null,
     band: bandValues.length === rows.length && rows.length > 0 ? { low: Math.min(...bandValues), high: Math.max(...bandValues) } : null,
-    pairGap: pairSd === null ? null : Math.round((ELO_PER_POINT * pairSd) / 10) * 10,
+    pairGap: pairGap(state),
     nowAverage: everyNow && rows.length > 0 ? Math.round(mean(rows.map((row) => row.eloNow!))) : null,
     cost: least && most ? { least: { code: least.code, elo: least.elo }, most: { code: most.code, elo: most.elo } } : null,
     change7Since: baseline,

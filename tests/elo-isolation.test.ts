@@ -1,5 +1,6 @@
-// The Elo scale is display only. Nothing that makes, seals, scores or publishes a forecast may
-// read it, and it may not read the live data, the ledger or a clock.
+// The Elo scale and Classic Elo are display only. Nothing that makes, seals, scores or publishes a
+// forecast may read them, and they may not read the live data, the ledger or a clock. The script
+// that builds Classic Elo's starting ratings passes through test seasons, so it may not score.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -58,6 +59,24 @@ describe("the Elo scale is display only", () => {
     expect(reads('import { formatElo } from "@/lib/view/rating-format";')).toBe(true);
     expect(reads('import { ratingRanks } from "@/lib/view/teams";')).toBe(false);
     expect(reads('import type { LiveState } from "./types";')).toBe(false);
+  });
+
+  it("the script behind Classic Elo reads no live data and scores nothing", () => {
+    const files = sourceFiles(path.join(ROOT, "scripts", "elo"));
+    expect(files.length).toBeGreaterThan(0);
+    const offenders: string[] = [];
+    for (const file of files) {
+      const text = readFileSync(file, "utf8");
+      const name = path.relative(ROOT, file);
+      for (const specifier of specifiers(text)) {
+        const target = resolved(file, specifier);
+        if (["src/lib/live-data", "scripts/live", "data/live"].some((directory) => inside(target, path.join(ROOT, directory)))) offenders.push(`${name} → ${specifier}`);
+      }
+      for (const pattern of [/data["', ]+live\b/, /\bbrier\b/i, /\blogLoss\b/i, /\bledger\b/i, /\bclassicExpected\b/, /\bfetch\s*\(/]) {
+        if (pattern.test(text)) offenders.push(`${name}: ${pattern}`);
+      }
+    }
+    expect(offenders).toEqual([]);
   });
 
   it("it reads no live data, file, network, clock or randomness, and knows nothing of scoring", () => {

@@ -4,8 +4,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { addDays } from "@/lib/season/dates";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
-import { change7Baseline, homeCourt, ratingsAxis, ratingsView, type RatingsState } from "@/lib/view/ratings";
-import { change7Hint, phoneKey, ratingsNotes } from "@/lib/view/ratings-copy";
+import type { SeasonGame } from "@/lib/season/types";
+import { change7Baseline, homeCourt, pairGap, ratingsAxis, ratingsView, type RatingsState } from "@/lib/view/ratings";
+import { change7Hint, narrowNote, phoneKey, ratingsNotes } from "@/lib/view/ratings-copy";
 import { ratingRanks } from "@/lib/view/teams";
 
 const state = JSON.parse(readFileSync(new URL("./fixtures/ratings-state-2026-12-21.json", import.meta.url), "utf8")) as RatingsState;
@@ -37,7 +38,7 @@ const datesEnding = (gap: number, count: number) => Array.from({ length: count }
 const rowOf = (view: ReturnType<typeof ratingsView>, teamId: string) => view.rows.find((row) => row.teamId === teamId)!;
 
 describe("the ratings table's numbers", () => {
-  const view = ratingsView(state, null);
+  const view = ratingsView(state, null, []);
 
   it("puts each published rating on the Elo scale", () => {
     expect(rowOf(view, SPURS)).toMatchObject({ name: "San Antonio Spurs", conference: "West", rank: 1, elo: 1665, band: 42, eloNow: 1585, cost: -80 });
@@ -67,6 +68,7 @@ describe("the ratings table's numbers", () => {
   it("summarizes the likely ranges and the absence charges", () => {
     expect(view.band).toEqual({ low: 42, high: 45 });
     expect(view.pairGap).toBe(60);
+    expect(pairGap(state)).toBe(60);
     // Brooklyn and Sacramento both print −24; the smaller unrounded charge is named.
     expect(view.cost!.least.elo).toBe(-24);
     expect(view.cost!.most).toEqual({ code: "TOR", elo: -191 });
@@ -81,7 +83,7 @@ describe("the ratings table's numbers", () => {
 
 describe("the axis", () => {
   it("holds every mark, ends on a multiple of 50 and has a tick each 100", () => {
-    const { axis, rows } = ratingsView(state, null);
+    const { axis, rows } = ratingsView(state, null, []);
     expect(axis).toEqual({ domain: [1150, 1750], ticks: [1200, 1300, 1400, 1500, 1600, 1700] });
     for (const { elo, band, eloNow } of rows) {
       for (const mark of [elo - band!, elo + band!, eloNow!]) {
@@ -114,14 +116,14 @@ describe("the 7-day change", () => {
 
   it("is the difference of the two printed numbers", () => {
     // Twenty days ending yesterday, every team at +1.0 (1522) until the last six days.
-    const view = ratingsView(state, history(datesEnding(1, 20), (index) => (index < 14 ? 1 : 9)));
+    const view = ratingsView(state, history(datesEnding(1, 20), (index) => (index < 14 ? 1 : 9)), []);
     expect(view.change7Since).toBe("2026-12-14");
     expect(rowOf(view, SPURS).change7).toBe(1665 - 1522);
     expect(rowOf(view, BUCKS).change7).toBe(1299 - 1522);
   });
 
   it("is left out in the first week", () => {
-    const view = ratingsView(state, history(datesEnding(1, 5)));
+    const view = ratingsView(state, history(datesEnding(1, 5)), []);
     expect(view.change7Since).toBeNull();
     expect(view.rows.every((row) => row.change7 === null)).toBe(true);
     expect(view.spark).not.toBeNull();
@@ -133,7 +135,7 @@ describe("the 7-day change", () => {
 describe("the season line", () => {
   it("runs from the first published date to today, by calendar day", () => {
     const dates = ["2026-12-01", "2026-12-02", "2026-12-11"];
-    const view = ratingsView(state, history(dates, (index) => index));
+    const view = ratingsView(state, history(dates, (index) => index), []);
     expect(view.spark!.since).toBe("2026-12-01");
     expect(view.spark!.x).toEqual([0, 0.05, 0.5, 1]);
     expect(rowOf(view, SPURS).spark).toEqual([1500, 1522, 1544, 1665]);
@@ -142,21 +144,66 @@ describe("the season line", () => {
   });
 
   it("uses today's published rating, not the history's own row for today", () => {
-    const view = ratingsView(state, history([...datesEnding(1, 2), state.slateEtDate], () => 20));
+    const view = ratingsView(state, history([...datesEnding(1, 2), state.slateEtDate], () => 20), []);
     expect(rowOf(view, SPURS).spark).toEqual([1940, 1940, 1665]);
   });
 
   it("keeps a quiet start flat rather than stretching it", () => {
     const quiet = { ...state, forecast: { ...state.forecast, teams: state.forecast.teams.map((team) => ({ ...team, rating: 0.1 })) } };
-    expect(ratingsView(quiet, history(datesEnding(1, 3))).spark!.span).toBe(50);
+    expect(ratingsView(quiet, history(datesEnding(1, 3)), []).spark!.span).toBe(50);
   });
 
   it("skips a day whose ratings are not all numbers", () => {
     const file = history(datesEnding(1, 3), (index) => index);
     file.rating[1] = file.rating[1].map((value, team) => (team === 4 ? NaN : value));
-    expect(rowOf(ratingsView(state, file), SPURS).spark).toEqual([1500, 1544, 1665]);
+    expect(rowOf(ratingsView(state, file, []), SPURS).spark).toEqual([1500, 1544, 1665]);
     file.rating[2] = file.rating[2].slice(1);
-    expect(rowOf(ratingsView(state, file), SPURS).spark).toEqual([1500, 1665]);
+    expect(rowOf(ratingsView(state, file, []), SPURS).spark).toEqual([1500, 1665]);
+  });
+});
+
+describe("Classic Elo beside it", () => {
+  const KNICKS = "18";
+  const game = (homeId: string, awayId: string, homeScore: number, awayScore: number, day: number): SeasonGame => ({
+    id: `game-${day}`,
+    season: 2027,
+    kind: "regular",
+    tipUtc: `2026-11-0${day}T00:00Z`,
+    etDate: `2026-11-0${day}`,
+    homeId,
+    awayId,
+    neutral: false,
+    status: "final",
+    homeScore,
+    awayScore,
+  });
+
+  it("opens the season on last season's ratings, a quarter of the way to 1505", () => {
+    const view = ratingsView(state, null, []);
+    expect(view.classicShown).toBe(true);
+    expect(rowOf(view, KNICKS).classic).toEqual({ elo: 1736, rank: 1 });
+    expect(rowOf(view, SPURS).classic).toEqual({ elo: 1706, rank: 2 });
+    expect(view.rows.map((row) => row.classic!.rank).sort((a, b) => a - b)).toEqual(Array.from({ length: 30 }, (_, index) => index + 1));
+  });
+
+  it("follows the season's finals and leaves the 548 rating alone", () => {
+    const before = ratingsView(state, null, []);
+    const after = ratingsView(state, null, [game(SPURS, KNICKS, 120, 90, 1), game(KNICKS, SPURS, 95, 118, 2)]);
+    expect(rowOf(after, SPURS).classic!.rank).toBe(1);
+    expect(rowOf(after, KNICKS).classic!.rank).toBeGreaterThan(1);
+    const rest = ({ rows }: typeof before) => rows.map((row) => ({ ...row, classic: null }));
+    expect(rest(after)).toEqual(rest(before));
+  });
+
+  it("is hidden, and the rest stands, when it cannot be worked out", () => {
+    // Next season before its starting ratings are stored; a final with no winner.
+    for (const view of [ratingsView({ ...state, season: 2028 }, null, []), ratingsView(state, null, [game(SPURS, KNICKS, 100, 100, 1)])]) {
+      expect(view.classicShown).toBe(false);
+      expect(view.rows.every((row) => row.classic === null)).toBe(true);
+      expect(rowOf(view, SPURS)).toMatchObject({ elo: 1665, eloNow: 1585 });
+      expect(narrowNote(view)).not.toContain("Classic Elo");
+    }
+    expect(narrowNote(ratingsView(state, null, []))).toContain("Classic Elo shows on wider screens.");
   });
 });
 
@@ -165,7 +212,7 @@ describe("missing data", () => {
     const dates = datesEnding(1, 12);
     const short = history(dates);
     for (const file of [null, history([]), history([state.slateEtDate]), { ...history(dates), season: 2026 }, { ...short, teamIds: short.teamIds.slice(1) }]) {
-      const view = ratingsView(state, file);
+      const view = ratingsView(state, file, []);
       expect(view.spark).toBeNull();
       expect(view.change7Since).toBeNull();
       expect(view.rows.every((row) => row.spark === null && row.change7 === null)).toBe(true);
@@ -174,7 +221,7 @@ describe("missing data", () => {
   });
 
   it("has no Now while the model does not count absences", () => {
-    const view = ratingsView({ ...state, injury: null }, null);
+    const view = ratingsView({ ...state, injury: null }, null, []);
     expect(view.modeled).toBe(false);
     expect(view.rows.every((row) => row.eloNow === null && row.cost === null)).toBe(true);
     expect(view.nowAverage).toBeNull();
@@ -185,7 +232,7 @@ describe("missing data", () => {
 
   it("leaves one team's Now blank and says nothing about the league's", () => {
     const currentRatings = Object.fromEntries(Object.entries(state.currentRatings).filter(([teamId]) => teamId !== BUCKS));
-    const view = ratingsView({ ...state, currentRatings }, null);
+    const view = ratingsView({ ...state, currentRatings }, null, []);
     expect(rowOf(view, BUCKS)).toMatchObject({ elo: 1299, eloNow: null, cost: null });
     expect(rowOf(view, SPURS).eloNow).toBe(1585);
     expect(view.nowAverage).toBeNull();
@@ -194,7 +241,7 @@ describe("missing data", () => {
 
   it("drops the likely range when the covariance is unusable", () => {
     for (const cov of [[], state.ratings.cov.slice(1), state.ratings.cov.map((value, index) => (index === 40 ? NaN : value))]) {
-      const view = ratingsView({ ...state, ratings: { ...state.ratings, cov } }, null);
+      const view = ratingsView({ ...state, ratings: { ...state.ratings, cov } }, null, []);
       expect(view.band).toBeNull();
       expect(view.pairGap).toBeNull();
       expect(view.rows.every((row) => row.band === null)).toBe(true);
@@ -205,15 +252,16 @@ describe("missing data", () => {
 
 describe("the notes", () => {
   it("state today's numbers", () => {
-    const [range, now, odds] = ratingsNotes(ratingsView(state, null)).map(({ lead, text }) => `${lead} ${text}`);
+    const [range, now, odds] = ratingsNotes(ratingsView(state, null, [])).map(({ lead, text }) => `${lead} ${text}`);
     expect(range).toContain("Today that is ±42 to ±45, so teams within about 60 points of each other are not reliably ordered.");
-    expect(now).toMatch(/from −24 \((?:BKN|SAC)\) to −191 \(TOR\) today/);
+    // A no-break space holds each charge to its team.
+    expect(now).toMatch(/from −24\u00a0\((?:BKN|SAC)\) to −191\u00a0\(TOR\) today/);
     expect(now).toContain("the league average now is 1411, not 1500");
     expect(odds).toContain("548 does not compute game odds from this number");
   });
 
   it("write one width once", () => {
-    const [range] = ratingsNotes({ ...ratingsView(state, null), band: { low: 44, high: 44 } });
+    const [range] = ratingsNotes({ ...ratingsView(state, null, []), band: { low: 44, high: 44 } });
     expect(range.text).toContain("Today that is ±44, so");
   });
 });

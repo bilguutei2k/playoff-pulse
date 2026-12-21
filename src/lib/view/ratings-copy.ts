@@ -4,13 +4,13 @@
 
 import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
 import { formatShortDay } from "@/lib/utils/dates";
-import type { RatingsView } from "@/lib/view/ratings";
+import type { RatingsView, TeamCost } from "@/lib/view/ratings";
 import { formatEloChange } from "@/lib/view/rating-format";
 
 export const RATINGS_TITLE = "Team ratings";
 
 export const RATINGS_DESCRIPTION =
-  "All 30 NBA teams rated on the Elo scale: the 548 rating at full strength and with current injuries, its likely range, and how it has moved this season.";
+  "All 30 NBA teams rated on the Elo scale: the 548 rating at full strength and with current injuries, how it has moved this season, and a classic Elo rating beside it.";
 
 export const RATINGS_INTRO = `How good each team is, on the Elo scale: ${ELO_AVERAGE} is an average team at full strength, and ${ELO_PER_POINT} points here is one point per game. It is the rating 548's forecasts start from, on a scale many readers already know.`;
 
@@ -35,6 +35,9 @@ export function seasonHint(since: string): string {
   return `The full-strength rating as published each day since ${formatShortDay(since)}. Every line has the same scale, centered on the team's own range, so a steeper line is a bigger move. When the published model changed, the line carries that change too.`;
 }
 
+export const CLASSIC_HINT =
+  "FiveThirtyEight's NBA Elo formula, started from its 2014-15 ratings and continued by 548 with every final score since. No injuries, no margins adjusted for who played. In grey, its rank.";
+
 export const TITLE_HINT = "Chance of winning the championship";
 
 /** A note under the table: a bold lead-in, then the text. */
@@ -52,7 +55,9 @@ export function ratingsNotes(view: Pick<RatingsView, "band" | "pairGap" | "model
     });
   }
   if (modeled && nowAverage !== null && cost) {
-    const spread = `from ${formatEloChange(cost.least.elo)} (${cost.least.code}) to ${formatEloChange(cost.most.elo)} (${cost.most.code}) today`;
+    // A no-break space keeps a charge on the same line as its team.
+    const charge = ({ elo, code }: TeamCost) => `${formatEloChange(elo)}\u00a0(${code})`;
+    const spread = `from ${charge(cost.least)} to ${charge(cost.most)} today`;
     notes.push({
       lead: "Now",
       text: `takes off the points the season odds count for players currently out, ${spread}. Full strength is a hypothetical for every team, so the league average now is ${nowAverage}, not ${ELO_AVERAGE}. A team's next game can count others once its NBA report is filed; its team page shows that game's number.`,
@@ -65,11 +70,20 @@ export function ratingsNotes(view: Pick<RatingsView, "band" | "pairGap" | "model
   return notes;
 }
 
+/** The note on Classic Elo; the page adds the credit (ClassicEloCredit), which has links. */
+export const CLASSIC_NOTE: RatingsNote = {
+  lead: "Classic Elo",
+  text: "moves only with final scores. It does not know who played, and it is not a 548 forecast: it is not sealed or scored here.",
+};
+
 /** Under the table on phones, where the headings have no room for their hints. */
 export function phoneKey(view: Pick<RatingsView, "modeled" | "change7Since">): string {
   const grey = `In grey: the rating in points per game${view.modeled ? ", and what current absences take off" : ""}.`;
   return view.change7Since ? `${grey} 7 days is the change since ${formatShortDay(view.change7Since)}.` : grey;
 }
 
-/** Under the table below 1024 px, which has no title column. */
-export const NARROW_NOTE = "Title odds are on each team's page.";
+/** Under the table below 1024 px: where to find the columns it leaves out. */
+export function narrowNote(view: Pick<RatingsView, "classicShown">): string {
+  const elsewhere = "Each team's page has its title odds and its rating over time.";
+  return view.classicShown ? `${elsewhere} Classic Elo shows on wider screens.` : elsewhere;
+}

@@ -13,9 +13,10 @@
 
   /*
    * Which cells show: rt-md from 768 px (the strip moves into the row), rt-lg from
-   * 1024 px, rt-xl from 1280 px; rt-narrow (the strip on its own row) below 768 px.
+   * 1024 px, the season line from 1120 px, rt-xl from 1280 px; rt-narrow (the strip on its
+   * own row) below 768 px. The steps keep the strip at 275 px or more in every wide table.
    */
-  .ratings-table :is(.rt-md, .rt-lg, .rt-xl) {
+  .ratings-table :is(.rt-md, .rt-lg, .rt-season, .rt-xl) {
     display: none;
   }
 
@@ -39,13 +40,28 @@
     }
   }
 
-  @media (min-width: 80rem) {
-    .ratings-table {
-      --cell-gap: 22px;
+  /* Without the season line between them, a wider gap keeps the 7-day change and Classic Elo apart. */
+  @media (min-width: 64rem) and (max-width: 69.999rem) {
+    .ratings-table .rt-classic {
+      padding-left: calc(var(--cell-gap) + 12px);
     }
+  }
 
+  @media (min-width: 70rem) {
+    .ratings-table .rt-season {
+      display: table-cell;
+    }
+  }
+
+  @media (min-width: 80rem) {
     .ratings-table .rt-xl {
       display: table-cell;
+    }
+  }
+
+  @media (min-width: 85rem) {
+    .ratings-table {
+      --cell-gap: 22px;
     }
   }
 
@@ -343,7 +359,7 @@
     }
   }
 
-  @media (min-width: 48rem) and (max-width: 79.999rem) {
+  @media (min-width: 48rem) and (max-width: 84.999rem) {
     .rs-label-extra {
       display: none;
     }

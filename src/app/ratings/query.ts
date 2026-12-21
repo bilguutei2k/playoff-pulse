@@ -5,7 +5,7 @@
 
 import type { RatingsRow } from "@/lib/view/ratings";
 
-export type RatingsSortKey = "rating" | "team" | "record" | "now" | "change7" | "champion";
+export type RatingsSortKey = "rating" | "team" | "record" | "now" | "change7" | "classic" | "champion";
 export type RatingsFilter = "League" | "East" | "West";
 export type RatingsSort = { key: RatingsSortKey; descending: boolean };
 export type RatingsQuery = { view: RatingsFilter; sort: RatingsSort };
@@ -21,6 +21,7 @@ export const SORT_SLUGS: Record<RatingsSortKey, string> = {
   record: "record",
   now: "now",
   change7: "week",
+  classic: "classic",
   champion: "title",
 };
 
@@ -70,6 +71,9 @@ function sortValue(row: RatingsRow, key: RatingsSortKey): number | string | null
       return row.eloNow;
     case "change7":
       return row.change7;
+    case "classic":
+      // By place, which is unrounded: two teams can print the same number.
+      return row.classic ? -row.classic.rank : null;
     case "champion":
       return row.champion;
   }

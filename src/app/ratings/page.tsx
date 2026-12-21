@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { SiteLink } from "@/components/layout/SiteLink";
+import { ClassicEloCredit } from "@/components/live/ClassicEloCredit";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 import { RatingsTable } from "@/components/live/RatingsTable";
 import { TeamsTabs } from "@/components/live/TeamsTabs";
 import { Ticker } from "@/components/live/Ticker";
-import { getLiveState, getOddsHistory } from "@/lib/live-data/published";
+import { getLiveState, getOddsHistory, getSeasonGames } from "@/lib/live-data/published";
 import type { SeasonPhase } from "@/lib/season/types";
 import { formatDateTimePt } from "@/lib/utils/dates";
 import { ratingsView } from "@/lib/view/ratings";
-import { RATINGS_DESCRIPTION, RATINGS_INTRO, RATINGS_TITLE, ratingsNotes } from "@/lib/view/ratings-copy";
+import { CLASSIC_NOTE, RATINGS_DESCRIPTION, RATINGS_INTRO, RATINGS_TITLE, ratingsNotes } from "@/lib/view/ratings-copy";
 
 export const metadata: Metadata = {
   title: "NBA team ratings",
@@ -24,9 +25,9 @@ const PHASE_LABELS: Record<SeasonPhase, string> = {
 };
 
 export default async function RatingsPage() {
-  const [liveState, oddsHistory] = await Promise.all([getLiveState(), getOddsHistory()]);
+  const [liveState, oddsHistory, games] = await Promise.all([getLiveState(), getOddsHistory(), getSeasonGames()]);
   const { forecast, generatedAt, seasonLabel } = liveState;
-  const view = ratingsView(liveState, oddsHistory);
+  const view = ratingsView(liveState, oddsHistory, games);
 
   return (
     <>
@@ -49,14 +50,19 @@ export default async function RatingsPage() {
         <section aria-labelledby="reading-title" className="mt-12 sm:mt-14">
           <div className="sh">
             <h2 id="reading-title">Reading the ratings</h2>
-            <SiteLink href="/how-it-works#ratings">How the rating works</SiteLink>
+            <SiteLink href="/how-it-works#ratings">How it works</SiteLink>
           </div>
-          <div className="grid gap-x-12 gap-y-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className={`grid gap-x-10 gap-y-5 md:grid-cols-2 ${view.classicShown ? "min-[85rem]:grid-cols-4" : "xl:grid-cols-3"}`}>
             {ratingsNotes(view).map(({ lead, text }) => (
               <p key={lead} className="text-14 leading-[1.5] text-ink-2">
                 <b className="text-ink">{lead}</b> {text}
               </p>
             ))}
+            {view.classicShown ? (
+              <p className="text-14 leading-[1.5] text-ink-2">
+                <b className="text-ink">{CLASSIC_NOTE.lead}</b> {CLASSIC_NOTE.text} <ClassicEloCredit />
+              </p>
+            ) : null}
           </div>
         </section>
       </main>

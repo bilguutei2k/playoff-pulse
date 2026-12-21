@@ -1,13 +1,16 @@
-// The ratings page's copy follows docs/claims-ledger.md ("548 rating on the Elo scale"): it is
-// never called an Elo rating, never turned into odds and never claimed to be more accurate than
-// anything, and the required disclosures stay where a reader meets the number.
+// The ratings page's copy follows docs/claims-ledger.md ("548 rating on the Elo scale" and
+// "Classic Elo"): the 548 rating is never called an Elo rating, neither number is turned into
+// odds or claimed to be more accurate than anything, FiveThirtyEight is credited, and the
+// required disclosures stay where a reader meets the numbers.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CLASSIC_SOURCE } from "@/lib/elo/classic";
 
 const LEDGER = "docs/claims-ledger.md";
 const PAGE_DIR = path.join("src", "app", "ratings");
 const COPY = path.join("src", "lib", "view", "ratings-copy.ts");
+const CREDIT = path.join("src", "components", "live", "ClassicEloCredit.tsx");
 const HOW_IT_WORKS = path.join("src", "app", "how-it-works", "page.tsx");
 
 /** Text as a reader gets it: no comments, entities decoded, line breaks and indents as one space. */
@@ -38,7 +41,7 @@ function howItWorksSection(): string {
 }
 
 const sources = [
-  ...[...sourceFiles(PAGE_DIR), COPY, ...["RatingsTable", "RatingStrip", "RatingSparkline"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
+  ...[...sourceFiles(PAGE_DIR), COPY, CREDIT, ...["RatingsTable", "RatingStrip", "RatingSparkline"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
     (file) => ({ file, text: readable(readFileSync(file, "utf8")) }),
   ),
   { file: `${HOW_IT_WORKS} (ratings)`, text: readable(howItWorksSection()) },
@@ -62,7 +65,7 @@ const BANNED: Array<{ form: string; pattern: RegExp }> = [
 
 describe("ratings copy follows the claims ledger", () => {
   it("scans the page, its components, its sentences and the How it works section", () => {
-    expect(sources.map(({ file }) => file)).toEqual(expect.arrayContaining([path.join(PAGE_DIR, "page.tsx"), COPY, `${HOW_IT_WORKS} (ratings)`]));
+    expect(sources.map(({ file }) => file)).toEqual(expect.arrayContaining([path.join(PAGE_DIR, "page.tsx"), COPY, CREDIT, `${HOW_IT_WORKS} (ratings)`]));
     expect(sources.every(({ text }) => text.length > 200)).toBe(true);
   });
 
@@ -106,6 +109,31 @@ describe("ratings copy follows the claims ledger", () => {
     expect(page).toContain("{RATINGS_INTRO}");
   });
 
+  it("credits FiveThirtyEight and says what Classic Elo is not, wherever it is shown or explained", () => {
+    const credit = sources.find(({ file }) => file === CREDIT)!.text;
+    for (const phrase of [
+      "The formula and the 2014-15 starting ratings are FiveThirtyEight's",
+      "href={CLASSIC_SOURCE.page}",
+      "href={CLASSIC_SOURCE.licenceUrl}",
+      "{CLASSIC_SOURCE.licence}",
+      "548 has continued them with its own stored results",
+      "FiveThirtyEight is not involved with 548",
+    ]) {
+      expect(credit, phrase).toContain(phrase);
+    }
+    expect(CLASSIC_SOURCE).toMatchObject({ licence: "CC BY 4.0", licenceUrl: "https://creativecommons.org/licenses/by/4.0/" });
+
+    const copy = sources.find(({ file }) => file === COPY)!.text;
+    expect(copy).toContain("it is not a 548 forecast: it is not sealed or scored here");
+    expect(copy).toContain("It does not know who played");
+    const page = sources.find(({ file }) => file === path.join(PAGE_DIR, "page.tsx"))!.text;
+    expect(page).toContain("{CLASSIC_NOTE.text} <ClassicEloCredit />");
+    const section = sources.at(-1)!.text;
+    for (const phrase of ["For comparison", "it is not sealed or scored on this site", "548 makes no claim about which of these two ratings is more accurate", "<ClassicEloCredit />"]) {
+      expect(section, phrase).toContain(phrase);
+    }
+  });
+
   it("explains the scale on How it works", () => {
     const section = sources.at(-1)!.text;
     for (const phrase of ["Nothing new is estimated.", "for display only: no forecast, seal or record changes with it", "about {ELO_PER_POINT} Elo points", "It is not an Elo system", "548 does not compute game odds from it"]) {
@@ -121,7 +149,9 @@ describe("ratings copy follows the claims ledger", () => {
     expect(BANNED.filter(({ pattern }) => pattern.test(text))).toHaveLength(2);
   });
 
-  it("the ledger has the section", () => {
-    expect(readFileSync(LEDGER, "utf8")).toContain("## 548 rating on the Elo scale (display only)");
+  it("the ledger has both sections", () => {
+    const ledger = readFileSync(LEDGER, "utf8");
+    expect(ledger).toContain("## 548 rating on the Elo scale (display only)");
+    expect(ledger).toContain("## Classic Elo (display only)");
   });
 });

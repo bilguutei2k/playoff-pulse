@@ -30,13 +30,15 @@ import { V4_MODEL_VERSION } from "@/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "@/lib/season/params-v5";
 import { V2M_MINUTES, V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
 import { V2M_PUBLISH_ET_DATE } from "@/lib/season/params-v2m-publish";
+import { CLASSIC } from "@/lib/elo/classic";
 import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
 import { formatShortDay } from "@/lib/utils/dates";
 import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
 import { PROJECTION_WITH_INJURIES_LABEL } from "@/lib/season/projections";
 import { PROJECTION_LABEL } from "@/lib/view/projection";
-import { homeCourt, ratingsView } from "@/lib/view/ratings";
+import { homeCourt, pairGap } from "@/lib/view/ratings";
 import { getLiveState } from "@/lib/live-data/published";
+import { ClassicEloCredit } from "@/components/live/ClassicEloCredit";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 import { ContentsBar } from "./ContentsBar";
 import { OnThisPage } from "./OnThisPage";
@@ -155,7 +157,7 @@ export default async function HowItWorksPage() {
   const liveState = await getLiveState();
   const { generatedAt, modelVersion } = liveState;
   const home = homeCourt(liveState);
-  const { pairGap } = ratingsView(liveState, null);
+  const gap = pairGap(liveState);
   // From V2M_PUBLISH_ET_DATE the published model is v2m (src/lib/season/params-v2m-publish.ts):
   // the minutes rule is the model's, described in "Expected minutes: what changed", and the
   // in-testing section goes. Before it, the page is as it was.
@@ -746,12 +748,29 @@ export default async function HowItWorksPage() {
               <strong className="text-ink">How sure it is.</strong> The likely range is one standard deviation either
               side of the rating, about two chances in three. It is measured against the league average, because part
               of the model&apos;s uncertainty is shared by every team and cancels when teams are compared.
-              {pairGap === null ? null : ` Teams within about ${pairGap} points of each other are not reliably ordered.`}
+              {gap === null ? null : ` Teams within about ${gap} points of each other are not reliably ordered.`}
             </p>
             <p>
               <strong className="text-ink">What it is not.</strong> It is not an Elo system: no Elo update rule
               produces the number, which is why it is called the 548 rating. 548 does not compute game odds from it;
               those come from the game forecast, which also counts home court, rest and the injury report.
+            </p>
+            <p>
+              <strong className="text-ink">Classic Elo.</strong> For comparison, the page also shows a classic Elo
+              rating: FiveThirtyEight&apos;s published NBA formula (a K factor of {CLASSIC.k}, a multiplier for the
+              margin of victory, {CLASSIC.homeAdvantage} points of home court, and a quarter of the way back to{" "}
+              {CLASSIC.carryMean} each new season), started from its 2014-15 ratings and continued by 548 with every
+              final score since. Our rebuild matches the last ratings FiveThirtyEight published, at the end of
+              2022-23, within one point for every team. Classic Elo knows nothing about injuries, it is not sealed or
+              scored on this site, and 548 makes no claim about which of these two ratings is more accurate. The Elo
+              row under{" "}
+              <a href="#testing" className="pp-link">
+                How it tested
+              </a>{" "}
+              is a different one, with settings fitted to earlier seasons.
+            </p>
+            <p className="text-[14px] leading-6 text-ink-3">
+              <ClassicEloCredit />
             </p>
           </Section>
 
