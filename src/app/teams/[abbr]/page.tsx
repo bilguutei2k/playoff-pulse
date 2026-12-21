@@ -598,7 +598,12 @@ export default async function TeamPage({ params }: Params) {
           <p className="mb-9 mt-2 text-ink-2">
             {team.conference}ern Conference · {division}
           </p>
-          <dl className={`grid gap-x-4 gap-y-6 sm:gap-x-12 ${showNow ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-3"}`}>
+          {/* The third column fits "Rating next game" on one line on any phone, so the three figures stay level. */}
+          <dl
+            className={`grid gap-x-4 gap-y-6 sm:gap-x-12 ${
+              showNow ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(6.75rem,1fr)]" : "grid-cols-2 sm:grid-cols-3"
+            }`}
+          >
             <BigFigure label="Record" value={formatRecord(row.wins, row.losses)} note={`${ordinal(standing)} in the ${team.conference}`} />
             <BigFigure
               label={
