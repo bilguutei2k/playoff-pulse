@@ -9,7 +9,8 @@ import { getDelivery, getLiveState } from "@/lib/live-data/published";
  * The black masthead on every page: the mark, the nav, how old the published state is
  * (or that the page shows the bundled copy), and the search trigger. Below 1024 px the
  * nav folds into a Menu button; the freshness chip stays visible at every width and
- * wraps onto two lines on the narrowest phones rather than crowding the buttons.
+ * wraps onto two lines on the narrowest phones, and beside the nav just above 1024 px,
+ * rather than crowding the buttons or the links.
  */
 export async function Header() {
   const [liveState, { delivery }] = await Promise.all([getLiveState(), getDelivery()]);
@@ -24,7 +25,8 @@ export async function Header() {
             <Mark548 height={34} tone="light" />
           </span>
         </SiteLink>
-        <div className="hidden min-w-0 flex-1 lg:block">
+        {/* Never narrower than its links: a long freshness line wraps instead of running into them. */}
+        <div className="hidden flex-1 lg:block">
           <NavLinks />
         </div>
         <div className="ml-auto flex min-w-0 items-center gap-2 sm:gap-4 lg:gap-5">
