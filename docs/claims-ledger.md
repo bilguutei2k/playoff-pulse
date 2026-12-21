@@ -687,3 +687,47 @@ the page's copy and its data (including the commentary) against the lists below.
 - That a gap under a point is meaningful, or that one player is clearly better than another on
   such a gap.
 - That an outside model reviewed, approved or chose the revised criteria.
+
+## 548 rating on the Elo scale (display only)
+
+Sources: `src/lib/elo/scale.ts` (the one constant, with its derivation, and the likely range),
+`src/lib/view/ratings.ts` and `src/lib/view/ratings-copy.ts` (the page's numbers and sentences), from
+the published `state.json` and `odds-history.json`. These claims appear on `/ratings` and in the
+section "Team ratings on the Elo scale" and the glossary of `/how-it-works`. The number is the
+published full-strength rating in other units. It has no record and no registered test of its own, and
+no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.test.ts`).
+`tests/ratings-claims.test.ts` gates the copy against the lists below.
+
+**May be stated plainly:**
+
+- The number is 1500 plus 22 times the published full-strength rating in points per game. Nothing new
+  is estimated.
+- 1500 is an average team at full strength, and the 30 ratings average 1500.
+- Where 22 comes from: matching the Elo curve to NBA games, whose final margins vary by about 13 points
+  around the expected margin, gives about 22 Elo points for one point per game. It is a rounded unit
+  conversion, chosen once and fixed.
+- "Now" is the rating with the points the season odds count for current absences taken off. Nothing is
+  added back, so its league average is below 1500 whenever players are out.
+- The likely range is one standard deviation against the league average, about two chances in three,
+  and teams within about the day's mean pair gap (60 points in December 2026) are not reliably ordered.
+- Home court in the same units, from the same published state.
+
+**Required, on the page:**
+
+- That it is for display only, and no forecast changes with it.
+- That it is the model's estimate, not a measurement, and that full strength is a hypothetical for
+  every team.
+- That 548 does not compute game odds from it, and what a game's forecast also counts.
+- Beside "Now": that a team's next game can count other players once its NBA report is filed, and that
+  the team page shows that game's number. The two can differ on the same day.
+- Beside the season line: that it carries a change of the published model, when there was one.
+
+**Never claim:**
+
+- "548 Elo", or that the 548 rating is an Elo rating or comes from an Elo system.
+- A win probability, a spread or odds derived from the rating.
+- That the rating or its scale was tested, scored or validated on its own, or that it is more accurate
+  than, beats or outperforms Elo, FiveThirtyEight, the market or any other rating.
+- That 22 was fitted to results, or that it is the published model's own scale. The published game
+  odds are still somewhat more confident than this scale implies (the live section's limitation).
+- That a rank difference inside the likely range means one team is better.

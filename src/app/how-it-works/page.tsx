@@ -30,10 +30,12 @@ import { V4_MODEL_VERSION } from "@/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "@/lib/season/params-v5";
 import { V2M_MINUTES, V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
 import { V2M_PUBLISH_ET_DATE } from "@/lib/season/params-v2m-publish";
+import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
 import { formatShortDay } from "@/lib/utils/dates";
 import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
 import { PROJECTION_WITH_INJURIES_LABEL } from "@/lib/season/projections";
 import { PROJECTION_LABEL } from "@/lib/view/projection";
+import { homeCourt, ratingsView } from "@/lib/view/ratings";
 import { getLiveState } from "@/lib/live-data/published";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 import { ContentsBar } from "./ContentsBar";
@@ -102,6 +104,7 @@ const SECTIONS = [
   { id: "policy-revisions", title: "Policy revisions" },
   { id: "in-game", title: "In-game estimates" },
   { id: "season-odds", title: "Season, playoff and title odds" },
+  { id: "ratings", title: "Team ratings on the Elo scale" },
   { id: "market", title: "The market reference" },
   { id: "testing", title: "How it tested" },
   { id: "shortfalls", title: "Where it fell short" },
@@ -149,7 +152,10 @@ function Version({ children }: { children: string }) {
 }
 
 export default async function HowItWorksPage() {
-  const { generatedAt, modelVersion } = await getLiveState();
+  const liveState = await getLiveState();
+  const { generatedAt, modelVersion } = liveState;
+  const home = homeCourt(liveState);
+  const { pairGap } = ratingsView(liveState, null);
   // From V2M_PUBLISH_ET_DATE the published model is v2m (src/lib/season/params-v2m-publish.ts):
   // the minutes rule is the model's, described in "Expected minutes: what changed", and the
   // in-testing section goes. Before it, the page is as it was.
@@ -706,6 +712,49 @@ export default async function HowItWorksPage() {
             </p>
           </Section>
 
+          <Section id="ratings">
+            <p>
+              <strong className="text-ink">What it is.</strong> The{" "}
+              <SiteLink href="/ratings" className="pp-link">
+                ratings page
+              </SiteLink>{" "}
+              shows each team&apos;s 548 rating on the Elo scale: {ELO_AVERAGE} plus {ELO_PER_POINT} times the rating
+              in points per game. Nothing new is estimated. It is the full-strength rating described under{" "}
+              <a href="#game-forecasts" className="pp-link">
+                Game forecasts
+              </a>{" "}
+              and{" "}
+              <a href="#injuries" className="pp-link">
+                Injuries
+              </a>
+              , in other units, for display only: no forecast, seal or record changes with it.
+            </p>
+            <p>
+              <strong className="text-ink">Why {ELO_PER_POINT}.</strong> An Elo scale is defined by a curve on which a
+              gap of 400 points means ten-to-one odds. NBA final margins vary by about 13 points around the expected
+              margin, and matching the curve to that gives about {ELO_PER_POINT} Elo points for one point per game. It
+              is a unit conversion, chosen once and fixed.
+              {home ? ` Home court, ${home.points.toFixed(1)} points now, is about ${home.elo} on this scale.` : null}
+            </p>
+            <p>
+              <strong className="text-ink">What {ELO_AVERAGE} means.</strong> An average team at full strength: the 30
+              ratings average {ELO_AVERAGE}. &ldquo;Now&rdquo; takes off the points the season odds count for each
+              team&apos;s current absences, and nothing is added back, so its league average sits below {ELO_AVERAGE}{" "}
+              whenever players are out.
+            </p>
+            <p>
+              <strong className="text-ink">How sure it is.</strong> The likely range is one standard deviation either
+              side of the rating, about two chances in three. It is measured against the league average, because part
+              of the model&apos;s uncertainty is shared by every team and cancels when teams are compared.
+              {pairGap === null ? null : ` Teams within about ${pairGap} points of each other are not reliably ordered.`}
+            </p>
+            <p>
+              <strong className="text-ink">What it is not.</strong> It is not an Elo system: no Elo update rule
+              produces the number, which is why it is called the 548 rating. 548 does not compute game odds from it;
+              those come from the game forecast, which also counts home court, rest and the injury report.
+            </p>
+          </Section>
+
           <Section id="market">
             <p>
               Each game shows the market&apos;s win probability beside the model&apos;s. It comes
@@ -1192,7 +1241,15 @@ export default async function HowItWorksPage() {
                 A team&apos;s strength in points per game better or worse than an average team, adjusted for who missed
                 past games to approximate full strength.
                 The difference between two ratings, plus home court and rest, is the expected margin. The rank
-                shown as #3 on a game card is the team&apos;s place among all 30 ratings.
+                shown as #3 on a game card is the team&apos;s place among all 30 ratings. The{" "}
+                <SiteLink href="/ratings" className="pp-link">
+                  ratings page
+                </SiteLink>{" "}
+                shows the same rating on the{" "}
+                <a href="#ratings" className="pp-link">
+                  Elo scale
+                </a>
+                , where {ELO_AVERAGE} is average and {ELO_PER_POINT} points is one point per game.
               </Term>
               <Term term="Expected margin">
                 How many points the model expects the favorite to win by. A card says it in words, such as
