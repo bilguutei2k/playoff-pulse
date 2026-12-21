@@ -82,7 +82,7 @@ describe("the ratings table's numbers", () => {
 });
 
 describe("the axis", () => {
-  it("holds every mark, ends on a multiple of 50 and has a tick each 100", () => {
+  it("holds every mark and has a tick each 100", () => {
     const { axis, rows } = ratingsView(state, null, []);
     expect(axis).toEqual({ domain: [1150, 1750], ticks: [1200, 1300, 1400, 1500, 1600, 1700] });
     for (const { elo, band, eloNow } of rows) {
@@ -93,13 +93,25 @@ describe("the axis", () => {
     }
   });
 
-  it("never shows less than 1200 to 1700, and widens for an outlier", () => {
-    expect(ratingsAxis([{ elo: 1500, band: 40, eloNow: 1450 }])).toEqual({ domain: [1200, 1700], ticks: [1200, 1300, 1400, 1500, 1600, 1700] });
+  it("never shows less than 1150 to 1750, and widens for an outlier", () => {
+    expect(ratingsAxis([{ elo: 1500, band: 40, eloNow: 1450 }])).toEqual({ domain: [1150, 1750], ticks: [1200, 1300, 1400, 1500, 1600, 1700] });
     expect(ratingsAxis([{ elo: 1790, band: 45, eloNow: 1049 }])).toEqual({
-      domain: [1000, 1850],
+      domain: [950, 1850],
       ticks: [1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800],
     });
-    expect(ratingsAxis([]).domain).toEqual([1200, 1700]);
+    expect(ratingsAxis([]).domain).toEqual([1150, 1750]);
+  });
+
+  it("ends halfway between two ticks whatever the marks, so no label sticks out over the edge", () => {
+    for (let lowest = 1000; lowest <= 1160; lowest += 1) {
+      const { domain, ticks } = ratingsAxis([{ elo: 1500, band: null, eloNow: lowest }, { elo: 2900 - lowest, band: null, eloNow: null }]);
+      expect(ticks[0] - domain[0]).toBe(50);
+      expect(domain[1] - ticks.at(-1)!).toBe(50);
+      expect(domain[0]).toBeLessThanOrEqual(lowest);
+      expect(domain[1]).toBeGreaterThanOrEqual(2900 - lowest);
+      expect(ticks).toContain(1500);
+      expect(ticks.length).toBe((domain[1] - domain[0]) / 100);
+    }
   });
 });
 
