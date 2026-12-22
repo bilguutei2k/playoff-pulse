@@ -187,7 +187,7 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
                 <span className="sr-only">Rating, likely range and rating now, on one scale</span>
                 <RatingAxis axis={axis} />
               </th>
-              {modeled ? header("now", "Now", { hint: NOW_HINT }) : null}
+              {modeled ? header("now", "Now", { hint: NOW_HINT, className: "rt-now" }) : null}
               {header("change7", "7 days", { hint: change7Hint(view.change7Since) })}
               {spark ? (
                 <th scope="col" className="rt-season">

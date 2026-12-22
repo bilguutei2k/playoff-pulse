@@ -108,12 +108,14 @@
   /* The sort arrow sits in the gap after its label, so every heading ends where its figures do. */
   .ratings-table .sort-arrow {
     left: 100%;
+    margin-left: 2px;
     position: absolute;
   }
 
-  @media (min-width: 48rem) {
-    .ratings-table .sort-arrow {
-      margin-left: 2px;
+  /* On the narrowest phones "7 days" begins right after "Now" and its arrow. */
+  @media (max-width: 23.374rem) {
+    .ratings-table thead .rt-now .sort-arrow {
+      margin-left: 0;
     }
   }
 
