@@ -1,0 +1,105 @@
+name: Save run logs
+
+# Keeps GitHub's own logs of the runs that sealed forecasts. The ledger's times are the live
+# job's clock; the logs carry GitHub's, and GitHub deletes a run's logs, and since 2026-10-01
+# its record too, 90 days after the run. Once a day this packs each finished UTC day that is
+# not saved yet (scripts/live/save-run-logs.mjs), has GitHub sign the files, adds them to the
+# season's release (scripts/live/publish-run-logs.sh) and checks them against the ledger
+# (scripts/live/check-run-logs.mjs). What the logs show, and how anyone can check them, is in
+# docs/live/run-logs.md. The rules are tested in tests/run-logs.test.ts.
+#
+# It cannot fail or slow the live job: it is a separate workflow with its own concurrency group,
+# it only reads live-data, the runs and their logs, and its only write is a new release file. It
+# runs this repository's scripts and GitHub's own actions, and installs no packages. The two
+# share GITHUB_TOKEN's 1,000 requests an hour, so MAX_RUNS keeps this one under about 700.
+#
+# GitHub's schedule is unreliable here, which does not matter: a day that is not saved stays on
+# the list, and there are 90 days to save it. A failure emails the owner: a day that could not be
+# saved, or a forecast that is not in its log as the ledger has it.
+#
+# The signature (actions/attest) says that this workflow, at this commit, made exactly these
+# files. It is made before the upload, so nothing unsigned is published.
+#
+# Dry runs pack the two newest finished days, saved or not, say what they would add and check
+# them, and sign and publish nothing: workflow_dispatch with dry_run=true, and every pull request
+# that changes these files, which runs the pull request's code.
+
+on:
+  schedule:
+    - cron: "41 13 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Pack and check two days without signing or publishing them"
+        type: boolean
+        default: false
+  pull_request:
+    paths:
+      - .github/workflows/save-run-logs.yml
+      - scripts/live/run-logs.mjs
+      - scripts/live/save-run-logs.mjs
+      - scripts/live/check-run-logs.mjs
+      - scripts/live/publish-run-logs.sh
+
+run-name: ${{ (github.event_name == 'pull_request' || inputs.dry_run) && 'Save run logs (dry run)' || 'Save run logs' }}
+
+permissions:
+  # Release files.
+  contents: write
+  # Run records and logs.
+  actions: read
+  # The signing certificate, and storing the signature.
+  id-token: write
+  attestations: write
+
+concurrency:
+  group: ${{ (github.event_name == 'pull_request' || inputs.dry_run) && format('save-run-logs-dry-run-{0}', github.ref) || 'save-run-logs' }}
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DRY_RUN: ${{ (github.event_name == 'pull_request' || inputs.dry_run) && '1' || '0' }}
+      OUT: ${{ github.workspace }}/run-logs-out
+
+    steps:
+      # Real runs use main's code; a dry run uses the code it was started on.
+      - name: Check out the scripts
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.DRY_RUN == '1' && github.sha || 'main' }}
+          persist-credentials: false
+
+      - name: Fetch live-data
+        run: git fetch --no-tags --depth=1 origin +refs/heads/live-data:refs/remotes/origin/live-data
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      # Fails when a day could not be packed; the days that were still go on.
+      - name: Pack the days not saved yet
+        id: pack
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/live/save-run-logs.mjs "$OUT"
+
+      - name: Sign the files
+        if: ${{ !cancelled() && env.DRY_RUN != '1' && steps.pack.outputs.packed > 0 }}
+        id: sign
+        uses: actions/attest@v4
+        with:
+          subject-path: ${{ env.OUT }}/*/548-run-logs-*.tar.gz
+
+      - name: Add them to the season's release
+        if: ${{ !cancelled() && steps.pack.outputs.packed > 0 && (env.DRY_RUN == '1' || steps.sign.outcome == 'success') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/live/publish-run-logs.sh "$OUT"
+
+      - name: Check them against the ledger
+        if: ${{ !cancelled() && steps.pack.outputs.packed > 0 }}
+        run: node scripts/live/check-run-logs.mjs "$OUT" --ledger-ref origin/live-data

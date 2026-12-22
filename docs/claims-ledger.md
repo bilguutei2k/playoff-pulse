@@ -306,6 +306,29 @@ still hold for v2, which keeps sealing as a reference beside v1.
 - Betting value of any kind, official NBA data, or any affiliation with the NBA. The injury report
   PDFs are the NBA's public documents, read unofficially.
 
+## Saved run logs (release `run-logs-2026-27`)
+
+Sources: `docs/live/run-logs.md`, the release's files, and what `scripts/live/check-run-logs.mjs`
+prints for them.
+
+**May be stated:**
+
+- That GitHub's own logs and run records of the runs that sealed forecasts are saved daily, signed
+  by GitHub, and can be checked by anyone, with a link to how.
+- How many sealed forecasts are in their run's log with the same number, before tip, and for how
+  many GitHub's record also has the whole run finished before tip: only as the checker printed
+  them, with the date and the number checked. The first run on 2026-11-01 printed a count and not
+  its four forecasts; say so wherever a count is given.
+
+**Never claim:**
+
+- That the logs are independent of GitHub, or that anyone audited or certified the forecasts.
+- That they were signed when the forecasts were made: a day is signed when it is saved, and the
+  days before 2026-12-22 were saved together.
+- That every game or forecast has a log: a missed game has no seal, and a forecast is covered only
+  when the checker finds it.
+- That they say anything about how good the forecasts are.
+
 ## Roster-state model v4 (`live-2026.27-v4`; in testing, not published)
 
 Sources: `docs/live/registration-v4.md` (Stage A result and the lead's follow-ups, 2026-11-21),
