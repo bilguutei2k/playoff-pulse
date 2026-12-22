@@ -80,9 +80,10 @@ export function classicCarryOver({ season, ratings }: ClassicState): ClassicStat
   return { season: season + 1, ratings: Object.fromEntries(opening) };
 }
 
-/** A final the formula can read: two rated teams, two scores and a winner. */
-function isReadable({ homeId, awayId, homeScore, awayScore }: SeasonGame, ratings: Record<string, number>): boolean {
-  return homeId in ratings && awayId in ratings && Number.isFinite(homeScore) && Number.isFinite(awayScore) && homeScore !== awayScore;
+/** A final the formula can read: a place in the order, two rated teams, two scores and a winner. */
+function isReadable({ tipUtc, homeId, awayId, homeScore, awayScore }: SeasonGame, ratings: Record<string, number>): boolean {
+  const placed = Number.isFinite(Date.parse(tipUtc)) && homeId in ratings && awayId in ratings;
+  return placed && Number.isFinite(homeScore) && Number.isFinite(awayScore) && homeScore !== awayScore;
 }
 
 /**

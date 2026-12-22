@@ -41,7 +41,7 @@ export default async function RatingsPage() {
             {/* One string: Safari leaves a gap where a figure ends one text node and the next begins. */}
             {`${seasonLabel} · ${PHASE_LABELS[forecast.phase]} · ratings as of ${formatDateTimePt(generatedAt)}`}
           </p>
-          <p className="mt-2 max-w-3xl text-14 text-ink-2">{RATINGS_INTRO}</p>
+          <p className="mt-2 max-w-3xl text-14 text-ink-2 text-pretty">{RATINGS_INTRO}</p>
         </header>
 
         <section aria-label="Ratings table" className="mt-7">
@@ -55,12 +55,12 @@ export default async function RatingsPage() {
           </div>
           <div className={`grid gap-x-10 gap-y-5 md:grid-cols-2 ${view.classicShown ? "min-[85rem]:grid-cols-4" : "xl:grid-cols-3"}`}>
             {ratingsNotes(view).map(({ lead, text }) => (
-              <p key={lead} className="text-14 leading-[1.5] text-ink-2">
+              <p key={lead} className="text-14 leading-[1.5] text-ink-2 text-pretty">
                 <b className="text-ink">{lead}</b> {text}
               </p>
             ))}
             {view.classicShown ? (
-              <p className="text-14 leading-[1.5] text-ink-2">
+              <p className="text-14 leading-[1.5] text-ink-2 text-pretty">
                 <b className="text-ink">{CLASSIC_NOTE.lead}</b> {CLASSIC_NOTE.text} <ClassicEloCredit />
               </p>
             ) : null}

@@ -203,6 +203,8 @@ describe("Classic Elo during a season", () => {
     // A final the formula cannot read.
     expect(classicNow(CLASSIC_CARRY, 2027, [...results, game(HAWKS, CELTICS, 100, 100)])).toBeNull();
     expect(classicNow(CLASSIC_CARRY, 2027, [...results, game(HAWKS, "99", 101, 100)])).toBeNull();
+    // One it cannot put in order.
+    expect(classicNow(CLASSIC_CARRY, 2027, [...results, game(HAWKS, CELTICS, 101, 100, { tipUtc: "" })])).toBeNull();
   });
 
   it("a replay stops on a game it cannot place", () => {

@@ -2,12 +2,13 @@
 // from the same fixture (the state published 2026-12-21), not read off this code.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { RATINGS_DEFAULT, queryRatings } from "@/app/ratings/query";
 import { addDays } from "@/lib/season/dates";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
 import type { SeasonGame } from "@/lib/season/types";
 import { change7Baseline, homeCourt, pairGap, ratingsAxis, ratingsView, type RatingsState } from "@/lib/view/ratings";
 import { change7Hint, narrowNote, phoneKey, ratingsNotes } from "@/lib/view/ratings-copy";
-import { ratingRanks } from "@/lib/view/teams";
+import { conferenceOrder, ratingRanks } from "@/lib/view/teams";
 
 const state = JSON.parse(readFileSync(new URL("./fixtures/ratings-state-2026-12-21.json", import.meta.url), "utf8")) as RatingsState;
 const SPURS = "24";
@@ -72,6 +73,42 @@ describe("the ratings table's numbers", () => {
     // Brooklyn and Sacramento both print −24; the smaller unrounded charge is named.
     expect(view.cost!.least.elo).toBe(-24);
     expect(view.cost!.most).toEqual({ code: "TOR", elo: -191 });
+  });
+
+  it("names the smallest and largest charges as printed, when rounding turns two around", () => {
+    // Everyone else is charged 1.5 points (−33). `most` prints −45 on a charge just under the
+    // −44 beside it; `least` prints 0 on a charge larger than the one that prints −1.
+    const changed: Record<string, [rating: number, now: number]> = {
+      [SPURS]: [0.022, -2], // 2.022 points, −44
+      [BUCKS]: [0.023, -1.978], // 2.001 points, −45
+      "2": [0.024, 0.019], // 0.005 points, −1
+      "28": [0, -0.02], // 0.020 points, 0
+    };
+    const ratings = (teamId: string) => changed[teamId] ?? [1, -0.5];
+    const turned = ratingsView(
+      {
+        ...state,
+        currentRatings: Object.fromEntries(state.teamOrder.map((teamId) => [teamId, ratings(teamId)[1]])),
+        forecast: { ...state.forecast, teams: state.forecast.teams.map((team) => ({ ...team, rating: ratings(team.teamId)[0] })) },
+      },
+      null,
+      [],
+    );
+    expect([SPURS, BUCKS, "2", "28"].map((teamId) => rowOf(turned, teamId).cost! + 0)).toEqual([-44, -45, -1, 0]);
+    expect(turned.cost).toEqual({ least: { code: "TOR", elo: 0 }, most: { code: "MIL", elo: -45 } });
+  });
+
+  it("sorts by record in the order /teams lists each conference", () => {
+    // Today's records, then ones full of ties: the same share from more games, no wins, no games.
+    const tied = [[10, 5], [20, 10], [5, 10], [10, 20], [0, 1], [0, 5], [0, 0], [7, 7]];
+    const ties = state.forecast.teams.map((team, index) => ({ ...team, wins: tied[index % 8][0], losses: tied[index % 8][1] }));
+    for (const teams of [state.forecast.teams, ties]) {
+      const { rows } = ratingsView({ ...state, forecast: { ...state.forecast, teams } }, null, []);
+      for (const conference of ["East", "West"] as const) {
+        const sorted = queryRatings(rows, { ...RATINGS_DEFAULT, view: conference, sort: { key: "record", descending: true } });
+        expect(sorted.map((row) => row.teamId)).toEqual(conferenceOrder(teams, conference).map((team) => team.teamId));
+      }
+    }
   });
 
   it("reads home court from the same state", () => {
@@ -265,7 +302,7 @@ describe("missing data", () => {
 describe("the notes", () => {
   it("state today's numbers", () => {
     const [range, now, odds] = ratingsNotes(ratingsView(state, null, [])).map(({ lead, text }) => `${lead} ${text}`);
-    expect(range).toContain("Today that is ±42 to ±45, so teams within about 60 points of each other are not reliably ordered.");
+    expect(range).toContain("Today it is ±42 to ±45 points (one standard deviation), so teams within about 60 points of each other are not reliably ordered.");
     // A no-break space holds each charge to its team.
     expect(now).toMatch(/from −24\u00a0\((?:BKN|SAC)\) to −191\u00a0\(TOR\) today/);
     expect(now).toContain("the league average now is 1411, not 1500");
@@ -274,6 +311,6 @@ describe("the notes", () => {
 
   it("write one width once", () => {
     const [range] = ratingsNotes({ ...ratingsView(state, null, []), band: { low: 44, high: 44 } });
-    expect(range.text).toContain("Today that is ±44, so");
+    expect(range.text).toContain("Today it is ±44 points (one standard deviation), so");
   });
 });

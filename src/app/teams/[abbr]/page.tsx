@@ -608,9 +608,9 @@ export default async function TeamPage({ params }: Params) {
             <BigFigure
               label={
                 <Hint term="Rating" label="Rating">
-                  The model&apos;s estimate of the team, updated after every game day, on the Elo scale: {ELO_AVERAGE} is
-                  an average team and {ELO_PER_POINT} points is one point per game. Under it, the same rating in points
-                  per game better or worse than an average team, and its place among the 30.
+                  The model&apos;s estimate of the team at full strength, updated after every game day, on the Elo
+                  scale: {ELO_AVERAGE} is an average team and {ELO_PER_POINT} points is one point per game. Under it, the
+                  same rating in points per game better or worse than an average team, and its place among the 30.
                 </Hint>
               }
               value={formatElo(row.rating)}
@@ -633,9 +633,9 @@ export default async function TeamPage({ params }: Params) {
               <BigFigure
                 label={
                   <Hint term="Rating next game" label="Rating next game">
-                    The same rating with what the model counts for absences in the next game taken off: by the NBA
-                    report filed for that game, or by current absences until there is one, as its projection counts
-                    them. Once the game is sealed, it is what the seal counted. Who is out can change before tip.
+                    The same rating with the next game&apos;s absences taken off: those on the NBA injury report once
+                    one is filed for that game, and current absences until then. Once the forecast is sealed, it stays
+                    at what the seal counted. Who is out can change before tip.
                   </Hint>
                 }
                 value={formatElo(nextAbsence.fromProjection ? row.rating - nextAbsence.points : row.ratingNow!)}
@@ -852,8 +852,9 @@ export default async function TeamPage({ params }: Params) {
               <p className="notice-quiet">The rating history could not be rebuilt for this build.</p>
             )}
             <p className="mt-3 text-[13px] leading-5 text-ink-2">
-              Points per game against an average team after each game day (one point is {ELO_PER_POINT} on the Elo
-              scale), rebuilt from results with the rating model alone, without the injury adjustment. The shaded bands are the league&apos;s full spread and its middle half.
+              Points per game better or worse than an average team after each game day (one point is {ELO_PER_POINT} on
+              the Elo scale), rebuilt from results with the rating model alone, without the injury adjustment. The shaded
+              bands are the league&apos;s full range and its middle half.
               {modeled ? " The open marker is today's published rating, which adjusts past margins for who played to approximate full strength." : ""}
             </p>
           </section>

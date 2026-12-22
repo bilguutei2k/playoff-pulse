@@ -746,14 +746,16 @@ export default async function HowItWorksPage() {
             </p>
             <p>
               <strong className="text-ink">How sure it is.</strong> The likely range is one standard deviation either
-              side of the rating, about two chances in three. It is measured against the league average, because part
-              of the model&apos;s uncertainty is shared by every team and cancels when teams are compared.
+              side of the rating: the model gives about two chances in three that a team&apos;s true strength lies
+              inside it. It is measured against the league average, because part of the model&apos;s uncertainty is
+              shared by every team and cancels when teams are compared.
               {gap === null ? null : ` Teams within about ${gap} points of each other are not reliably ordered.`}
             </p>
             <p>
               <strong className="text-ink">What it is not.</strong> It is not an Elo system: no Elo update rule
               produces the number, which is why it is called the 548 rating. 548 does not compute game odds from it;
-              those come from the game forecast, which also counts home court, rest and the injury report.
+              those come from the game forecast, which uses the rating in points per game, its own estimate of how much
+              final margins vary, home court, rest and the injury report.
             </p>
             <p>
               <strong className="text-ink">Classic Elo.</strong> For comparison, the page also shows a classic Elo

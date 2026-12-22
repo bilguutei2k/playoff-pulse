@@ -25,7 +25,7 @@ export const LEGEND = {
 export const RATING_HINT = `The 548 rating at full strength: the model's estimate of the team with everyone available, updated after every game day. ${ELO_AVERAGE} is an average team and ${ELO_PER_POINT} points is one point per game. In grey, the same rating in points per game.`;
 
 export const NOW_HINT =
-  "The rating with current absences taken off, as the season odds count them; in grey, what they take off. A team's next game can count others once its NBA report is filed: its team page shows that game's number.";
+  "The rating with current absences taken off, as the season odds count them; in grey, what they take off. A team's next game can count other absences once its NBA injury report is filed; its team page shows that game's number.";
 
 export function change7Hint(since: string | null): string {
   return since ? `Change in the full-strength rating since ${formatShortDay(since)}.` : "Not available yet: it needs a rating published a week ago.";
@@ -36,7 +36,7 @@ export function seasonHint(since: string): string {
 }
 
 export const CLASSIC_HINT =
-  "FiveThirtyEight's NBA Elo formula, started from its 2014-15 ratings and continued by 548 with every final score since. No injuries, no margins adjusted for who played. In grey, its rank.";
+  "FiveThirtyEight's NBA Elo formula, started from its 2014-15 ratings and continued by 548 with every final score since. It does not adjust for injuries or who played. In grey, its rank.";
 
 export const TITLE_HINT = "Chance of winning the championship";
 
@@ -51,7 +51,7 @@ export function ratingsNotes(view: Pick<RatingsView, "band" | "pairGap" | "model
     const width = band.low === band.high ? `±${band.low}` : `±${band.low} to ±${band.high}`;
     notes.push({
       lead: "The likely range",
-      text: `is one standard deviation either side of the rating, about two chances in three, measured against the league average. Today that is ${width}, so teams within about ${pairGap} points of each other are not reliably ordered.`,
+      text: `shows how sure the model is: about two chances in three that a team's true strength, against the league average, lies inside it. Today it is ${width} points (one standard deviation), so teams within about ${pairGap} points of each other are not reliably ordered.`,
     });
   }
   if (modeled && nowAverage !== null && cost) {
@@ -60,7 +60,7 @@ export function ratingsNotes(view: Pick<RatingsView, "band" | "pairGap" | "model
     const spread = `from ${charge(cost.least)} to ${charge(cost.most)} today`;
     notes.push({
       lead: "Now",
-      text: `takes off the points the season odds count for players currently out, ${spread}. Full strength is a hypothetical for every team, so the league average now is ${nowAverage}, not ${ELO_AVERAGE}. A team's next game can count others once its NBA report is filed; its team page shows that game's number.`,
+      text: `takes off the points the season odds count for players currently out, ${spread}. Full strength is a hypothetical for every team, so the league average now is ${nowAverage}, not ${ELO_AVERAGE}. A team's next game can count other absences once its NBA injury report is filed; its team page shows that game's number.`,
     });
   }
   notes.push({

@@ -177,11 +177,12 @@ export function ratingsView(state: RatingsState, history: OddsHistoryFile | null
 
   const bandValues = rows.flatMap((row) => (row.band === null ? [] : [row.band]));
   const everyNow = rows.every((row) => row.eloNow !== null);
-  // Ordered by the unrounded charge, so two teams that print the same number never swap.
+  // Ordered by the charge the table prints, so the note never names a team another row beats;
+  // teams that print the same one go by the unrounded charge.
   const charged = everyNow
     ? rows
         .map((row) => ({ code: teamDisplay(row.teamId).code, elo: row.cost!, points: row.points - state.currentRatings[row.teamId] }))
-        .sort((a, b) => a.points - b.points)
+        .sort((a, b) => b.elo - a.elo || a.points - b.points)
     : [];
   const least = charged.at(0);
   const most = charged.at(-1);

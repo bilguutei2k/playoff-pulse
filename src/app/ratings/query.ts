@@ -65,7 +65,7 @@ function sortValue(row: RatingsRow, key: RatingsSortKey): number | string | null
     case "team":
       return row.name;
     case "record":
-      // Win share, then wins: 20–10 is ahead of 10–5.
+      // Win share, then wins, then rating: the order /teams lists each conference in.
       return winShare(row) + row.wins / 1e6;
     case "now":
       return row.eloNow;

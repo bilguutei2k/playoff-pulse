@@ -34,7 +34,7 @@ export default async function TeamsPage() {
           <h1 className="headline text-32 sm:text-46">Teams</h1>
           <p className="mt-2.5 max-w-2xl text-15 text-ink-2">
             {/* One string: Safari leaves a gap between the year and a period set in a text node of its own. */}
-            {`${liveState.seasonLabel}. Each conference in order of record, with every team's 548 rating and its chances to make the playoffs and win the title. ${ELO_AVERAGE} is an average rating; in brackets, points per game against an average team, then the rank. Pick a team for its schedule, odds and injuries.`}
+            {`${liveState.seasonLabel}. Each conference in order of record, with every team's 548 rating and its chances to make the playoffs and win the title. ${ELO_AVERAGE} is an average rating; in parentheses, points per game better or worse than an average team, then the rank. Pick a team for its schedule, odds and injuries.`}
           </p>
         </header>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[72px] gap-y-14 lg:grid-cols-2">

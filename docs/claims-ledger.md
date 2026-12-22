@@ -720,8 +720,8 @@ no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.te
 - That it is the model's estimate, not a measurement, and that full strength is a hypothetical for
   every team.
 - That 548 does not compute game odds from this number, and what a game's forecast counts instead.
-- Beside "Now": that a team's next game can count other players once its NBA report is filed, and that
-  the team page shows that game's number. The two can differ on the same day.
+- Beside "Now": that a team's next game can count other absences once its NBA injury report is filed, and
+  that the team page shows that game's number. The two can differ on the same day.
 - Beside the season line: that it carries a change of the published model, when there was one.
 
 **Never claim:**

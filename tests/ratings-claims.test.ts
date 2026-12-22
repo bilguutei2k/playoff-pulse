@@ -97,7 +97,7 @@ describe("ratings copy follows the claims ledger", () => {
       "Full strength is a hypothetical for every team",
       "548 does not compute game odds from this number",
       "a game's forecast uses the rating in points per game, and also counts home court, rest and the injury report",
-      "A team's next game can count others once its NBA report is filed",
+      "A team's next game can count other absences once its NBA injury report is filed",
       "When the published model changed, the line carries that change too.",
       "are not reliably ordered",
     ]) {
