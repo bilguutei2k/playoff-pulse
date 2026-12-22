@@ -33,9 +33,9 @@ function readable(file: string): string {
 }
 
 describe("sealing copy follows the claims ledger", () => {
-  const files = sourceFiles("src");
+  const files = [...sourceFiles("src"), "README.md"];
 
-  it("scans the site's source", () => {
+  it("scans the site's source and the README", () => {
     expect(files.length).toBeGreaterThan(100);
     expect(files).toContain(path.join("src", "app", "layout.tsx"));
   });

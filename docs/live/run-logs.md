@@ -54,6 +54,27 @@ compares the time GitHub put on that line with the tip.
 - **That the files have not changed since they were saved.** The signature covers every byte, and
   GitHub's certificate in it names this workflow and the commit it ran at.
 
+## What the first check found
+
+On 22 December 2026, over the 51 days saved by then:
+
+```text
+Saved days: 51. Runs: 257. Sealed forecasts: 1,995.
+In their run's log with the same number, before tip: 1,991, the closest 59 minutes before
+  of those, whole run finished before tip by GitHub's record: 1,991
+Different from their log: 0
+Printed at or after tip: 0
+Not in their run's log: 4
+  2026-11-01 live-2026.27-v1 morning seal, game 401909903, run 41303466616
+  2026-11-01 live-2026.27-v1 morning seal, game 401909904, run 41303466616
+  2026-11-01 live-2026.27-v1 morning seal, game 401909905, run 41303466616
+  2026-11-01 live-2026.27-v1 morning seal, game 401909906, run 41303466616
+Sealed by runs that are not in this folder: 25
+```
+
+The four are opening day's first, explained below. The 25 were sealed that same day, which is
+saved once it is over. This is one day's result: the three commands above print today's.
+
 ## What it does not show
 
 - **It rests on GitHub.** The runner, the times, the log and the signature are all GitHub's. Nobody

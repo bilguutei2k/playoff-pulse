@@ -51,6 +51,8 @@ export const metadata: Metadata = {
 };
 
 const LEDGER_URL = "https://github.com/bilguutei2k/playoff-pulse/tree/live-data/data/live/ledger";
+/** How anyone checks the seals against GitHub's own logs of the runs that made them, and what that does not show. */
+const RUN_LOGS_URL = "https://github.com/bilguutei2k/playoff-pulse/blob/main/docs/live/run-logs.md";
 
 const LIST_LIMIT = 100;
 
@@ -790,8 +792,17 @@ export default async function RecordPage() {
               </p>
               <p className="mt-2 text-[13px] text-ink-2">
                 Every seal is written before tip and never edited. Morning, reissued and final seals are separate rows,
-                each with its true time and, since Nov 6, its policy revision. The times are the job&apos;s own clock and
-                the git history; there is no independent receipt that a seal existed before tip.
+                each with its true time and, since Nov 6, its policy revision. Those times are the job&apos;s own clock.
+              </p>
+              <p className="mt-4">
+                <a href={RUN_LOGS_URL} className="font-semibold hover:underline hover:underline-offset-4">
+                  Check it against GitHub&apos;s logs
+                </a>
+              </p>
+              <p className="mt-2 text-[13px] text-ink-2">
+                GitHub keeps a log of each run that seals forecasts, with its own time on every line. The logs are saved
+                daily and signed by GitHub, so anyone can compare a seal&apos;s number and time with them. They rest on
+                GitHub: nobody else watched.
               </p>
               <p className="mt-4">
                 <SiteLink href="/record.csv" download className="font-semibold hover:underline hover:underline-offset-4">
