@@ -140,3 +140,12 @@ Scores, schedules and box scores come from ESPN's public feeds, and injury statu
 Classic Elo on the rankings page is FiveThirtyEight's formula and [ratings](https://github.com/fivethirtyeight/data/tree/master/nba-forecasts) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), continued with 548's stored results. FiveThirtyEight is not involved with 548.
 
 548 is not affiliated with or endorsed by the NBA or its teams, whose names and logos are their trademarks. It is not betting advice.
+
+## License
+
+548's own code and text are under the [MIT license](LICENSE). It does not cover what comes from others:
+
+- The scores, schedules, box scores, injury reports, market lines and outside player ratings in [`data/`](data) and on the `live-data` branch.
+- Team names and logos, and the player photos in [`public/`](public).
+- FiveThirtyEight's ratings, which are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- The two typefaces in [`src/app/fonts/`](src/app/fonts), which come with their own license, the SIL Open Font License.
