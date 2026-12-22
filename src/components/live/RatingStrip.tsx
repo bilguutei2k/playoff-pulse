@@ -23,7 +23,7 @@ export function RatingAxis({ axis }: { axis: Axis }) {
       {axis.ticks.map((tick) => (
         <span
           key={tick}
-          // Between 768 and 1280 px every other label shows, always with 1500.
+          // Between 768 and 1360 px every other label shows, always with 1500.
           className={`rs-label ${tick === ELO_AVERAGE ? "rs-label-average" : ""} ${((tick - ELO_AVERAGE) / 100) % 2 === 0 ? "" : "rs-label-extra"}`}
           style={{ left: place(axis, tick) }}
         >
