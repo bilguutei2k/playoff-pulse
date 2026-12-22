@@ -4,6 +4,7 @@ import { TableScroll } from "@/components/layout/TableScroll";
 import {
   CalibrationChart,
   CalibrationPlaceholder,
+  MarketByVersion,
   MissedSeals,
   ScoredSeals,
   Waffle,
@@ -18,13 +19,11 @@ import type { RecordSummary } from "@/lib/season/types";
 import { formatShortDay } from "@/lib/utils/dates";
 import {
   CALIBRATION_MIN_GAMES,
-  MARKET_COMPARISON_MIN_GAMES,
   SMALL_SAMPLE_GAMES,
   SMALL_SAMPLE_LABEL,
   calibrationBins,
-  marketComparison,
+  marketByVersion,
   versionLedger,
-  withMarketLine,
   withRecordSplit,
 } from "@/lib/view/record";
 import {
@@ -476,8 +475,6 @@ export default async function RecordPage() {
   const record = headline.record;
   const scored = headline.ledger.scored;
   const scoredCount = record?.scored ?? scored.length;
-  const lined = withMarketLine(scored);
-  const market = marketComparison(scored);
   const bins = calibrationBins(scored);
   const favorites = favoriteSummary(scored);
   const since = firstScoredDate(scored);
@@ -500,6 +497,12 @@ export default async function RecordPage() {
   const utc = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
   const columnLabel = (entry: (typeof records)[number]) =>
     `${entry.short} ${entry.published ? "published" : entry.injuries ? "reference" : "no injuries"}`;
+  // Published and reference versions, each on its own count; versions in testing carry no market line.
+  const markets = marketByVersion(records).map((market, index) => ({
+    ...market,
+    short: records[index].short,
+    label: columnLabel(records[index]),
+  }));
 
   return (
     <>
@@ -775,32 +778,7 @@ export default async function RecordPage() {
             </section>
             <section aria-labelledby="market-title">
               <h2 id="market-title" className="text-21 font-extrabold">548 vs. the market</h2>
-              {market ? (
-                <>
-                  <dl className="mt-3 grid grid-cols-2 gap-4">
-                    <div>
-                      <dt className="text-[13px] text-ink-2">548 Brier</dt>
-                      <dd className="figure mt-1 text-[28px] [font-variant-numeric:normal]">{market.model.toFixed(3)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-[13px] text-ink-2">Market Brier</dt>
-                      <dd className="figure mt-1 text-[28px] text-ink-2 [font-variant-numeric:normal]">{market.market.toFixed(3)}</dd>
-                    </div>
-                  </dl>
-                  <p className="mt-3 text-[13px] text-ink-2">
-                    On the {market.games} scored games with a stored line. The market is a reference, never a model input.
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="mt-1.5 text-ink-2">Opens at {MARKET_COMPARISON_MIN_GAMES} games</p>
-                  <p className="mt-2 text-[13px] text-ink-2">
-                    Before then the claims ledger allows no statement about the model against the market. So far{" "}
-                    {scored.length} scored {scored.length === 1 ? "game" : "games"}, {lined.length} with a stored line. The
-                    market&apos;s number stays on every game page as a reference.
-                  </p>
-                </>
-              )}
+              <MarketByVersion entries={markets} />
             </section>
             <section aria-labelledby="ledger-title">
               <h2 id="ledger-title" className="text-21 font-extrabold">The ledger</h2>

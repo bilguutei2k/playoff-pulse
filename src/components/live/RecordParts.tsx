@@ -5,7 +5,14 @@ import { Tile } from "@/components/live/Tile";
 import type { MissedRow } from "@/lib/season/types";
 import { formatShortDay, formatWeekday } from "@/lib/utils/dates";
 import { splitPercents } from "@/lib/view/card";
-import { CALIBRATION_MIN_GAMES, SMALL_SAMPLE_GAMES, type CalibrationBin, type ScoredGame } from "@/lib/view/record";
+import {
+  CALIBRATION_MIN_GAMES,
+  MARKET_COMPARISON_MIN_GAMES,
+  SMALL_SAMPLE_GAMES,
+  type CalibrationBin,
+  type ScoredGame,
+  type VersionMarket,
+} from "@/lib/view/record";
 import { brierShare, favoriteLost, scoredByDate, waffleCells } from "@/lib/view/record-page";
 import { gameHref } from "@/lib/view/routes";
 import { teamDisplay } from "@/lib/view/teams";
@@ -272,5 +279,71 @@ export function CalibrationChart({ bins }: { bins: CalibrationBin[] }) {
         </rect>
       ))}
     </svg>
+  );
+}
+
+/** A version's market numbers with its name as the page gives it: "v2" and "v2 reference". */
+export type MarketEntry = VersionMarket & { short: string; label: string };
+
+/**
+ * The market beside each version, each opened at its own 500th scored game
+ * (docs/claims-ledger.md): both Brier scores with their count once it is there, its progress
+ * until then. The versions sealed at different times against different lines, so no
+ * difference is printed and nothing sets one version against another.
+ */
+export function MarketByVersion({ entries }: { entries: MarketEntry[] }) {
+  const open = entries.some((entry) => entry.comparison !== null);
+  return (
+    <>
+      <p className="mt-1.5 text-ink-2">
+        {open ? "Brier score, lower is better" : `Opens for each version at its ${MARKET_COMPARISON_MIN_GAMES}th game`}
+      </p>
+      <ul className="mt-3 grid max-w-[420px] gap-3">
+        {entries.map((entry) => (
+          <li key={entry.version}>
+            {entry.comparison ? (
+              <>
+                <p className="font-bold" title={entry.version}>
+                  {entry.label}
+                </p>
+                <dl className="mt-1 grid grid-cols-2 gap-4">
+                  <div>
+                    <dt className="text-[13px] text-ink-2">{entry.short} Brier</dt>
+                    <dd className="figure mt-1 text-[28px] [font-variant-numeric:normal]">{entry.comparison.model.toFixed(3)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[13px] text-ink-2">Market Brier</dt>
+                    <dd className="figure mt-1 text-[28px] text-ink-2 [font-variant-numeric:normal]">
+                      {entry.comparison.market.toFixed(3)}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="mt-2 text-[13px] text-ink-2">
+                  On {entry.comparison.games} of its {entry.scored} scored games, those with a stored line.
+                </p>
+              </>
+            ) : (
+              <p className="flex items-baseline justify-between gap-4">
+                <span title={entry.version}>{entry.label}</span>
+                <span className="text-ink-2">
+                  {entry.scored < MARKET_COMPARISON_MIN_GAMES ? (
+                    <>
+                      <span className="num">{entry.scored}</span> of {MARKET_COMPARISON_MIN_GAMES} games
+                    </>
+                  ) : (
+                    "No stored line"
+                  )}
+                </span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-[13px] text-ink-2">
+        {open
+          ? `Each version stands beside the lines stored on its own scored seals, so this is not a comparison between versions. Any still counting opens at its ${MARKET_COMPARISON_MIN_GAMES}th game. The market is a reference, never a model input.`
+          : "Before then the claims ledger allows no statement about a version against the market. The market's number stays on every game page as a reference."}
+      </p>
+    </>
   );
 }

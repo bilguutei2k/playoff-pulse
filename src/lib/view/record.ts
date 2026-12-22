@@ -1,7 +1,7 @@
 // Shared wording and numbers for the track record, gated by the live section of
 // docs/claims-ledger.md: below 500 scored games every result carries the small-sample
 // label, missed and incomplete seals are always shown, calibration waits for 100
-// scored games, and nothing is set against the market before 500.
+// scored games, and no version is set beside the market before its own 500th.
 
 import { clampProbability } from "@/lib/season/math";
 import { impliedHomeProbability } from "@/lib/season/market";
@@ -10,7 +10,7 @@ import type { LedgerRow, MissedRow, RecordSummary, ResultRow, SealRow } from "@/
 
 export const SMALL_SAMPLE_GAMES = 500;
 export const CALIBRATION_MIN_GAMES = 100;
-/** The claims ledger allows no model-against-market statement below this. */
+/** The claims ledger allows no statement about a version against the market below this many of its own scored games. */
 export const MARKET_COMPARISON_MIN_GAMES = 500;
 
 export const SMALL_SAMPLE_LABEL = (scored: number) =>
@@ -110,6 +110,27 @@ export function marketComparison(scored: readonly ScoredGame[]): { games: number
     market += gameBrier(impliedHomeProbability(game.seal.market!)!, game.homeWon);
   }
   return { games: games.length, model: model / games.length, market: market / games.length };
+}
+
+export type VersionMarket = {
+  version: string;
+  /** This version's own scored games: the count that opens its comparison. */
+  scored: number;
+  /** On its games with a stored line, `games` of them. Null before its own 500th scored game, or when no scored seal stored a line. */
+  comparison: { games: number; model: number; market: number } | null;
+};
+
+/**
+ * The market beside each version, version by version, in the order given. The gate is each
+ * version's own count, never the published version's: v2 and v1 kept their records when v2m
+ * was published and started from zero, so they open while v2m is still counting.
+ */
+export function marketByVersion(records: readonly { version: string; ledger: VersionLedger }[]): VersionMarket[] {
+  return records.map(({ version, ledger }) => ({
+    version,
+    scored: ledger.scored.length,
+    comparison: marketComparison(ledger.scored),
+  }));
 }
 
 const SPLIT_KEYS = [

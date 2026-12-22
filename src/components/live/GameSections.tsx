@@ -273,7 +273,7 @@ export function MarginSection({ game }: { game: DayGame }) {
         ) : market ? (
           <p>
             Market: the {provider} line via ESPN, vig removed. Reference only: never a model input. The track record sets
-            its Brier beside 548&apos;s only after 500 scored games.
+            its Brier beside a model version&apos;s only once that version has 500 scored games.
           </p>
         ) : (
           <p>No market line for this game.</p>
