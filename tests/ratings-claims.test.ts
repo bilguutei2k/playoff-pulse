@@ -13,11 +13,12 @@ const COPY = path.join("src", "lib", "view", "ratings-copy.ts");
 const CREDIT = path.join("src", "components", "live", "ClassicEloCredit.tsx");
 const HOW_IT_WORKS = path.join("src", "app", "how-it-works", "page.tsx");
 
-/** Text as a reader gets it: no comments, entities decoded, line breaks and indents as one space. */
+/** Text as a reader gets it: no comments or wrappers that only keep words on one line, entities decoded, line breaks and indents as one space. */
 function readable(text: string): string {
   return text
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/^\s*\/\/.*$/gm, " ")
+    .replace(/<(Season|span) ?(?:className="whitespace-nowrap")?>([^<]*)<\/\1>/g, "$2")
     .replace(/&apos;|&#39;|&rsquo;|’/g, "'")
     .replace(/&ldquo;|&rdquo;/g, '"')
     .replace(/\{" "\}/g, " ")

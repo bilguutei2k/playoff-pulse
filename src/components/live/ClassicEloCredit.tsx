@@ -4,7 +4,7 @@ import { CLASSIC_SOURCE } from "@/lib/elo/classic";
 export function ClassicEloCredit() {
   return (
     <>
-      The formula and the 2014-15 starting ratings are FiveThirtyEight&apos;s (
+      The formula and the <span className="whitespace-nowrap">2014-15</span> starting ratings are FiveThirtyEight&apos;s (
       <a href={CLASSIC_SOURCE.page} className="pp-link" rel="noreferrer">
         NBA Elo data
       </a>
