@@ -621,7 +621,7 @@ export default async function TeamPage({ params }: Params) {
                   </span>
                   <span className="hidden sm:inline"> · </span>
                   <SiteLink
-                    href="/ratings"
+                    href="/rankings"
                     className="underline decoration-line-strong underline-offset-[3px] hover:text-ink hover:decoration-ink"
                   >
                     {ordinal(row.ratingRank)} of 30
@@ -844,7 +844,7 @@ export default async function TeamPage({ params }: Params) {
           <section aria-labelledby="rating-title" className="min-w-0">
             <div className="sh">
               <h2 id="rating-title">Rating over time</h2>
-              <SiteLink href="/ratings">Every team&apos;s rating</SiteLink>
+              <SiteLink href="/rankings">Every team&apos;s rating</SiteLink>
             </div>
             {chartPoints.length > 0 ? (
               <RatingChart points={chartPoints} color={color} name={team.shortName} published={row.rating} />

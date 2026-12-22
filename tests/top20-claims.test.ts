@@ -83,6 +83,21 @@ describe("548 Top 20 copy follows the claims ledger", () => {
     }
   });
 
+  it("keeps the disclosures a reader needs in the section on /rankings", () => {
+    const section = sources.find((source) => source.file.endsWith("TopTwentySection.tsx"))?.text ?? "";
+    for (const phrase of [
+      "This is an editorial ranking, not a forecast.",
+      "The 548 score is one input among several.",
+      "gaps under about a point mean little",
+      "ranked at full health",
+      "The photographs are ESPN headshots.",
+      'href="/top-20"',
+    ]) {
+      expect(section, phrase).toContain(phrase);
+    }
+    expect(readFileSync(path.join("src", "app", "rankings", "page.tsx"), "utf8")).toContain("<TopTwentySection");
+  });
+
   it("catches an overstatement, so a regression fails", () => {
     const text = "The 548 Top 20 is validated against film study and the 548 score's ranking.";
     expect(NEGATED_ONLY.some(({ pattern }) => [...text.matchAll(pattern)].some((match) => !NEGATION.test(text.slice(0, match.index))))).toBe(true);

@@ -1,4 +1,4 @@
-// Every sentence the ratings page prints about its numbers, in one place, so
+// Every sentence the rankings page prints about its team ratings, in one place, so
 // tests/ratings-claims.test.ts can hold them to docs/claims-ledger.md ("548 rating on the
 // Elo scale"). Numbers come from src/lib/view/ratings.ts.
 
@@ -9,8 +9,11 @@ import { formatEloChange } from "@/lib/view/rating-format";
 
 export const RATINGS_TITLE = "Team ratings";
 
-export const RATINGS_DESCRIPTION =
-  "All 30 NBA teams rated on the Elo scale: the 548 rating at full strength and with current injuries, how it has moved this season, and a classic Elo rating beside it.";
+export const RANKINGS_DESCRIPTION =
+  "All 30 NBA teams ranked by the 548 rating, at full strength and with current injuries, with a classic Elo rating beside it. Then the 548 Top 20 players, an editorial ranking.";
+
+export const RANKINGS_INTRO =
+  "All 30 teams in order of their 548 rating, updated after every game day, then the 548 Top 20: the players you would most want for a playoff series.";
 
 export const RATINGS_INTRO = `How good each team is, on the Elo scale: ${ELO_AVERAGE} is an average team at full strength, and ${ELO_PER_POINT} points here is one point per game. It is the rating 548's forecasts start from, on a scale many readers already know.`;
 

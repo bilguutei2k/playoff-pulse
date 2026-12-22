@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { SiteLink } from "@/components/layout/SiteLink";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 import { TeamLogo } from "@/components/live/TeamLogo";
-import { TeamsTabs } from "@/components/live/TeamsTabs";
 import { Ticker } from "@/components/live/Ticker";
 import { getLiveState, getSeasonGames } from "@/lib/live-data/published";
 import type { Conference } from "@/lib/season/types";
@@ -28,13 +27,13 @@ export default async function TeamsPage() {
     <>
       <Ticker />
       <PageStamp generatedAt={liveState.generatedAt} />
-      <TeamsTabs current="standings" />
       <main className="pp-container pb-4 pt-7 sm:pt-11">
         <header className="mb-12 sm:mb-[60px]">
           <h1 className="headline text-32 sm:text-46">Teams</h1>
           <p className="mt-2.5 max-w-2xl text-15 text-ink-2 text-pretty">
             {/* One string: Safari leaves a gap between the year and a period set in a text node of its own. */}
-            {`${liveState.seasonLabel}. Each conference in order of record, with every team's 548 rating and its chances to make the playoffs and win the title. ${ELO_AVERAGE} is an average team; in parentheses, the same rating in points per game, then its rank. Pick a team for its schedule, odds and injuries.`}
+            {`${liveState.seasonLabel}. Each conference in order of record, with every team's 548 rating and its chances to make the playoffs and win the title. ${ELO_AVERAGE} is an average team; in parentheses, the same rating in points per game, then its rank. Pick a team for its schedule, odds and injuries.`}{" "}
+            <SiteLink href="/rankings" className="pp-link whitespace-nowrap">All 30 by rating</SiteLink>
           </p>
         </header>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[72px] gap-y-14 lg:grid-cols-2">

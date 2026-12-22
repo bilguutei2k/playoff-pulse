@@ -1,4 +1,4 @@
-/* top20.css: /top-20, the 548 Top 20 (an editorial ranking; display only). */
+/* top20.css: the 548 Top 20 on /top-20 and as a section of /rankings (an editorial ranking; display only). */
 @layer components {
   /* The rank numeral beside each card: the page's largest figure, ink, square. */
   .t20-rank {
@@ -51,6 +51,65 @@
 
   .t20-glance {
     border-top: 2px solid var(--color-ink);
+  }
+
+  /* The 20 on /rankings: one ordered list, read down the first column and then the second. */
+  .t20-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .t20-list > li {
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .t20-list > li:first-child {
+    border-top: 1px solid var(--color-line);
+  }
+
+  .t20-list-row {
+    align-items: center;
+    column-gap: 12px;
+    display: grid;
+    grid-template-columns: 1.75rem 64px minmax(0, 1fr) auto;
+    height: 100%;
+    min-height: 68px;
+    padding: 8px 0;
+  }
+
+  .t20-list-row:hover {
+    background: var(--color-wash);
+  }
+
+  /* The photograph stands on its team's color, like the top-three tiles. */
+  .t20-list-photo {
+    border-bottom: 3px solid;
+    display: block;
+  }
+
+  .t20-list-photo > * {
+    width: 100% !important;
+  }
+
+  @media (min-width: 640px) {
+    .t20-list-row {
+      column-gap: 16px;
+      grid-template-columns: 2.25rem 84px minmax(0, 1fr) auto;
+      min-height: 84px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .t20-list {
+      column-gap: 48px;
+      grid-auto-flow: column;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: repeat(10, auto);
+    }
+
+    .t20-list > li:nth-child(11) {
+      border-top: 1px solid var(--color-line);
+    }
   }
 
   /* "Show the working": a native disclosure with a square marker. */

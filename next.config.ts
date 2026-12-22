@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
       { source: "/live/methodology", destination: "/how-it-works", permanent: true },
       // The 2026 retrospective narrative moved from "/" to "/retrospective".
       { source: "/case-study", destination: "/retrospective", permanent: true },
+      // The team ratings became the first section of the rankings page on 2026-12-21.
+      { source: "/ratings", destination: "/rankings", permanent: true },
     ];
   },
 };

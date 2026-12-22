@@ -60,7 +60,7 @@
 //             settledSiteAlerts); the runner reads again only when the first reading
 //             shows one.
 //
-// The probe (probePlan): PROBE_ROUTES (the nav, the footer's /top-20, /ratings and /about
+// The probe (probePlan): PROBE_ROUTES (the nav, the footer's /top-20 and /about
 // and the five archive pages; tests/live-watchdog.test.ts keeps it equal to the links the
 // site shows) plus yesterday's ET day page. Each run reads health, `/` and one route
 // rotating every 15 minutes as HTML; the run whose UTC minute is under 15 also reads `/`
@@ -88,7 +88,7 @@ export const PROBE_ROUTES = Object.freeze([
   "/players",
   "/top-20",
   "/teams",
-  "/ratings",
+  "/rankings",
   "/record",
   "/how-it-works",
   "/about",

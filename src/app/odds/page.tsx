@@ -74,7 +74,7 @@ export default async function OddsPage() {
             Rating: on the Elo scale, where {ELO_AVERAGE} is an average team and {ELO_PER_POINT} points is one point per
             game{modeled ? "; adjusted for who missed past games, to approximate full strength" : ""}.
             {modeled ? " Now: the rating after the points lost to players the season odds currently count as out." : ""}{" "}
-            <SiteLink href="/ratings" className="pp-link">
+            <SiteLink href="/rankings" className="pp-link">
               All ratings
             </SiteLink>
             . Bars: wins in 8 of 10 simulations, black tick at the average. Column headings sort the table.

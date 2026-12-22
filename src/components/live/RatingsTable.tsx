@@ -9,7 +9,7 @@ import {
   serializeRatingsQuery,
   type RatingsFilter,
   type RatingsSortKey,
-} from "@/app/ratings/query";
+} from "@/app/rankings/query";
 import { Hint } from "@/components/live/Hint";
 import { RatingAxis, RatingStrip } from "@/components/live/RatingStrip";
 import { RatingSparkline } from "@/components/live/RatingSparkline";
@@ -93,7 +93,7 @@ function Legend({ view }: { view: RatingsView }) {
 }
 
 /**
- * The 30 ratings on one axis. Filter and sort live in the URL (src/app/ratings/query.ts);
+ * The 30 ratings on one axis. Filter and sort live in the URL (src/app/rankings/query.ts);
  * the server renders the default, so the first paint and hydration agree.
  *
  * Below 768 px each team is two rows: its figures, then its strip across the full width.

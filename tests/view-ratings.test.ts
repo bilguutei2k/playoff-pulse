@@ -2,7 +2,7 @@
 // from the same fixture (the state published 2026-12-21), not read off this code.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RATINGS_DEFAULT, queryRatings } from "@/app/ratings/query";
+import { RATINGS_DEFAULT, queryRatings } from "@/app/rankings/query";
 import { addDays } from "@/lib/season/dates";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
 import type { SeasonGame } from "@/lib/season/types";
