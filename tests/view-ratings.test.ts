@@ -2,7 +2,7 @@
 // from the same fixture (the state published 2026-12-21), not read off this code.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { RATINGS_DEFAULT, queryRatings } from "@/app/rankings/query";
+import { RATINGS_DEFAULT, queryRatings, ratingsPlaces } from "@/app/rankings/query";
 import { addDays } from "@/lib/season/dates";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
 import type { SeasonGame } from "@/lib/season/types";
@@ -42,19 +42,30 @@ describe("the ratings table's numbers", () => {
   const view = ratingsView(state, null, []);
 
   it("puts each published rating on the Elo scale", () => {
-    expect(rowOf(view, SPURS)).toMatchObject({ name: "San Antonio Spurs", conference: "West", rank: 1, elo: 1665, band: 42, eloNow: 1585, cost: -80 });
-    expect(rowOf(view, "2")).toMatchObject({ rank: 2, elo: 1650, band: 43, eloNow: 1597, cost: -53 });
+    expect(rowOf(view, SPURS)).toMatchObject({ name: "San Antonio Spurs", conference: "West", elo: 1665, band: 42, eloNow: 1585, cost: -80 });
+    expect(rowOf(view, "2")).toMatchObject({ elo: 1650, band: 43, eloNow: 1597, cost: -53 });
     expect(rowOf(view, "28")).toMatchObject({ elo: 1557, band: 44, eloNow: 1366, cost: -191 });
     expect(rowOf(view, "6")).toMatchObject({ elo: 1522, band: 45, eloNow: 1422, cost: -100 });
-    expect(rowOf(view, BUCKS)).toMatchObject({ rank: 29, elo: 1299, eloNow: 1188, cost: -111 });
-    expect(rowOf(view, "23")).toMatchObject({ rank: 30, elo: 1290, eloNow: 1266, cost: -24 });
+    expect(rowOf(view, BUCKS)).toMatchObject({ elo: 1299, eloNow: 1188, cost: -111 });
+    expect(rowOf(view, "23")).toMatchObject({ elo: 1290, eloNow: 1266, cost: -24 });
   });
 
   it("lists all 30 from best to worst, ranked by the unrounded rating", () => {
     expect(view.rows).toHaveLength(30);
-    expect(view.rows.map((row) => row.rank)).toEqual(Array.from({ length: 30 }, (_, index) => index + 1));
-    const ranks = ratingRanks(state.forecast.teams);
-    for (const row of view.rows) expect(row.rank).toBe(ranks[row.teamId]);
+    const places = ratingsPlaces(view.rows, "rating");
+    expect(view.rows.map((row) => places.get(row.teamId))).toEqual(Array.from({ length: 30 }, (_, index) => index + 1));
+    // The same places as the ranks on game cards and team pages.
+    expect(Object.fromEntries(places)).toEqual(ratingRanks(state.forecast.teams));
+  });
+
+  it("ranks by the rating now when that is the sorted column", () => {
+    const full = ratingsPlaces(view.rows, "rating");
+    const now = ratingsPlaces(view.rows, "now");
+    // Milwaukee: 29th at full strength, last with its current absences.
+    expect([full.get(BUCKS), now.get(BUCKS)]).toEqual([29, 30]);
+    expect([full.get("23"), now.get("23")]).toEqual([30, 29]);
+    const sorted = queryRatings(view.rows, { view: "League", sort: { key: "now", descending: true } });
+    expect(sorted.map((row) => now.get(row.teamId))).toEqual(Array.from({ length: 30 }, (_, index) => index + 1));
   });
 
   it("averages 1500 at full strength, and says what it averages now", () => {

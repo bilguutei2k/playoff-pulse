@@ -22,15 +22,15 @@ export type RatingsRow = {
   conference: Conference;
   wins: number;
   losses: number;
-  /** Place among the 30 published ratings (unrounded), never the row's position. */
-  rank: number;
   /** The published full-strength rating, in points per game. */
   points: number;
   /** The same rating on the Elo scale, whole. */
   elo: number;
   /** One SD against the league average, on the Elo scale. */
   band: number | null;
-  /** The rating after the points the season odds count for current absences. */
+  /** The rating after the points the season odds count for current absences, in points per game. */
+  pointsNow: number | null;
+  /** The same on the Elo scale, whole. */
   eloNow: number | null;
   /** eloNow − elo, so the printed numbers always add up. */
   cost: number | null;
@@ -135,7 +135,6 @@ function ratingHistory(state: RatingsState, history: OddsHistoryFile | null) {
 /** `games` is the season's schedule, which Classic Elo replays; the 548 rating comes from `state` alone. */
 export function ratingsView(state: RatingsState, history: OddsHistoryFile | null, games: readonly SeasonGame[]): RatingsView {
   const { teams } = state.forecast;
-  const ranks = ratingRanks(teams);
   const modeled = state.injury !== null;
   const { cov } = state.ratings;
   const size = state.teamOrder.length + 1;
@@ -153,7 +152,8 @@ export function ratingsView(state: RatingsState, history: OddsHistoryFile | null
       const display = teamDisplay(team.teamId);
       const elo = eloRounded(team.rating);
       const now = modeled ? state.currentRatings[team.teamId] : undefined;
-      const eloNow = now !== undefined && Number.isFinite(now) ? eloRounded(now) : null;
+      const pointsNow = now !== undefined && Number.isFinite(now) ? now : null;
+      const eloNow = pointsNow === null ? null : eloRounded(pointsNow);
       const elos = past ? past.elos(team.teamId) : null;
       return {
         teamId: team.teamId,
@@ -161,10 +161,10 @@ export function ratingsView(state: RatingsState, history: OddsHistoryFile | null
         conference: display.conference,
         wins: team.wins,
         losses: team.losses,
-        rank: ranks[team.teamId],
         points: team.rating,
         elo,
         band: bands?.get(team.teamId) ?? null,
+        pointsNow,
         eloNow,
         cost: eloNow === null ? null : eloNow - elo,
         change7: elos && baselineIndex >= 0 ? elo - elos[baselineIndex] : null,
