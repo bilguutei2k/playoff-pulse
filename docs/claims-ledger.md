@@ -1,8 +1,9 @@
 # Claims Ledger
 
-Generated: 2026-08-01. This ledger gates all public copy. A claim may appear
-on the site only in the category listed here, with the required qualification
-attached at the point of use. Sources: `docs/backtest/summary.json`,
+Generated: 2026-08-01. This ledger gates all public copy, `README.md` included
+(`tests/readme.test.ts`). A claim may appear on the site only in the category
+listed here, with the required qualification attached at the point of use.
+Sources: `docs/backtest/summary.json`,
 `docs/backtest/significance.json`, `docs/backtest/research.json`,
 `docs/backtest/availability.json`, `docs/backtest/input-audit.json`,
 `docs/parameter-provenance.md`, and
@@ -301,7 +302,8 @@ still hold for v2, which keeps sealing as a reference beside v1.
   validated: it is a hand-kept judgement from public news.
 - That unknown future injuries cancel out, or that injury-adjusted ratings remove double counting.
 - That the ledger alone proves every seal existed before tip: its times are the job's own clock
-  and the git history, with no independent receipt.
+  and the git history. GitHub's saved run logs add a record that is not ours; what may be said
+  from them is in "Saved run logs" below.
 - That a player's 548 impact is validated, measures his true value, or ranks players reliably.
 - Betting value of any kind, official NBA data, or any affiliation with the NBA. The injury report
   PDFs are the NBA's public documents, read unofficially.
@@ -309,7 +311,8 @@ still hold for v2, which keeps sealing as a reference beside v1.
 ## Saved run logs (release `run-logs-2026-27`)
 
 Sources: `docs/live/run-logs.md`, the release's files, and what `scripts/live/check-run-logs.mjs`
-prints for them.
+prints for them. These claims appear on `/record` (the ledger section, with no count) and in
+`README.md`.
 
 **May be stated:**
 
@@ -328,6 +331,23 @@ prints for them.
 - That every game or forecast has a log: a missed game has no seal, and a forecast is covered only
   when the checker finds it.
 - That they say anything about how good the forecasts are.
+
+## Injury model v3 (`live-2026.27-v3`; did not pass, never published)
+
+Sources: `docs/live/registration-v3.md` ("2026-11-21, gate result: did not pass") and
+`docs/live/evaluation-injury-v3.json`. These claims appear in `README.md`.
+
+**May be stated:**
+
+- That v3 was registered to fix v2's three known defects, that it failed one condition of its
+  registered gate (playoff odds at Dec 1: Brier 0.1188 against a limit of 0.1175, over by 0.0013),
+  and that it therefore never sealed a forecast. The defects stay listed under "Known issues".
+
+**Never claim:**
+
+- That v3 was better or worse than v2 as a forecaster. The gate was abort-only: on the season
+  odds it failed at Dec 1 and passed at Feb 1 and Apr 1, and single games did not change.
+- That the test seasons were untouched: this was the second v3-family look at them.
 
 ## Roster-state model v4 (`live-2026.27-v4`; in testing, not published)
 
