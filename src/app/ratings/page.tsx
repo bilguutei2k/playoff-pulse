@@ -38,7 +38,8 @@ export default async function RatingsPage() {
         <header>
           <h1 className="headline text-32 sm:text-46">{RATINGS_TITLE}</h1>
           <p className="mt-2.5 text-15 text-ink-2 sm:text-[16px]">
-            {seasonLabel} · {PHASE_LABELS[forecast.phase]} · ratings as of {formatDateTimePt(generatedAt)}
+            {/* One string: Safari leaves a gap where a figure ends one text node and the next begins. */}
+            {`${seasonLabel} · ${PHASE_LABELS[forecast.phase]} · ratings as of ${formatDateTimePt(generatedAt)}`}
           </p>
           <p className="mt-2 max-w-3xl text-14 text-ink-2">{RATINGS_INTRO}</p>
         </header>

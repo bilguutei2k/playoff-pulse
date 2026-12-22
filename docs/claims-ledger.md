@@ -716,10 +716,10 @@ no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.te
 
 **Required, on the page:**
 
-- That it is for display only, and no forecast changes with it.
+- That the Elo scale is for display only, and no forecast changes with it.
 - That it is the model's estimate, not a measurement, and that full strength is a hypothetical for
   every team.
-- That 548 does not compute game odds from it, and what a game's forecast also counts.
+- That 548 does not compute game odds from this number, and what a game's forecast counts instead.
 - Beside "Now": that a team's next game can count other players once its NBA report is filed, and that
   the team page shows that game's number. The two can differ on the same day.
 - Beside the season line: that it carries a change of the published model, when there was one.

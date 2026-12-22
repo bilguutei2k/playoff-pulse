@@ -92,11 +92,11 @@ describe("ratings copy follows the claims ledger", () => {
   it("keeps the required disclosures beside the table", () => {
     const copy = sources.find(({ file }) => file === COPY)!.text;
     for (const phrase of [
-      "it is for display only: no forecast changes with it",
+      "The Elo scale is for display only: no forecast changes with it",
       "The rating is the model's estimate, not a measurement",
       "Full strength is a hypothetical for every team",
       "548 does not compute game odds from this number",
-      "a game's forecast also counts home court, rest and the injury report",
+      "a game's forecast uses the rating in points per game, and also counts home court, rest and the injury report",
       "A team's next game can count others once its NBA report is filed",
       "When the published model changed, the line carries that change too.",
       "are not reliably ordered",

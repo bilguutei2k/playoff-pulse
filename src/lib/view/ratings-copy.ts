@@ -65,7 +65,7 @@ export function ratingsNotes(view: Pick<RatingsView, "band" | "pairGap" | "model
   }
   notes.push({
     lead: "Not game odds.",
-    text: "The rating is the model's estimate, not a measurement, and it is for display only: no forecast changes with it. 548 does not compute game odds from this number; a game's forecast also counts home court, rest and the injury report.",
+    text: "The rating is the model's estimate, not a measurement. The Elo scale is for display only: no forecast changes with it. 548 does not compute game odds from this number; a game's forecast uses the rating in points per game, and also counts home court, rest and the injury report.",
   });
   return notes;
 }
