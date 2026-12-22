@@ -1,14 +1,17 @@
-// The Elo scale and Classic Elo are display only. Nothing that makes, seals, scores or publishes a
-// forecast may read them, and they may not read the live data, the ledger or a clock. The script
-// that builds Classic Elo's starting ratings passes through test seasons, so it may not score.
+// The Elo scale, Classic Elo and the past teams are display only. Nothing that makes, seals, scores
+// or publishes a forecast may read them, and they may not read the live data, the ledger or a clock.
+// The scripts that build Classic Elo's starting ratings and the past teams pass through test
+// seasons, so they may not score.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const ROOT = path.join(__dirname, "..");
 const ELO = path.join(ROOT, "src", "lib", "elo");
+/** The one module of the live job's that the scripts may use: the stored seasons' box scores and injury reports. */
+const STORED_SEASONS = path.join(ROOT, "scripts", "live", "availability-store");
 /** The view modules built on it: as unwelcome in the engines as the scale itself. */
-const RATINGS_VIEW = ["ratings", "ratings-copy", "rating-format"].map((name) => path.join(ROOT, "src", "lib", "view", name));
+const RATINGS_VIEW = ["ratings", "ratings-copy", "rating-format", "past-teams"].map((name) => path.join(ROOT, "src", "lib", "view", name));
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {
@@ -61,7 +64,7 @@ describe("the Elo scale is display only", () => {
     expect(reads('import type { LiveState } from "./types";')).toBe(false);
   });
 
-  it("the script behind Classic Elo reads no live data and scores nothing", () => {
+  it("the scripts behind Classic Elo and the past teams read no live data and score nothing", () => {
     const files = sourceFiles(path.join(ROOT, "scripts", "elo"));
     expect(files.length).toBeGreaterThan(0);
     const offenders: string[] = [];
@@ -70,12 +73,17 @@ describe("the Elo scale is display only", () => {
       const name = path.relative(ROOT, file);
       for (const specifier of specifiers(text)) {
         const target = resolved(file, specifier);
+        if (target === STORED_SEASONS) continue;
         if (["src/lib/live-data", "scripts/live", "data/live"].some((directory) => inside(target, path.join(ROOT, directory)))) offenders.push(`${name} → ${specifier}`);
       }
       for (const pattern of [/data["', ]+live\b/, /\bbrier\b/i, /\blogLoss\b/i, /\bledger\b/i, /\bclassicExpected\b/, /\bfetch\s*\(/]) {
         if (pattern.test(text)) offenders.push(`${name}: ${pattern}`);
       }
     }
+    // The module they share with the job reads data/season only, and brings nothing live along.
+    const store = readFileSync(`${STORED_SEASONS}.ts`, "utf8");
+    expect(store).not.toMatch(/"live"|data\/live|\bfetch\s*\(/);
+    expect(specifiers(store).every((specifier) => /^(node:|\.\.\/\.\.\/src\/lib\/season\/)/.test(specifier))).toBe(true);
     expect(offenders).toEqual([]);
   });
 

@@ -10,6 +10,13 @@ import type { RatingsView } from "@/lib/view/ratings";
 
 type Axis = RatingsView["axis"];
 
+/**
+ * Closer than this, in Elo points, the open mark would show only as an arc beside the filled
+ * one, so the two are drawn as one. Below 1024 px the strips are narrower and it takes more.
+ */
+const APART = 8;
+const APART_NARROW = 16;
+
 /** A place on the axis as a percentage of its width, held inside it. */
 function place({ domain: [low, high] }: Axis, elo: number): string {
   const share = ((elo - low) / (high - low)) * 100;
@@ -51,6 +58,7 @@ export function RatingStrip({
   /** What the marks say, for screen readers; omit where the numbers are read already. */
   label?: string;
 }) {
+  const gap = eloNow === null ? 0 : Math.abs(eloNow - elo);
   return (
     <span className="rs" role={label ? "img" : undefined} aria-label={label} style={{ "--team": color } as CSSProperties}>
       {axis.ticks.map((tick) => (
@@ -63,7 +71,9 @@ export function RatingStrip({
           style={{ left: place(axis, elo - band), right: `calc(100% - ${place(axis, elo + band)})` }}
         />
       )}
-      {eloNow === null ? null : <i aria-hidden className="rs-now" style={{ left: place(axis, eloNow) }} />}
+      {eloNow === null || gap < APART ? null : (
+        <i aria-hidden className={gap < APART_NARROW ? "rs-now rs-near" : "rs-now"} style={{ left: place(axis, eloNow) }} />
+      )}
       <i aria-hidden className="rs-full" style={{ left: place(axis, elo) }} />
     </span>
   );

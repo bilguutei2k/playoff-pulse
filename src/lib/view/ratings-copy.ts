@@ -2,18 +2,22 @@
 // tests/ratings-claims.test.ts can hold them to docs/claims-ledger.md ("548 rating on the
 // Elo scale"). Numbers come from src/lib/view/ratings.ts.
 
+import type { PastTeam, PastTeams } from "@/lib/elo/past-teams";
 import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
+import type { SeasonPhase } from "@/lib/season/types";
 import { formatShortDay } from "@/lib/utils/dates";
+import type { PastTeamsView } from "@/lib/view/past-teams";
 import type { RatingsView, TeamCost } from "@/lib/view/ratings";
 import { formatEloChange } from "@/lib/view/rating-format";
+import { ordinal, teamDisplay } from "@/lib/view/teams";
 
 export const RATINGS_TITLE = "Team ratings";
 
 export const RANKINGS_DESCRIPTION =
-  "All 30 NBA teams ranked by the 548 rating, at full strength and with current injuries, with a classic Elo rating beside it. Then the 548 Top 20 players, an editorial ranking.";
+  "All 30 NBA teams ranked by the 548 rating, at full strength and with current injuries, with a classic Elo rating beside it and past champions to compare them with. Then the 548 Top 20 players, an editorial ranking.";
 
 export const RANKINGS_INTRO =
-  "All 30 teams in order of their 548 rating, updated after every game day, then the 548 Top 20: the players you would most want for a playoff series.";
+  "All 30 teams in order of their 548 rating, updated after every game day, and past champions to compare them with. Then the 548 Top 20: the players you would most want for a playoff series.";
 
 export const RATINGS_INTRO = `How good each team is, on the Elo scale: ${ELO_AVERAGE} is an average team at full strength, and ${ELO_PER_POINT} points here is one point per game. It is the rating 548's forecasts start from, on a scale many readers already know.`;
 
@@ -89,4 +93,83 @@ export function phoneKey(view: Pick<RatingsView, "modeled" | "change7Since">): s
 export function narrowNote(view: Pick<RatingsView, "classicShown">): string {
   const elsewhere = "Each team's page has its title odds and its rating over time.";
   return view.classicShown ? `${elsewhere} Classic Elo shows on wider screens.` : elsewhere;
+}
+
+export const PAST_TITLE = "Past teams";
+
+export function pastIntro({ first }: Pick<PastTeamsView, "first">): string {
+  return `Each season's champion and highest-rated team since ${first}, and a few famous teams from before, rated afterwards by 548's method at the end of their regular season. Today's highest- and lowest-rated teams are shaded.`;
+}
+
+/** Follows the ratings' own intro at the top of the page; the page links "past teams". */
+export function championLine({ champions }: Pick<PastTeamsView, "champions">): string {
+  return `The last ${champions.seasons} champions averaged ${champions.average} at the end of the regular season`;
+}
+
+/** The levels above the table, each averaged over the listed seasons. */
+export const PAST_AVERAGE_LABELS: ReadonlyArray<{ key: keyof PastTeams["averages"]; label: string }> = [
+  { key: "highest", label: "Highest-rated team" },
+  { key: "champion", label: "Champion" },
+  { key: "playoffs", label: "Playoff team" },
+  { key: "missed", label: "Missed the playoffs" },
+];
+
+/** What a famous team's season is remembered for, where its last series does not say it. By season and team id. */
+const REMEMBERED_FOR: Record<string, string> = {
+  "2013-14": "Champions, with 27 straight wins",
+  "2016-9": "Lost the Finals from 3–1 up",
+  "2016-5": "Champions, from 3–1 down",
+  "2016-20": "Missed the playoffs; started 0–18",
+  "2017-9": "Champions, 16–1 in the playoffs",
+};
+
+/** How a past team's season ended: "Champions, 4–2 over the Suns". */
+export function pastEnding({ season, teamId, ending }: Pick<PastTeam, "season" | "teamId" | "ending">): string {
+  const remembered = REMEMBERED_FOR[`${season}-${teamId}`];
+  if (remembered) return remembered;
+  if (!ending) return "Missed the playoffs";
+  const opponent = teamDisplay(ending.opponentId).shortName;
+  if (ending.wins > ending.losses) return `Champions, ${ending.wins}–${ending.losses} over the ${opponent}`;
+  const lost = {
+    "first-round": "Lost in round one",
+    "conference-semifinal": "Lost in round two",
+    "conference-final": `Lost the ${teamDisplay(teamId).conference} finals`,
+    finals: "Lost the Finals",
+  }[ending.round];
+  return `${lost}, ${ending.losses}–${ending.wins} to the ${opponent}`;
+}
+
+/** The same column for a team of today. */
+export function todayEnding(phase: SeasonPhase): string {
+  return phase === "complete" ? "Season complete" : "Season in progress";
+}
+
+/** Under each average: how many of today's teams rate above it. */
+export function aboveToday(teams: number): string {
+  return `${teams === 0 ? "No team" : teams === 1 ? "1 team" : `${teams} teams`} above it today`;
+}
+
+export const PAST_LEGEND = {
+  before: "End of the regular season",
+  after: "After the playoffs",
+  rank: "Rank among that season's 30",
+} as const;
+
+/** The notes under the past teams. */
+export function pastNotes({ champions, rise, pairGap }: Pick<PastTeamsView, "champions" | "rise" | "pairGap">): RatingsNote[] {
+  const others = champions.first < champions.seasons ? ` The other champions ranked as low as ${ordinal(champions.lowestRank)}.` : "";
+  return [
+    {
+      lead: "Each season is its own league.",
+      text: `${ELO_AVERAGE} is the average team of that season, so a rating says how far a team stood above the league it played in, not who would win across years.`,
+    },
+    {
+      lead: "Champions are not always first.",
+      text: `The highest-rated team at the end of the regular season won ${champions.first} of the last ${champions.seasons} titles.${others} The biggest rise in the playoffs is the ${rise.season} ${teamDisplay(rise.teamId).shortName}', from ${rise.from} to ${rise.to}.`,
+    },
+    {
+      lead: "Not published at the time.",
+      text: `These come from the method behind today's ratings, run over every game since 2004-05. It counts missing players wherever box scores exist. Teams within about ${pairGap} points of each other are not reliably ordered.`,
+    },
+  ];
 }

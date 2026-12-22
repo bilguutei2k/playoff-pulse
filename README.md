@@ -43,7 +43,7 @@ The current forecast model uses static TypeScript data and pure model functions.
 
 - `/`: the live forecast. Today's games with the model's win probability (model `live-2026.27-v2`, which accounts for the NBA injury report), the players behind each injury adjustment, a market reference and live in-game estimates, then title odds and the public track record for v2 and the continuing v1.
 - `/odds`: playoff and title odds for all 30 teams, with title-odds history, full-strength and current ratings, and who the model counts as out.
-- `/rankings`: two rankings on one page. First every team's 548 rating on the Elo scale (1500 is an average team, 22 points is one point per game), at full strength and with current absences, its likely range and its season so far, beside a classic Elo rating (display only: no forecast reads it). Then the 548 Top 20 players.
+- `/rankings`: two rankings on one page, with past teams between them. First every team's 548 rating on the Elo scale (1500 is an average team, 22 points is one point per game), at full strength and with current absences, its likely range and its season so far, beside a classic Elo rating (display only: no forecast reads it). Next, past champions and famous teams rated the same way, for comparison. Then the 548 Top 20 players.
 - `/top-20`: the full 548 Top 20, an editorial ranking with each player's arithmetic and the method.
 - `/how-it-works`: how the live model works, how it tested and where it falls short.
 - `/retrospective`, `/snapshot`, `/evidence`, `/methodology`, `/lab`: the frozen 2026 archive.

@@ -774,6 +774,20 @@ export default async function HowItWorksPage() {
               final margins vary, home court, rest and the injury report.
             </p>
             <p>
+              <strong className="text-ink">Past teams.</strong> The page also rates{" "}
+              <SiteLink href="/rankings#past-teams" className="pp-link">
+                past teams
+              </SiteLink>
+              , worked out afterwards by the same method: one pass over every game since <Season>2004-05,</Season> read
+              at the end of each regular season and again after the playoffs. {ELO_AVERAGE} is the average team of each
+              season, so the numbers say how far a team stood above its own league, not who would win across years.
+              Missing players are counted from <Season>2010-11</Season> on. The forecasts&apos; own pass starts counting
+              them in <Season>2020-21,</Season> which would move these numbers by up to 16 points. 548 has no box scores
+              for playoff games before <Season>2020-21,</Season> nor for Chicago&apos;s and New Orleans&apos;s games
+              from <Season>2012-13</Season> to <Season>2017-18,</Season> so those count at their final score. No
+              forecast uses any of this.
+            </p>
+            <p>
               <strong className="text-ink">Classic Elo.</strong> For comparison, the page also shows a classic Elo
               rating: FiveThirtyEight&apos;s published NBA formula (a K factor of {CLASSIC.k}, a multiplier for the
               margin of victory, {CLASSIC.homeAdvantage} points of home court, and a quarter of the way back to{" "}

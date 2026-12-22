@@ -91,10 +91,10 @@ const AXIS_AT_LEAST: [number, number] = [1150, 1750];
  * The chart's axis: every mark inside it, a tick each 100. It ends halfway between two
  * ticks, so no label sticks out over the edge and into the next column's heading.
  */
-export function ratingsAxis(rows: ReadonlyArray<Pick<RatingsRow, "elo" | "band" | "eloNow">>): RatingsView["axis"] {
+export function ratingsAxis(rows: ReadonlyArray<Pick<RatingsRow, "elo" | "band" | "eloNow">>, atLeast = AXIS_AT_LEAST): RatingsView["axis"] {
   const marks = rows.flatMap(({ elo, band, eloNow }) => [elo - (band ?? 0), elo + (band ?? 0), eloNow ?? elo]);
-  const low = Math.floor((Math.min(AXIS_AT_LEAST[0], ...marks) - 50) / 100) * 100 + 50;
-  const high = Math.ceil((Math.max(AXIS_AT_LEAST[1], ...marks) - 50) / 100) * 100 + 50;
+  const low = Math.floor((Math.min(atLeast[0], ...marks) - 50) / 100) * 100 + 50;
+  const high = Math.ceil((Math.max(atLeast[1], ...marks) - 50) / 100) * 100 + 50;
   const ticks: number[] = [];
   for (let tick = low + 50; tick < high; tick += 100) ticks.push(tick);
   return { domain: [low, high], ticks };

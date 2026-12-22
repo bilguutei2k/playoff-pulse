@@ -1,7 +1,8 @@
-// The ratings page's copy follows docs/claims-ledger.md ("548 rating on the Elo scale" and
-// "Classic Elo"): the 548 rating is never called an Elo rating, neither number is turned into
-// odds or claimed to be more accurate than anything, FiveThirtyEight is credited, and the
-// required disclosures stay where a reader meets the numbers.
+// The ratings page's copy follows docs/claims-ledger.md ("548 rating on the Elo scale", "Past
+// teams" and "Classic Elo"): the 548 rating is never called an Elo rating, neither number is
+// turned into odds or claimed to be more accurate than anything, no past team is said to beat
+// another, FiveThirtyEight is credited, and the required disclosures stay where a reader meets
+// the numbers.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -42,7 +43,7 @@ function howItWorksSection(): string {
 }
 
 const sources = [
-  ...[...sourceFiles(PAGE_DIR), COPY, CREDIT, ...["RatingsTable", "RatingStrip", "RatingSparkline"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
+  ...[...sourceFiles(PAGE_DIR), COPY, CREDIT, ...["RatingsTable", "RatingStrip", "RatingSparkline", "PastTeams"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
     (file) => ({ file, text: readable(readFileSync(file, "utf8")) }),
   ),
   { file: `${HOW_IT_WORKS} (ratings)`, text: readable(howItWorksSection()) },
@@ -54,6 +55,7 @@ const NEGATED_ONLY: Array<{ form: string; pattern: RegExp }> = [
   { form: "odds from the rating", pattern: /\b(?:win probability|probability|odds|chances?) from (?:the |this |its |that )?(?:rating|Elo|number|scale|it)\b/gi },
   { form: "tested / validated / scored", pattern: /\b(?:rating|scale|number) (?:is|was|has been) (?:tested|validated|scored)\b/gi },
   { form: "an Elo system / an Elo rating", pattern: /\ban? Elo (?:system|rating)\b/gi },
+  { form: "who would win", pattern: /\bwould (?:win|beat|have (?:won|beaten))\b/gi },
 ];
 const NEGATION = /\b(?:not|no|never|nothing|nor|without|isn't|is not)\b/i;
 
@@ -61,6 +63,8 @@ const NEGATION = /\b(?:not|no|never|nothing|nor|without|isn't|is not)\b/i;
 const BANNED: Array<{ form: string; pattern: RegExp }> = [
   { form: "548 Elo", pattern: /\b548(?:'s)? Elo\b/i },
   { form: "a gap as a win chance", pattern: /\b\d+ (?:Elo )?points? (?:is|means|equals) (?:a )?\d+(?:\.\d+)?%/i },
+  { form: "the best team ever", pattern: /\b(?:greatest|all-time|of all time|best (?:\w+ )?ever)\b/i },
+  { form: "a champion 548 predicted", pattern: /\b(?:predicted|foresaw|picked|called) (?:\w+ ){0,2}(?:champions?|titles?)\b/i },
   { form: "an exact or fitted 22", pattern: /\b(?:exactly|precisely) (?:22|\{ELO_PER_POINT\})|(?:22|\{ELO_PER_POINT\}) (?:was|is) fitted\b/i },
 ];
 
@@ -110,6 +114,32 @@ describe("ratings copy follows the claims ledger", () => {
     expect(page).toContain("{RATINGS_INTRO}");
   });
 
+  it("keeps the required disclosures beside the past teams", () => {
+    const text = (name: string) => sources.find(({ file }) => file === name)!.text;
+    for (const phrase of [
+      "rated afterwards by 548's method at the end of their regular season",
+      "is the average team of that season, so a rating says how far a team stood above the league it played in, not who would win across years",
+      "Not published at the time.",
+      "These come from the method behind today's ratings",
+      "points of each other are not reliably ordered",
+    ]) {
+      expect(text(COPY), phrase).toContain(phrase);
+    }
+    // The sentences reach the page, not only the module.
+    const page = text(path.join(PAGE_DIR, "page.tsx"));
+    expect(page).toContain("pastIntro(past)");
+    expect(page).toContain("<PastTeams view={past} />");
+    expect(text(path.join("src", "components", "live", "PastTeams.tsx"))).toContain("pastNotes(view).map(");
+    for (const phrase of [
+      "worked out afterwards by the same method",
+      "not who would win across years",
+      "548 has no box scores for playoff games before 2020-21, nor for Chicago's and New Orleans's games from 2012-13 to 2017-18, so those count at their final score",
+      "No forecast uses any of this.",
+    ]) {
+      expect(sources.at(-1)!.text, phrase).toContain(phrase);
+    }
+  });
+
   it("credits FiveThirtyEight and says what Classic Elo is not, wherever it is shown or explained", () => {
     const credit = sources.find(({ file }) => file === CREDIT)!.text;
     for (const phrase of [
@@ -143,16 +173,17 @@ describe("ratings copy follows the claims ledger", () => {
   });
 
   it("catches an overstatement, so a regression fails", () => {
-    const text = "The 548 Elo is an Elo rating that beats FiveThirtyEight: 100 points is 64%, so read the odds from the rating.";
+    const text =
+      "The 548 Elo is an Elo rating that beats FiveThirtyEight: 100 points is 64%, so read the odds from the rating. " +
+      "The greatest team would beat any other, and 548 predicted its title.";
     for (const { pattern } of NEGATED_ONLY.filter(({ form }) => !form.startsWith("tested"))) {
       expect([...text.matchAll(pattern)].some((match) => !NEGATION.test(text.slice(0, match.index)))).toBe(true);
     }
-    expect(BANNED.filter(({ pattern }) => pattern.test(text))).toHaveLength(2);
+    expect(BANNED.filter(({ pattern }) => pattern.test(text))).toHaveLength(4);
   });
 
-  it("the ledger has both sections", () => {
+  it("the ledger has the three sections", () => {
     const ledger = readFileSync(LEDGER, "utf8");
-    expect(ledger).toContain("## 548 rating on the Elo scale (display only)");
-    expect(ledger).toContain("## Classic Elo (display only)");
+    for (const section of ["548 rating on the Elo scale", "Past teams", "Classic Elo"]) expect(ledger).toContain(`## ${section} (display only)`);
   });
 });
