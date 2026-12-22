@@ -129,7 +129,7 @@ export function Hint({
         id={panelId}
         popover={native ? "auto" : undefined}
         data-open={!native && open ? "" : undefined}
-        className="hint-pop"
+        className="hint-pop text-pretty"
       >
         <b className="hint-label">{label}</b>
         {children}

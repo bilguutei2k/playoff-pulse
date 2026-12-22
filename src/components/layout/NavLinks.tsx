@@ -10,7 +10,7 @@ export const NAV_ITEMS = [
   { href: "/odds", label: "Odds", matches: ["/odds"] },
   { href: "/injuries", label: "Injuries", matches: ["/injuries"] },
   { href: "/players", label: "Players", matches: ["/players"] },
-  { href: "/teams", label: "Teams", matches: ["/teams"] },
+  { href: "/teams", label: "Teams", matches: ["/teams", "/ratings"] },
   { href: "/record", label: "Record", matches: ["/record"] },
   { href: "/how-it-works", label: "How it works", matches: ["/how-it-works"] },
 ];

@@ -170,7 +170,7 @@ describe("failure streak", () => {
 });
 
 describe("probe plan", () => {
-  // 2026-11-05T20:00Z is quarter-hour 1,970,560; 15 routes with the day page.
+  // 2026-11-05T20:00Z is quarter-hour 1,993,232 and hour 498,308; 16 routes with the day page.
   const at = (iso: string, all = false, also: Array<{ path: string; kind: string }> = []) =>
     (probePlan({ now: iso, all, also }) as Array<{ path: string; kind: string }>).map(({ path, kind }) => `${kind} ${path}`);
 
@@ -188,32 +188,32 @@ describe("probe plan", () => {
     expect(rotationIndex(quarter, 14)).toBe(1);
     expect(rotationIndex(14 * quarter, 14)).toBe(0);
     const count = probeRoutes(now).length;
-    expect(count).toBe(15);
+    expect(count).toBe(16);
     const index = rotationIndex(Date.parse("2026-11-05T20:20:00Z"), count);
     expect(index).toBe(Math.floor(Date.parse("2026-11-05T20:20:00Z") / quarter) % count);
     expect(at("2026-11-05T20:20:00Z")).toEqual(["html /", `html ${probeRoutes(now)[index]}`]);
-    // Every route is covered once in 15 consecutive quarter hours.
+    // Every route is covered once in 16 consecutive quarter hours.
     const start = Date.parse("2026-11-05T12:00:00Z");
     const seen = new Set(Array.from({ length: count }, (_, step) => at(new Date(start + step * quarter + 16 * 60_000).toISOString()).at(-1)));
     expect(seen.size).toBe(count);
   });
 
   it("reads RSC only in the run whose UTC minute is under 15: `/` and a route rotating hourly", () => {
-    expect(at("2026-11-05T20:05:00Z")).toEqual(["html /", "html /injuries", "rsc /", "rsc /about"]);
+    expect(at("2026-11-05T21:05:00Z")).toEqual(["html /", "html /top-20", "rsc /", "rsc /teams"]);
     // Both rotations land on `/` here, and `/` is read once per form.
-    expect(at("2026-11-05T12:05:00Z")).toEqual(["html /", "rsc /"]);
-    expect(at("2026-11-05T20:20:00Z")).toEqual(["html /", "html /players"]);
-    expect(rscRotationIndex(Date.parse("2026-11-05T20:59:59Z"), 15)).toBe(rscRotationIndex(Date.parse("2026-11-05T20:00:00Z"), 15));
+    expect(at("2026-11-05T16:05:00Z")).toEqual(["html /", "rsc /"]);
+    expect(at("2026-11-05T20:20:00Z")).toEqual(["html /", "html /odds"]);
+    expect(rscRotationIndex(Date.parse("2026-11-05T20:59:59Z"), 16)).toBe(rscRotationIndex(Date.parse("2026-11-05T20:00:00Z"), 16));
   });
 
-  it("reads every route as RSC within one hourly run per route (with an even route count the quarter-hour index alone would skip half)", () => {
-    // 01:03 to 14:03 in New York, so yesterday's day page is the same in every run.
+  it("reads every route as RSC within one hourly run per route (with an even route count the quarter-hour index alone would skip at least half)", () => {
+    // 01:03 to 16:03 in New York, so yesterday's day page is the same in every run.
     const start = Date.parse("2026-11-05T06:03:00Z");
-    const runs = Array.from({ length: 15 }, (_, hour) => new Date(start + hour * 3_600_000).toISOString());
+    const runs = Array.from({ length: 16 }, (_, hour) => new Date(start + hour * 3_600_000).toISOString());
     const rsc = new Set(runs.flatMap((iso) => at(iso).filter((read) => read.startsWith("rsc ")).map((read) => read.slice(4))));
     expect(rsc).toEqual(new Set(probeRoutes(runs[0])));
-    // With 14 routes (before /top-20), the quarter-hour index at minute 3 of each hour only ever lands on even indexes.
-    expect(new Set(runs.map((iso) => rotationIndex(Date.parse(iso), 14) % 2)).size).toBe(1);
+    // With 16 routes, the quarter-hour index at minute 3 of each hour only ever lands on every fourth route.
+    expect(new Set(runs.map((iso) => rotationIndex(Date.parse(iso), 16)))).toEqual(new Set([0, 4, 8, 12]));
   });
 
   it("adds the reads an open incident waits for, once, and only for routes still probed", () => {
@@ -222,12 +222,12 @@ describe("probe plan", () => {
       { path: "/", kind: "html" },
       { path: "/games/2026-11-01", kind: "html" },
     ];
-    expect(at("2026-11-05T20:20:00Z", false, also)).toEqual(["html /", "html /players", "rsc /lab"]);
+    expect(at("2026-11-05T20:20:00Z", false, also)).toEqual(["html /", "html /odds", "rsc /lab"]);
   });
 
   it("reads every route in both forms with PROBE_ALL", () => {
     const all = at("2026-11-05T20:40:00Z", true);
-    expect(all).toHaveLength(30);
+    expect(all).toHaveLength(32);
     expect(all.slice(0, 2)).toEqual(["html /", "rsc /"]);
     for (const path of probeRoutes(now)) expect(all).toEqual(expect.arrayContaining([`html ${path}`, `rsc ${path}`]));
   });

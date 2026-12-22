@@ -50,11 +50,12 @@ export function FreshnessChip({ iso, delivery }: { iso: string; delivery: Delive
       : undefined;
   return (
     <p
-      className={`chip-fresh flex items-center justify-end gap-1.5 text-right text-[12px] leading-[1.15] sm:text-[13px] ${warn ? "text-warn-on-dark" : "text-masthead-2"}`}
+      className={`chip-fresh flex items-center justify-end text-right text-[12px] leading-[1.15] sm:text-[13px] ${warn ? "text-warn-on-dark" : "text-masthead-2"}`}
       title={title}
     >
-      {warn ? <span aria-hidden className="h-1.5 w-1.5 shrink-0 bg-warn-on-dark" /> : null}
       <span>
+        {/* In the line of text, so it stays beside the words when they wrap. */}
+        {warn ? <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 align-middle bg-warn-on-dark" /> : null}
         {stored ? <span className="font-semibold">Stored copy · </span> : null}
         <time dateTime={stamp} data-state-stamp="" data-state-delivery={delivery}>
           {stored ? "updated" : "Updated"} <span className="whitespace-nowrap">{when}</span>

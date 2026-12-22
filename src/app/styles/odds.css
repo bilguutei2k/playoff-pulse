@@ -130,6 +130,8 @@
   /* Seeding grid (SeedGrid.tsx): fixed columns so 15 seeds fit a 358px phone column. */
   .seed-table {
     min-width: 340px;
+    /* The cells' screen-reader text is positioned: it has to clip and scroll with the table. */
+    position: relative;
     table-layout: fixed;
   }
 

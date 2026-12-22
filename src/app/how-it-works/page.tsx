@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import { SiteLink } from "@/components/layout/SiteLink";
 import { TableScroll } from "@/components/layout/TableScroll";
 import gameEvaluation from "../../../docs/live/evaluation-games.json";
@@ -30,11 +31,15 @@ import { V4_MODEL_VERSION } from "@/lib/season/params-v4";
 import { V5_MODEL_VERSION } from "@/lib/season/params-v5";
 import { V2M_MINUTES, V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
 import { V2M_PUBLISH_ET_DATE } from "@/lib/season/params-v2m-publish";
+import { CLASSIC } from "@/lib/elo/classic";
+import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
 import { formatShortDay } from "@/lib/utils/dates";
 import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
 import { PROJECTION_WITH_INJURIES_LABEL } from "@/lib/season/projections";
 import { PROJECTION_LABEL } from "@/lib/view/projection";
+import { homeCourt, pairGap } from "@/lib/view/ratings";
 import { getLiveState } from "@/lib/live-data/published";
+import { ClassicEloCredit } from "@/components/live/ClassicEloCredit";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 import { ContentsBar } from "./ContentsBar";
 import { OnThisPage } from "./OnThisPage";
@@ -102,6 +107,7 @@ const SECTIONS = [
   { id: "policy-revisions", title: "Policy revisions" },
   { id: "in-game", title: "In-game estimates" },
   { id: "season-odds", title: "Season, playoff and title odds" },
+  { id: "ratings", title: "Team ratings on the Elo scale" },
   { id: "market", title: "The market reference" },
   { id: "testing", title: "How it tested" },
   { id: "shortfalls", title: "Where it fell short" },
@@ -143,13 +149,24 @@ function Term({ term, children }: { term: string; children: React.ReactNode }) {
   );
 }
 
+/**
+ * A season on one line: Safari and Chrome would break it at its hyphen. Punctuation after it
+ * goes inside, since Safari leaves a gap where a figure ends one text node.
+ */
+function Season({ children }: { children: string }) {
+  return <span className="whitespace-nowrap">{children}</span>;
+}
+
 /** Model version strings stay in mono so they never read as words. */
 function Version({ children }: { children: string }) {
   return <span className="num whitespace-nowrap text-[0.92em] text-ink">{children}</span>;
 }
 
 export default async function HowItWorksPage() {
-  const { generatedAt, modelVersion } = await getLiveState();
+  const liveState = await getLiveState();
+  const { generatedAt, modelVersion } = liveState;
+  const home = homeCourt(liveState);
+  const gap = pairGap(liveState);
   // From V2M_PUBLISH_ET_DATE the published model is v2m (src/lib/season/params-v2m-publish.ts):
   // the minutes rule is the model's, described in "Expected minutes: what changed", and the
   // in-testing section goes. Before it, the page is as it was.
@@ -201,7 +218,7 @@ export default async function HowItWorksPage() {
             <p className="mt-4 max-w-[64ch] text-[17px] leading-7 text-ink">
               548 gives every NBA game a chance of each team winning. The number comes from injury-adjusted team
               ratings, home court, rest and the players on the NBA injury report. Each team&apos;s rating is in points,
-              kept up to date over every final score since <span className="whitespace-nowrap">2004-05</span>. For each
+              kept up to date over every final score since <Season>2004-05.</Season> For each
               game the job attempts a morning seal and a final seal in the hour before tip. The public record scores
               the final seal when there is one, otherwise the reissued or original morning seal; a game that tips
               without a seal is counted as missed, and nothing is backfilled. The same ratings run {LIVE_SIMULATION_ITERATIONS.toLocaleString("en-US")} simulations of the rest of the season
@@ -306,7 +323,7 @@ export default async function HowItWorksPage() {
           <Section id="game-forecasts">
             <p>
               Each team has a rating in points, kept up to date by a Kalman filter over every final
-              score since <span className="whitespace-nowrap">2004-05</span>. The filter also tracks how unsure it is about each team, and a
+              score since <Season>2004-05.</Season> The filter also tracks how unsure it is about each team, and a
               slowly moving home-court advantage. The expected margin is the rating difference plus
               home court, adjusted {LIVE_PARAMS.b2b} points against a team playing the second night
               of a back-to-back.
@@ -335,7 +352,8 @@ export default async function HowItWorksPage() {
             </h2>
             <p className="mt-1">
               Three confirmed defects in <Version>{LIVE_MODEL_VERSION}</Version>&apos;s injury handling, found by an
-              independent review on 2026-11-05. They stay until the next model version, because fixing them changes
+              independent review on <span className="whitespace-nowrap">2026-11-05.</span> They stay until the next
+              model version, because fixing them changes
               the forecasts, and that needs a new version with its own record.
               {v2mPublished ? (
                 <>
@@ -385,8 +403,8 @@ export default async function HowItWorksPage() {
             </p>
             <p>
               <strong className="text-ink">Status weights.</strong> Each
-              listed player counts by how often players with his status did not play in 2021-22 to
-              2023-24: Out {share(INJURY_STATUS_TABLE.O)}, Doubtful {share(INJURY_STATUS_TABLE.D)},
+              listed player counts by how often players with his status did not play in <Season>2021-22</Season> to{" "}
+              <Season>2023-24:</Season> Out {share(INJURY_STATUS_TABLE.O)}, Doubtful {share(INJURY_STATUS_TABLE.D)},
               Questionable {share(INJURY_STATUS_TABLE.Q)}, Probable and Available{" "}
               {share(INJURY_STATUS_TABLE.P)}. These rates count every game a listed player did not play, for any
               reason, so they measure how often he sat, not how often an injury kept him out. A team&apos;s expected
@@ -397,7 +415,7 @@ export default async function HowItWorksPage() {
             </p>
             <p>
               <strong className="text-ink">Full-strength ratings.</strong>{" "}
-              From 2020-21, when box scores begin, the ratings learn from margins adjusted for who
+              From <Season>2020-21,</Season> when box scores begin, the ratings learn from margins adjusted for who
               actually missed each game. A team that won without its star gets more credit, so its
               rating is meant to describe it with everyone available, and a long absence is meant not to be
               counted twice. This only approximates full strength: absences are estimated from box scores, a game
@@ -423,7 +441,8 @@ export default async function HowItWorksPage() {
             <p>
               <strong className="text-ink">Return estimates.</strong> In
               the season odds, a player counted as out misses the number of further team games read
-              from a return table fitted on 2021-22 to 2023-24, then returns: about{" "}
+              from a return table fitted on <Season>2021-22</Season> to <Season>2023-24,</Season> then returns:
+              about{" "}
               {INJURY_SURVIVAL.short[0].toFixed(1)} more games for a fresh short absence, and{" "}
               {INJURY_SURVIVAL.long[0].toFixed(1)} when the report&apos;s reason names a surgery, tear,
               fracture or similar. Return estimates come from that table only. It is a rough average, not a
@@ -445,10 +464,12 @@ export default async function HowItWorksPage() {
             </p>
             <p>
               <strong className="text-ink">The test.</strong> The adjustment
-              was fitted on 2021-22 to 2023-24 and registered, with its pass rule, before it was run on the test
+              was fitted on <Season>2021-22</Season> to <Season>2023-24</Season> and registered, with its pass rule,
+              before it was run on the test
               seasons; its results were committed after the registration. The base model&apos;s own numbers on
               those seasons already existed. It ran once on {injuryEvaluation.games.toLocaleString("en-US")}{" "}
-              regular-season games in 2024-25 and 2025-26, against <Version>{REFERENCE_MODEL_VERSION}</Version> on the
+              regular-season games in <Season>2024-25</Season> and <Season>2025-26,</Season> against{" "}
+              <Version>{REFERENCE_MODEL_VERSION}</Version> on the
               same games.
             </p>
             <TableScroll label="Registered injury test" className="rounded-lg border border-line bg-panel">
@@ -518,7 +539,8 @@ export default async function HowItWorksPage() {
             <ul className="grid list-disc gap-2 pl-5">
               <li>
                 <strong className="text-ink">Not an untouched holdout.</strong>{" "}
-                Both test seasons, 2024-25 and 2025-26, were among the 2023 to 2026 seasons seen when{" "}
+                Both test seasons, <Season>2024-25</Season> and <Season>2025-26,</Season> were among the 2023 to 2026
+                seasons seen when{" "}
                 <Version>{REFERENCE_MODEL_VERSION}</Version>&apos;s form was chosen, and this model keeps that form.
                 That can move the comparison either way, so the test is not conservative. Two test seasons are thin,
                 and the test covers the policy as registered (revision 0), judged on the seal an hour before tip; the
@@ -657,7 +679,7 @@ export default async function HowItWorksPage() {
               scores reach only this estimate. They never change ratings or sealed forecasts.
             </p>
             <p>
-              It passed checks at the end of the first, second and third quarters on 2025-26 games
+              It passed checks at the end of the first, second and third quarters on <Season>2025-26</Season> games
               not used to fit it. Values between those points, and especially the final minutes, are
               interpolation and have not been validated. It ignores possession and fouls.
             </p>
@@ -691,7 +713,8 @@ export default async function HowItWorksPage() {
               .
             </p>
             <p>
-              The tiebreak code reproduced all 100 real seeds across 2021-22 to 2025-26. It leaves
+              The tiebreak code reproduced all 100 real seeds across <Season>2021-22</Season> to{" "}
+              <Season>2025-26.</Season> It leaves
               out the rules comparing records against playoff-eligible teams, which those seasons
               did not need. Games the league has not scheduled yet, such as NBA Cup knockout slots,
               are played against an average opponent on a neutral floor until the real game
@@ -702,7 +725,70 @@ export default async function HowItWorksPage() {
               the playoffs. Real results replace simulation as they happen: finished play-in games,
               the actual bracket and the current score of each series. Eliminated teams drop to
               zero, and each series shows the chance of the favorite winning it from its current
-              score. This logic was replayed over the real 2021-22 to 2025-26 postseasons.
+              score. This logic was replayed over the real <Season>2021-22</Season> to <Season>2025-26</Season>{" "}
+              postseasons.
+            </p>
+          </Section>
+
+          <Section id="ratings">
+            <p>
+              <strong className="text-ink">What it is.</strong> The{" "}
+              <SiteLink href="/ratings" className="pp-link">
+                ratings page
+              </SiteLink>{" "}
+              shows each team&apos;s 548 rating on the Elo scale: {ELO_AVERAGE} plus {ELO_PER_POINT} times the rating
+              in points per game. Nothing new is estimated. It is the full-strength rating described under{" "}
+              <a href="#game-forecasts" className="pp-link">
+                Game forecasts
+              </a>{" "}
+              and{" "}
+              <a href="#injuries" className="pp-link">
+                Injuries
+              </a>
+              , in other units, for display only: no forecast, seal or record changes with it.
+            </p>
+            <p>
+              <strong className="text-ink">Why {ELO_PER_POINT}.</strong> An Elo scale is defined by a curve on which a
+              gap of 400 points means ten-to-one odds. NBA final margins vary by about 13 points around the expected
+              margin, and matching the curve to that gives about {ELO_PER_POINT} Elo points for one point per game. It
+              is a unit conversion, chosen once and fixed.
+              {home ? ` Home court, ${home.points.toFixed(1)} points now, is about ${home.elo} on this scale.` : null}
+            </p>
+            <p>
+              <strong className="text-ink">What {ELO_AVERAGE} means.</strong> An average team at full strength: the 30
+              ratings average {ELO_AVERAGE}. &ldquo;Now&rdquo; takes off the points the season odds count for each
+              team&apos;s current absences, and nothing is added back, so its league average sits below {ELO_AVERAGE}{" "}
+              whenever players are out.
+            </p>
+            <p>
+              <strong className="text-ink">How sure it is.</strong> The likely range is one standard deviation either
+              side of the rating: the model gives about two chances in three that a team&apos;s true strength lies
+              inside it. It is measured against the league average, because part of the model&apos;s uncertainty is
+              shared by every team and cancels when teams are compared.
+              {gap === null ? null : ` Teams within about ${gap} points of each other are not reliably ordered.`}
+            </p>
+            <p>
+              <strong className="text-ink">What it is not.</strong> It is not an Elo system: no Elo update rule
+              produces the number, which is why it is called the 548 rating. 548 does not compute game odds from it;
+              those come from the game forecast, which uses the rating in points per game, its own estimate of how much
+              final margins vary, home court, rest and the injury report.
+            </p>
+            <p>
+              <strong className="text-ink">Classic Elo.</strong> For comparison, the page also shows a classic Elo
+              rating: FiveThirtyEight&apos;s published NBA formula (a K factor of {CLASSIC.k}, a multiplier for the
+              margin of victory, {CLASSIC.homeAdvantage} points of home court, and a quarter of the way back to{" "}
+              {CLASSIC.carryMean} each new season), started from its <Season>2014-15</Season> ratings and continued by
+              548 with every final score since. Our rebuild matches the last ratings FiveThirtyEight published, at the
+              end of <Season>2022-23,</Season> within one point for every team. Classic Elo knows nothing about
+              injuries, it is not sealed or scored on this site, and 548 makes no claim about which of these two
+              ratings is more accurate. The Elo row under{" "}
+              <a href="#testing" className="pp-link">
+                How it tested
+              </a>{" "}
+              is a different one, with settings fitted to earlier seasons.
+            </p>
+            <p className="text-[14px] leading-6 text-ink-3">
+              <ClassicEloCredit />
             </p>
           </Section>
 
@@ -786,7 +872,7 @@ export default async function HowItWorksPage() {
               {fixed(gate.againstElo.difference, 4)} (95% interval{" "}
               {interval(gate.againstElo.lower, gate.againstElo.upper)}, season-clustered). *An early
               test on these seasons influenced the choice of model type, so they are reported
-              separately. Only forecasts sealed from 2026-27 on are fully untouched.
+              separately. Only forecasts sealed from <Season>2026-27</Season> on are fully untouched.
             </p>
 
             <TableScroll label="Season simulator checks" className="rounded-lg border border-line bg-panel">
@@ -827,7 +913,8 @@ export default async function HowItWorksPage() {
               </table>
             </TableScroll>
             <p className="text-[14px] leading-6 text-ink-3">
-              Seasons 2015-16 to 2018-19 and 2021-22; the two irregular pandemic seasons are
+              Seasons <Season>2015-16</Season> to <Season>2018-19</Season> and <Season>2021-22;</Season> the two
+              irregular pandemic seasons are
               excluded. Win total error is the root-mean-square miss on final wins, in games;
               current-pace error is the same measure for simply extending each team&apos;s win rate
               so far over the full season. The win-% baseline predicts playoff spots from the
@@ -851,7 +938,8 @@ export default async function HowItWorksPage() {
                   Midseason playoff odds are not claimed to be well calibrated.
                 </strong>{" "}
                 They failed the registered reliability check at opening night, Dec 1 and Feb 1, in
-                small samples. On 2022-23 to 2025-26 they also did not beat a simple win-percentage
+                small samples. On <Season>2022-23</Season> to <Season>2025-26</Season> they also did not beat a simple
+                win-percentage
                 read on Dec 1 and Feb 1.
               </li>
               <li>
@@ -866,7 +954,8 @@ export default async function HowItWorksPage() {
                 </strong>{" "}
                 Series Brier was {fixed(series.gateSeasons.kalmanBrier)} against{" "}
                 {fixed(series.gateSeasons.srsHomeBrier)} for the SRS + home reference on{" "}
-                {series.gateSeasons.n} series from 2015-16 to 2021-22, and that interval (
+                {series.gateSeasons.n} series from <Season>2015-16</Season> to <Season>2021-22,</Season> and that
+                interval (
                 {interval(series.gateSeasons.lower, series.gateSeasons.upper)}) crosses zero.
               </li>
               <li>
@@ -976,7 +1065,8 @@ export default async function HowItWorksPage() {
                 <a href={V2M_REGISTRATION_URL} className="pp-link">
                   registration
                 </a>
-                ) on the 2021-22 to 2023-24 seasons: not worse than v2 on those seasons within margins fixed in
+                ) on the <Season>2021-22</Season> to <Season>2023-24</Season> seasons: not worse than v2 on those
+                seasons within margins fixed in
                 advance. v2&apos;s half-life was fitted on those games and v2m has no fitted parameter. That check
                 could only rule out a mistake; it does not show that v2m forecasts better.
               </p>
@@ -1033,7 +1123,8 @@ export default async function HowItWorksPage() {
               <a href={V2M_REGISTRATION_URL} className="pp-link">
                 registration
               </a>
-              ) on the 2021-22 to 2023-24 seasons: its forecasts were not worse than the published model&apos;s within
+              ) on the <Season>2021-22</Season> to <Season>2023-24</Season> seasons: its forecasts were not worse than
+              the published model&apos;s within
               margins fixed in advance. That check could only rule out a mistake. It does not show that v2m forecasts
               better.
             </p>
@@ -1088,8 +1179,9 @@ export default async function HowItWorksPage() {
               </table>
             </TableScroll>
             <p className="text-[14px] leading-6 text-ink-3">
-              The same weights apply to every position. They were fitted to how lineups actually scored, over
-              2010-11 to 2019-20. A weight is the points per 100 possessions added for each extra one of that stat per
+              The same weights apply to every position. They were fitted to how lineups actually scored, over{" "}
+              <Season>2010-11</Season> to <Season>2019-20.</Season> A weight is the points per 100 possessions added for
+              each extra one of that stat per
               100 possessions, above his teammates&apos; rate. Points and attempts work together: a made two-pointer
               adds points and an attempt, so missed shots cost.
             </p>
@@ -1103,9 +1195,11 @@ export default async function HowItWorksPage() {
               {SCORE_ON_COURT.lambda.toLocaleString("en-US")} possessions), and it is carried from season to season, so
               it reflects several seasons of lineups and moves slowly. It is refreshed every {SCORE_CHECKPOINT_DAYS} days
               from the season&apos;s first game, with the games before that day; until this season&apos;s first refresh
-              with stored lineups it is the value carried from 2025-26. Games whose lineups cannot be rebuilt so that
+              with stored lineups it is the value carried from <Season>2025-26.</Season> Games whose lineups cannot be
+              rebuilt so that
               they match the box score and the final score are left out of it. It is small by design: among regular
-              players in 2020-21 to 2025-26 its spread (standard deviation) was about{" "}
+              players in <Season>2020-21</Season> to <Season>2025-26</Season> its spread (standard deviation) was
+              about{" "}
               {fixed(onCourt.deltaSize.sdDelta, 1)} points per 100 possessions, against {fixed(onCourt.deltaSize.sdBox, 1)}{" "}
               for the box-score part.
             </p>
@@ -1117,7 +1211,8 @@ export default async function HowItWorksPage() {
               </a>
               ), and run once. Each team&apos;s net rating in a season was predicted from its players&apos; ratings at
               the end of the season before, weighted by the minutes they then played. Over{" "}
-              {scoreEvaluation.teamSeasons} team-seasons from 2020-21 to 2025-26, the box-score part&apos;s error was{" "}
+              {scoreEvaluation.teamSeasons} team-seasons from <Season>2020-21</Season> to <Season>2025-26,</Season> the
+              box-score part&apos;s error was{" "}
               {fixed(scoreRmse.score, 2)} points per 100 possessions against {fixed(scoreRmse.comparatorUnfloored, 2)}{" "}
               for the old number, the Game Score rating behind 548 impact. It also beat team quality alone (
               {fixed(scoreRmse.teamNetOnly, 2)}) and last season&apos;s team rating ({fixed(scoreRmse.lastSeasonNet, 2)}).
@@ -1134,20 +1229,28 @@ export default async function HowItWorksPage() {
               <a href={SCORE_STAGE2_REGISTRATION_URL} className="pp-link">
                 registration
               </a>
-              ), with every setting chosen on 2010-11 to 2019-20, and run once. On the same {onCourt.teamSeasons}{" "}
+              ), with every setting chosen on <Season>2010-11</Season> to <Season>2019-20,</Season> and run once. On the
+              same {onCourt.teamSeasons}{" "}
               team-seasons, the full score&apos;s error was {fixed(onCourt.team.rmse.stage2, 2)} points per 100
               possessions against {fixed(onCourt.team.rmse.stage1, 2)} for the box-score part alone and{" "}
               {fixed(scoreRmse.comparatorUnfloored, 2)} for the old number. Predicting the margin of every stretch of
               play by five-man units in games the ratings had not seen ({onCourt.forward.stints.toLocaleString("en-US")}{" "}
               stretches), its error was {fixed(onCourt.forward.improvement * 100, 2)}% lower than the box-score
               part&apos;s; the gain is small because a stretch of play is mostly luck
-              {worseSeasons.length > 0 ? `, and it was slightly worse in ${worseSeasons.join(" and ")}` : ""}.
+              {worseSeasons.length > 0 ? ", and it was slightly worse in " : "."}
+              {worseSeasons.map((season, index) => (
+                <Fragment key={season}>
+                  {index > 0 ? " and " : ""}
+                  <Season>{index === worseSeasons.length - 1 ? `${season}.` : season}</Season>
+                </Fragment>
+              ))}{" "}
               Resampling whole seasons, the ratio of the two errors fell between{" "}
               {fixed(onCourt.bootstrap.teamBySeason.low, 3)} and {fixed(onCourt.bootstrap.teamBySeason.high, 3)} for
               teams and between {fixed(onCourt.bootstrap.forwardBySeason.low, 4)} and{" "}
               {fixed(onCourt.bootstrap.forwardBySeason.high, 4)} for the stretches, both below one. These seasons had
               already been used once, to test the box-score part, and their overall results were known when the
-              on-court part was built, so this is supporting evidence, not confirmation. This season, 2026-27, is the
+              on-court part was built, so this is supporting evidence, not confirmation. This
+              season, <Season>2026-27,</Season> is the
               clean check.
             </p>
             <p>
@@ -1192,7 +1295,15 @@ export default async function HowItWorksPage() {
                 A team&apos;s strength in points per game better or worse than an average team, adjusted for who missed
                 past games to approximate full strength.
                 The difference between two ratings, plus home court and rest, is the expected margin. The rank
-                shown as #3 on a game card is the team&apos;s place among all 30 ratings.
+                shown as #3 on a game card is the team&apos;s place among all 30 ratings. The{" "}
+                <SiteLink href="/ratings" className="pp-link">
+                  ratings
+                </SiteLink>
+                , teams and odds pages print it on the{" "}
+                <a href="#ratings" className="pp-link">
+                  Elo scale
+                </a>
+                , where {ELO_AVERAGE} is average and {ELO_PER_POINT} points is one point per game.
               </Term>
               <Term term="Expected margin">
                 How many points the model expects the favorite to win by. A card says it in words, such as

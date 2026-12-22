@@ -11,6 +11,7 @@ import { Ticker } from "@/components/live/Ticker";
 import { WhoIsOut } from "@/components/live/WhoIsOut";
 import { getLiveState, getOddsHistory, getSeasonGames } from "@/lib/live-data/published";
 import type { SeasonPhase } from "@/lib/season/types";
+import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
 import { formatDateTimePt } from "@/lib/utils/dates";
 import { oddsRows, teamAbsences } from "@/lib/view/odds";
 import { oddsChartData } from "@/lib/view/odds-chart";
@@ -70,9 +71,13 @@ export default async function OddsPage() {
           </h2>
           <OddsTable rows={rows} exact={forecast.phase !== "regular-season"} />
           <p className="mt-3.5 text-[13px] leading-5 text-ink-2">
-            Rating: points per game against an average team{modeled ? ", adjusted for who missed past games to approximate full strength" : ""}.
-            {modeled ? " Now: the rating after the points lost to players the season odds currently count as out." : ""} Bars: wins in 8
-            of 10 simulations, black tick at the average. Column headings sort the table.
+            Rating: on the Elo scale, where {ELO_AVERAGE} is an average team and {ELO_PER_POINT} points is one point per
+            game{modeled ? "; adjusted for who missed past games, to approximate full strength" : ""}.
+            {modeled ? " Now: the rating after the points lost to players the season odds currently count as out." : ""}{" "}
+            <SiteLink href="/ratings" className="pp-link">
+              All ratings
+            </SiteLink>
+            . Bars: wins in 8 of 10 simulations, black tick at the average. Column headings sort the table.
           </p>
           <p className="mt-1.5 text-[13px] leading-5">
             Not claimed calibrated midseason. No skill claimed for title odds.{" "}

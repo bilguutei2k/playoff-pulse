@@ -27,6 +27,7 @@ import {
   getTeamInjuryLists,
   getTeamPlayers,
 } from "@/lib/live-data/published";
+import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
 import { SCORE_LABEL } from "@/lib/season/player-stats";
 import { PROJECTION_WITH_INJURIES_LABEL } from "@/lib/season/projections";
 import { teamById } from "@/lib/season/teams";
@@ -36,6 +37,7 @@ import { formatChance } from "@/lib/utils/format";
 import { injuriesHref } from "@/lib/view/filters";
 import { blockFromList } from "@/lib/view/injury-report";
 import { formatRating, oddsRows, type OddsRow } from "@/lib/view/odds";
+import { formatElo } from "@/lib/view/rating-format";
 import { teamRoster } from "@/lib/view/players";
 import { PROJECTION_LABEL } from "@/lib/view/projection";
 import { ratingHistory } from "@/lib/view/rating-history";
@@ -74,7 +76,8 @@ const UPCOMING_SHOWN = 10;
 function BigFigure({ label, value, note }: { label: React.ReactNode; value: string; note?: React.ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-13 leading-[1.3] text-ink-2">{label}</dt>
+      {/* A hint's button centers its text by default, which shows when the label wraps. */}
+      <dt className="text-13 leading-[1.3] text-ink-2 [&_button]:text-left">{label}</dt>
       <dd className="num mt-0.5 text-26 font-extrabold leading-[1.1] sm:text-46">{value}</dd>
       {note ? <dd className="mt-0.5 text-13 leading-[1.3] text-ink-2">{note}</dd> : null}
     </div>
@@ -590,26 +593,39 @@ export default async function TeamPage({ params }: Params) {
         <header>
           <div className="flex items-center gap-4">
             <TeamLogo teamId={team.id} size={48} />
-            <h1 className="headline text-[32px] sm:text-[46px]">{team.name}</h1>
+            <h1 className="headline text-[32px] max-[360px]:text-[28px] sm:text-[46px]">{team.name}</h1>
           </div>
           <p className="mb-9 mt-2 text-ink-2">
             {team.conference}ern Conference · {division}
           </p>
-          <dl className={`grid gap-x-4 gap-y-6 sm:gap-x-12 ${showNow ? "grid-cols-3" : "grid-cols-2 sm:grid-cols-3"}`}>
+          {/* The third column fits "Rating next game" on one line on any phone, so the three figures stay level. */}
+          <dl
+            className={`grid gap-x-4 gap-y-6 sm:gap-x-12 ${
+              showNow ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(6.75rem,1fr)]" : "grid-cols-2 sm:grid-cols-3"
+            }`}
+          >
             <BigFigure label="Record" value={formatRecord(row.wins, row.losses)} note={`${ordinal(standing)} in the ${team.conference}`} />
             <BigFigure
               label={
                 <Hint term="Rating" label="Rating">
-                  Points per game better or worse than an average team: the model&apos;s estimate, updated
-                  after every game day. {ordinal(row.ratingRank)} of 30 teams.
+                  The model&apos;s estimate of the team at full strength, updated after every game day, on the Elo
+                  scale: {ELO_AVERAGE} is an average team and {ELO_PER_POINT} points is one point per game. Under it, the
+                  same rating in points per game better or worse than an average team, and its place among the 30.
                 </Hint>
               }
-              value={formatRating(row.rating)}
+              value={formatElo(row.rating)}
               note={
                 <>
-                  <span className="block sm:inline">pts vs. average</span>
+                  <span className="block sm:inline">
+                    {formatRating(row.rating)} pts<span className="max-sm:sr-only"> vs. average</span>
+                  </span>
                   <span className="hidden sm:inline"> · </span>
-                  {ordinal(row.ratingRank)} of 30
+                  <SiteLink
+                    href="/ratings"
+                    className="underline decoration-line-strong underline-offset-[3px] hover:text-ink hover:decoration-ink"
+                  >
+                    {ordinal(row.ratingRank)} of 30
+                  </SiteLink>
                 </>
               }
             />
@@ -617,13 +633,12 @@ export default async function TeamPage({ params }: Params) {
               <BigFigure
                 label={
                   <Hint term="Rating next game" label="Rating next game">
-                    The same rating with the points of margin the model counts for absences in the next game taken
-                    off: by the NBA report filed for that game, or by current absences until there is one, as its
-                    projection counts them. Once the game is sealed, it is what the seal counted. Who is out can
-                    change before tip.
+                    The same rating with the next game&apos;s absences taken off: those on the NBA injury report once
+                    one is filed for that game, and current absences until then. Once the forecast is sealed, it stays
+                    at what the seal counted. Who is out can change before tip.
                   </Hint>
                 }
-                value={formatRating(nextAbsence.fromProjection ? row.rating - nextAbsence.points : row.ratingNow!)}
+                value={formatElo(nextAbsence.fromProjection ? row.rating - nextAbsence.points : row.ratingNow!)}
                 note={`${
                   nextAbsence.count === null
                     ? "absences counted"
@@ -829,7 +844,7 @@ export default async function TeamPage({ params }: Params) {
           <section aria-labelledby="rating-title" className="min-w-0">
             <div className="sh">
               <h2 id="rating-title">Rating over time</h2>
-              <span>Points per game vs. average</span>
+              <SiteLink href="/ratings">Every team&apos;s rating</SiteLink>
             </div>
             {chartPoints.length > 0 ? (
               <RatingChart points={chartPoints} color={color} name={team.shortName} published={row.rating} />
@@ -837,8 +852,9 @@ export default async function TeamPage({ params }: Params) {
               <p className="notice-quiet">The rating history could not be rebuilt for this build.</p>
             )}
             <p className="mt-3 text-[13px] leading-5 text-ink-2">
-              Points per game against an average team after each game day, rebuilt from results with the rating model
-              alone, without the injury adjustment. The shaded bands are the league&apos;s full spread and its middle half.
+              Points per game better or worse than an average team after each game day (one point is {ELO_PER_POINT} on
+              the Elo scale), rebuilt from results with the rating model alone, without the injury adjustment. The shaded
+              bands are the league&apos;s full range and its middle half.
               {modeled ? " The open marker is today's published rating, which adjusts past margins for who played to approximate full strength." : ""}
             </p>
           </section>

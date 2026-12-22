@@ -14,7 +14,9 @@ import {
   type OddsView as View,
 } from "@/app/odds/query";
 import { formatChance } from "@/lib/utils/format";
-import { formatRating, type OddsRow } from "@/lib/view/odds";
+import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
+import type { OddsRow } from "@/lib/view/odds";
+import { formatElo } from "@/lib/view/rating-format";
 import { teamColor } from "@/lib/view/teams";
 
 const VIEWS: View[] = ["East", "West", "League"];
@@ -267,14 +269,14 @@ export function OddsTable({
               })}
               {header("rating", "Rating", {
                 className: extra,
-                hint: `Points per game better or worse than an average team on a neutral court${
-                  modeled ? ", adjusted for who missed past games to approximate full strength" : ""
+                hint: `The 548 rating on the Elo scale: ${ELO_AVERAGE} is an average team and ${ELO_PER_POINT} points is one point per game${
+                  modeled ? ". Adjusted for who missed past games to approximate full strength" : ""
                 }.`,
               })}
               {modeled
                 ? header("ratingNow", "Now", {
                     className: extra,
-                    hint: "The rating minus the points lost to players the season odds currently count as out. A team's next game can count others once the NBA report for it is filed; its team page shows that game's number.",
+                    hint: "The rating minus the points lost to players the season odds currently count as out. A team's next game can count other absences once its NBA injury report is filed; its team page shows that game's number.",
                   })
                 : null}
               {header("projectedWins", "Proj.", {
@@ -325,10 +327,10 @@ export function OddsTable({
                       </span>
                     </span>
                   </th>
-                  <td className={`nm ${extra} group-hover:bg-wash`}>{formatRating(row.rating)}</td>
+                  <td className={`nm ${extra} group-hover:bg-wash`}>{formatElo(row.rating)}</td>
                   {modeled ? (
                     <td className={`nm ${extra} !text-ink-2 group-hover:bg-wash`}>
-                      {row.ratingNow === null ? "–" : formatRating(row.ratingNow)}
+                      {row.ratingNow === null ? "–" : formatElo(row.ratingNow)}
                     </td>
                   ) : null}
                   <td className={`nm whitespace-nowrap ${extra} group-hover:bg-wash`}>

@@ -65,7 +65,7 @@ export function pairColors(firstId: string, secondId: string): [string, string] 
 }
 
 /** 1 is the highest published rating. Ties share the better rank. */
-export function ratingRanks(teams: readonly TeamForecast[]): Record<string, number> {
+export function ratingRanks(teams: ReadonlyArray<Pick<TeamForecast, "teamId" | "rating">>): Record<string, number> {
   const sorted = [...teams].sort((a, b) => b.rating - a.rating);
   const ranks: Record<string, number> = {};
   sorted.forEach((team, index) => {
