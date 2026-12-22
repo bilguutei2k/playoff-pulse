@@ -6,6 +6,8 @@ import {
   defaultDescending,
   parseRatingsQuery,
   queryRatings,
+  rankKey,
+  ratingsPlaces,
   serializeRatingsQuery,
   type RatingsFilter,
   type RatingsSortKey,
@@ -107,6 +109,9 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
   const { rows, modeled, classicShown, axis, spark } = view;
 
   const shown = useMemo(() => queryRatings(rows, query), [rows, query]);
+  // The # column follows the sort: a team's place among all 30 in the sorted column.
+  const rankedBy = rankKey(rows, sort.key);
+  const places = useMemo(() => ratingsPlaces(rows, rankedBy), [rows, rankedBy]);
 
   const setFilter = (next: RatingsFilter) => setQuery({ ...query, view: next }, "replace");
   const sortBy = (key: RatingsSortKey) =>
@@ -178,7 +183,7 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
             <tr>
               <th scope="col" className="rt-rank">
                 <span aria-hidden>#</span>
-                <span className="sr-only">Rank by rating</span>
+                <span className="sr-only">Rank by {SORTED_BY[rankedBy]}</span>
               </th>
               {header("team", "Team", { align: "left", title: "Sort by team name" })}
               {header("record", "Record", { className: "rt-xl" })}
@@ -212,7 +217,7 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
               // One body per team: its two rows on a phone are one group.
               <tbody key={row.teamId}>
                 <tr>
-                  <td className="rt-rank nm">{row.rank}</td>
+                  <td className="rt-rank nm">{places.get(row.teamId) ?? "–"}</td>
                   <th scope="row" className="rt-team">
                     <TeamLink teamId={row.teamId} form={{ base: "short", xl: "full" }} logo={24} className="font-bold" />
                     <span className="num rt-detail rt-record">{formatRecord(row.wins, row.losses)}</span>

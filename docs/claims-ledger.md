@@ -714,6 +714,8 @@ no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.te
 - The likely range is one standard deviation against the league average, about two chances in three,
   and teams within about the day's mean pair gap (60 points in December 2026) are not reliably ordered.
 - Home court in the same units, from the same published state.
+- A team's place among the 30 in the column the table is sorted by (1 is the highest number, ties share
+  the better place), so it can differ from the place by full-strength rating that game cards print.
 
 **Required, on the page:**
 

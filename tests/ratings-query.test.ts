@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { RATINGS_DEFAULT, parseRatingsQuery, queryRatings, serializeRatingsQuery, type RatingsQuery, type RatingsSortKey } from "@/app/rankings/query";
+import {
+  RATINGS_DEFAULT,
+  parseRatingsQuery,
+  queryRatings,
+  rankKey,
+  ratingsPlaces,
+  serializeRatingsQuery,
+  type RatingsQuery,
+  type RatingsRankKey,
+  type RatingsSortKey,
+} from "@/app/rankings/query";
 import type { RatingsRow } from "@/lib/view/ratings";
 
 describe("ratings table query", () => {
@@ -46,10 +56,10 @@ describe("the rows a query shows", () => {
     conference: "East",
     wins: 0,
     losses: 0,
-    rank: 1,
     points: 0,
     elo: 1500,
     band: null,
+    pointsNow: null,
     eloNow: null,
     cost: null,
     change7: null,
@@ -59,10 +69,10 @@ describe("the rows a query shows", () => {
     ...values,
   });
   const rows = [
-    row("Boston Celtics", { points: 6, wins: 20, losses: 10, eloNow: 1590, change7: -6, champion: 0.2, classic: { elo: 1560, rank: 12 } }),
-    row("Atlanta Hawks", { points: 1, wins: 10, losses: 5, eloNow: 1480, change7: 12, champion: 0.01, classic: { elo: 1560, rank: 11 } }),
+    row("Boston Celtics", { points: 6, wins: 20, losses: 10, pointsNow: 4.1, eloNow: 1590, change7: -6, champion: 0.2, classic: { elo: 1560, rank: 12 } }),
+    row("Atlanta Hawks", { points: 1, wins: 10, losses: 5, pointsNow: -0.9, eloNow: 1480, change7: 12, champion: 0.01, classic: { elo: 1560, rank: 11 } }),
     row("Denver Nuggets", { points: 3, wins: 5, losses: 15, conference: "West", change7: -6, champion: 0.2, classic: { elo: 1640, rank: 3 } }),
-    row("Utah Jazz", { points: -4, conference: "West", eloNow: 1390, champion: 0, classic: { elo: 1350, rank: 27 } }),
+    row("Utah Jazz", { points: -4, conference: "West", pointsNow: -5, eloNow: 1390, champion: 0, classic: { elo: 1350, rank: 27 } }),
   ];
   const names = (query: RatingsQuery) => queryRatings(rows, query).map(({ name }) => name.split(" ")[0]);
   const by = (key: RatingsSortKey, descending = true): RatingsQuery => ({ view: "League", sort: { key, descending } });
@@ -87,7 +97,7 @@ describe("the rows a query shows", () => {
     expect(names(by("classic", false))).toEqual(["Utah", "Boston", "Atlanta", "Denver"]);
     // The column is hidden when it cannot be worked out: a link that sorts by it still opens in rating order.
     const without = rows.map((entry) => ({ ...entry, classic: null }));
-    expect(queryRatings(without, by("classic")).map(({ rank, name }) => [rank, name])).toEqual(queryRatings(without, RATINGS_DEFAULT).map(({ rank, name }) => [rank, name]));
+    expect(queryRatings(without, by("classic"))).toEqual(queryRatings(without, RATINGS_DEFAULT));
   });
 
   it("breaks ties by rating, in either direction", () => {
@@ -99,5 +109,52 @@ describe("the rows a query shows", () => {
     expect(names(by("now"))).toEqual(["Boston", "Atlanta", "Utah", "Denver"]);
     expect(names(by("now", false))).toEqual(["Utah", "Atlanta", "Boston", "Denver"]);
     expect(names(by("change7"))).toEqual(["Atlanta", "Boston", "Denver", "Utah"]);
+  });
+
+  /** The # column down the page: each team in the query's order, with its place. */
+  const numbered = (query: RatingsQuery, from = rows) => {
+    const places = ratingsPlaces(from, rankKey(from, query.sort.key));
+    return queryRatings(from, query).map(({ teamId, name }) => `${places.get(teamId) ?? "–"} ${name.split(" ")[0]}`);
+  };
+
+  it("numbers the teams by the sorted column", () => {
+    expect(numbered(by("rating"))).toEqual(["1 Boston", "2 Denver", "3 Atlanta", "4 Utah"]);
+    expect(numbered(by("record"))).toEqual(["1 Boston", "2 Atlanta", "3 Utah", "4 Denver"]);
+    expect(numbered(by("classic"))).toEqual(["1 Denver", "2 Atlanta", "3 Boston", "4 Utah"]);
+  });
+
+  it("keeps 1 for the highest number when the sort is turned around", () => {
+    expect(numbered(by("rating", false))).toEqual(["4 Utah", "3 Atlanta", "2 Denver", "1 Boston"]);
+    expect(numbered(by("record", false))).toEqual(["4 Denver", "3 Utah", "2 Atlanta", "1 Boston"]);
+  });
+
+  it("gives ties the better place, and a team without a number none", () => {
+    expect(numbered(by("champion"))).toEqual(["1 Boston", "1 Denver", "3 Atlanta", "4 Utah"]);
+    expect(numbered(by("change7"))).toEqual(["1 Atlanta", "2 Boston", "2 Denver", "– Utah"]);
+    expect(numbered(by("now"))).toEqual(["1 Boston", "2 Atlanta", "3 Utah", "– Denver"]);
+  });
+
+  it("separates two teams that print the same rating now", () => {
+    const close = [row("Miami Heat", { points: 2, pointsNow: 1.01, eloNow: 1522 }), row("Phoenix Suns", { points: 1, pointsNow: 1.02, eloNow: 1522 })];
+    expect(numbered(by("now"), close)).toEqual(["1 Phoenix", "2 Miami"]);
+  });
+
+  it("keeps places among all the teams when one conference shows", () => {
+    expect(numbered({ view: "West", sort: by("record").sort })).toEqual(["3 Utah", "4 Denver"]);
+  });
+
+  it("numbers by rating under a sort by name, or by a column with no numbers", () => {
+    expect(numbered(by("team", false))).toEqual(["3 Atlanta", "1 Boston", "2 Denver", "4 Utah"]);
+    const without = rows.map((entry) => ({ ...entry, classic: null }));
+    expect(numbered(by("classic"), without)).toEqual(numbered(by("rating"), without));
+  });
+
+  it("puts every column's places in the order its rows show", () => {
+    const keys: RatingsRankKey[] = ["rating", "record", "now", "change7", "classic", "champion"];
+    for (const key of keys) {
+      const places = ratingsPlaces(rows, key);
+      const order = queryRatings(rows, by(key)).map(({ teamId }) => places.get(teamId) ?? Infinity);
+      expect(order, key).toEqual([...order].sort((a, b) => a - b));
+    }
   });
 });
