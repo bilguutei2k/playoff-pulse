@@ -1,4 +1,4 @@
-// One team's place on the ratings page's shared axis: the likely range as a line, the
+// One team's place on the ratings table's shared axis: the likely range as a line, the
 // rating as a filled dot and the rating now as an open one, in the team's color, over a
 // rule at every tick. Positions are percentages of the axis, so a strip fits any width and
 // every row lines up with the labels in the table's head (RatingAxis). No state and no
@@ -7,6 +7,7 @@
 import type { CSSProperties } from "react";
 import { ELO_AVERAGE } from "@/lib/elo/scale";
 import type { RatingsView } from "@/lib/view/ratings";
+import { LEGEND } from "@/lib/view/ratings-copy";
 
 type Axis = RatingsView["axis"];
 
@@ -30,7 +31,7 @@ export function RatingAxis({ axis }: { axis: Axis }) {
       {axis.ticks.map((tick) => (
         <span
           key={tick}
-          // Between 768 and 1360 px every other label shows, always with 1500.
+          // Where the strip is narrow every other label shows, always with 1500.
           className={`rs-label ${tick === ELO_AVERAGE ? "rs-label-average" : ""} ${((tick - ELO_AVERAGE) / 100) % 2 === 0 ? "" : "rs-label-extra"}`}
           style={{ left: place(axis, tick) }}
         >
@@ -38,6 +39,33 @@ export function RatingAxis({ axis }: { axis: Axis }) {
         </span>
       ))}
     </span>
+  );
+}
+
+/** The key to the marks. `brief` drops the words after "Now", for a page whose text says them. */
+export function RatingLegend({ view, brief = false }: { view: Pick<RatingsView, "modeled" | "band">; brief?: boolean }) {
+  return (
+    <p aria-hidden className="rt-legend">
+      <span>
+        <i className="rt-key-full" />
+        {LEGEND.full}
+      </span>
+      {view.modeled ? (
+        <span>
+          <i className="rt-key-now" />
+          <span>
+            {LEGEND.now}
+            {brief ? null : <span className="max-sm:hidden">{LEGEND.nowDetail}</span>}
+          </span>
+        </span>
+      ) : null}
+      {view.band ? (
+        <span>
+          <i className="rt-key-range" />
+          {LEGEND.range}
+        </span>
+      ) : null}
+    </p>
   );
 }
 

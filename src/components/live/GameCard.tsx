@@ -286,8 +286,8 @@ export function BracketContext({
   return <div className="gc-cx">{parts}</div>;
 }
 
-/** A sentence for screen readers: the card's lines and tile are decorative. */
-function cardLabel(view: BracketView): string {
+/** A game link's sentence for screen readers, on a card or a front page row: the lines and the tile are decorative. */
+export function cardLabel(view: BracketView): string {
   const { away, home, tile } = view;
   const scores = away.score !== null && home.score !== null ? `, ${away.score} to ${home.score}` : "";
   const number = tile.kind === "none" ? tile.text : `548 ${tile.label}: ${tile.code} ${tile.percent}%`;

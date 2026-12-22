@@ -1,6 +1,5 @@
 import { SiteLink } from "@/components/layout/SiteLink";
 import { TableScroll } from "@/components/layout/TableScroll";
-import { Hint } from "@/components/live/Hint";
 import { TeamLink } from "@/components/live/TeamLink";
 import { Tile } from "@/components/live/Tile";
 import { cardClock } from "@/lib/view/bracket";
@@ -176,22 +175,6 @@ export function FinalsChart({ summary, title }: { summary: DaySummary; title: st
   );
 }
 
-/** Brier on a scale where 0.5 fills the cell and the tick marks a coin flip (0.25). */
-const BRIER_FULL = 0.5;
-
-function BrierBar({ value, lost }: { value: number; lost: boolean }) {
-  const width = `${Math.min(100, (value / BRIER_FULL) * 100)}%`;
-  return (
-    <span aria-hidden className="relative block h-2.5 w-full bg-wash">
-      <span
-        className={`absolute inset-y-0 left-0 ${lost ? "border-2 border-ink bg-panel" : "bg-ink"}`}
-        style={{ width, minWidth: 2 }}
-      />
-      <span className="absolute -bottom-1 -top-1 left-1/2 w-px bg-ink-2" />
-    </span>
-  );
-}
-
 function SplitCell({ row }: { row: FinalRow }) {
   if (!row.percents) return <span className="text-[13px] text-ink-2">{row.game.missed ? "Missed: no seal" : row.game.beforeRecord ? "Not in the record" : "No seal"}</span>;
   const [awayColor, homeColor] = pairColors(row.game.awayId, row.game.homeId);
@@ -224,34 +207,27 @@ function CellLink({ gameId }: { gameId: string }) {
 const teamClass = (won: boolean) => `h-6 ${won ? "font-bold" : "text-ink-2"}`;
 
 /**
- * The day's finals in tip order: both teams and the score, each side's sealed chance
- * in team colors, 548's favorite, and the game's Brier score. Outline: the favorite
- * lost. Teams link to their pages; the score, and the rest of each row, to the game.
- * `home` hides the Brier column while the home page's sidebar leaves the table narrow.
+ * The day's finals in tip order: both teams and the score, each side's sealed chance in
+ * team colors, and 548's favorite. Teams link to their pages; the score, and the rest of
+ * each row, to the game, which has its Brier score.
  */
-export function FinalsTable({ rows, home = false }: { rows: FinalRow[]; home?: boolean }) {
-  const brierCell = `hidden md:table-cell ${home ? "lg:hidden xl:table-cell" : ""}`;
+export function FinalsTable({ rows }: { rows: FinalRow[] }) {
   return (
     <TableScroll label="Final scores">
       <table className="tb min-w-0">
         <caption className="sr-only">
-          Final scores with 548&apos;s sealed chance for each side, its favorite and the Brier score of each game. Lower Brier is better.
+          Final scores with 548&apos;s sealed chance for each side and its favorite.
         </caption>
         <thead>
           <tr>
             <th scope="col" className="hidden w-[88px] sm:table-cell">Tip</th>
-            <th scope="col" className="w-[104px] sm:w-[150px] xl:w-[200px]">Final</th>
-            <th scope="col">
+            <th scope="col" className="w-[90px] max-sm:pl-0 sm:w-[150px] md:w-[200px] xl:w-[320px]">Final</th>
+            {/* From 1024 px the bars stop at 480 px and the last column takes what is left: longer ones would not read better. */}
+            <th scope="col" className="md:pl-6 lg:w-[544px]">
               <span className="hidden sm:inline">Each side, sealed</span>
               <span className="sm:hidden">548 sealed</span>
             </th>
-            <th scope="col" className="nm sm:w-[96px] sm:text-left">Favorite</th>
-            <th scope="col" className={`w-[160px] ${brierCell}`}>
-              <Hint term="Brier" label="Brier score">
-                The squared error of the sealed chance: 0 is perfect, lower is better. A coin flip scores 0.250, the tick in
-                each bar.
-              </Hint>
-            </th>
+            <th scope="col" className="nm w-px sm:w-[96px] sm:text-left lg:w-auto">Favorite</th>
           </tr>
         </thead>
         <tbody>
@@ -267,11 +243,11 @@ export function FinalsTable({ rows, home = false }: { rows: FinalRow[]; home?: b
                   {overtime ? <span className="block">{overtime}</span> : null}
                   <CellLink gameId={game.id} />
                 </td>
-                <th scope="row" className="relative text-left font-normal">
+                <th scope="row" className="relative text-left font-normal max-sm:pl-0">
                   <span className="flex items-center justify-between gap-2">
                     <span className="flex min-w-0 flex-col">
-                      <TeamLink teamId={game.awayId} form={{ base: "code", xl: "short" }} logo={18} raised className={teamClass(!row.homeWon)} />
-                      <TeamLink teamId={game.homeId} form={{ base: "code", xl: "short" }} logo={18} raised className={teamClass(row.homeWon)} />
+                      <TeamLink teamId={game.awayId} form={{ base: "code", md: "short", xl: "full" }} logo={18} raised className={teamClass(!row.homeWon)} />
+                      <TeamLink teamId={game.homeId} form={{ base: "code", md: "short", xl: "full" }} logo={18} raised className={teamClass(row.homeWon)} />
                     </span>
                     <SiteLink
                       href={gameHref(game.id)}
@@ -283,7 +259,7 @@ export function FinalsTable({ rows, home = false }: { rows: FinalRow[]; home?: b
                     </SiteLink>
                   </span>
                 </th>
-                <td className="relative min-w-[88px] sm:min-w-[120px] sm:pr-6 lg:pr-10">
+                <td className="relative min-w-[88px] sm:min-w-[120px] sm:pr-6 md:pl-6 lg:pr-10">
                   <SplitCell row={row} />
                   <span className="mt-1 block text-[12.5px] text-ink-2 sm:hidden">
                     {cardClock(game.tipUtc)}
@@ -299,18 +275,7 @@ export function FinalsTable({ rows, home = false }: { rows: FinalRow[]; home?: b
                   ) : (
                     <span className="text-[13px] text-ink-2">{row.even ? "Even" : "–"}</span>
                   )}
-                  {row.upset ? <span className="mt-1 block text-[13px] font-bold">Upset</span> : null}
-                  <CellLink gameId={game.id} />
-                </td>
-                <td className={`relative ${brierCell}`}>
-                  {row.brier !== null ? (
-                    <span className="grid grid-cols-[42px_minmax(0,1fr)] items-center gap-3">
-                      <span className="num text-right text-[13px]">{row.brier.toFixed(3)}</span>
-                      <BrierBar value={row.brier} lost={row.upset === true} />
-                    </span>
-                  ) : (
-                    <span className="text-[13px] text-ink-2">–</span>
-                  )}
+                  {row.upset ? <span className="mt-1 block text-[13px] font-bold xl:ml-2.5 xl:mt-0 xl:inline">Upset</span> : null}
                   <CellLink gameId={game.id} />
                 </td>
               </tr>

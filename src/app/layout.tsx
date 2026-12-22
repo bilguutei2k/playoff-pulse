@@ -10,6 +10,7 @@ import { NavProgress } from "@/components/layout/NavProgress";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FreshnessGuard } from "@/components/live/FreshnessGuard";
 import { getDelivery, getLiveState } from "@/lib/live-data/published";
+import { SITE_DESCRIPTION, SITE_TAGLINE } from "@/lib/view/front-copy";
 import { SITE_URL } from "@/lib/view/routes";
 
 // Every page renders at request time: `await connection()` below is the first statement
@@ -25,13 +26,11 @@ import { SITE_URL } from "@/lib/view/routes";
 // still passes. `verify:rendering` (scripts/verify/rendering.ts) fails on both.
 // FreshnessGuard below still covers copies a reader keeps (an open tab, a back-forward
 // restore, the client router cache).
-const TAGLINE = "NBA forecasts, updated through the day.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `548 · ${TAGLINE}`, template: "%s · 548" },
-  description:
-    "Win probabilities for every NBA game, with playoff and title odds for all 30 teams. Forecasts sealed before tip are scored in public, and missed seals are counted.",
+  title: { default: `548 · ${SITE_TAGLINE}`, template: "%s · 548" },
+  description: SITE_DESCRIPTION,
   applicationName: "548",
   // No openGraph.url here: each page sets its own canonical URL (alternates.canonical,
   // relative to metadataBase), so a shared link never claims to be the homepage.

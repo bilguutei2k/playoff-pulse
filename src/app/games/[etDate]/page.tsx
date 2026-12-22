@@ -31,5 +31,5 @@ export default async function GamesDayPage({ params }: Params) {
   const { etDate } = await params;
   if (!(await validDate(etDate))) notFound();
   const view = await loadDayView(etDate);
-  return <DayPage view={view} home={false} />;
+  return <DayPage view={view} />;
 }

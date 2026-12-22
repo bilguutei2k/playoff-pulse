@@ -21,7 +21,7 @@ export default function PlayerNotFound() {
       <p className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-15">
         <SiteLink href="/players" className="pp-link">All players</SiteLink>
         <SiteLink href="/injuries" className="pp-link">Injuries</SiteLink>
-        <SiteLink href="/teams" className="pp-link">All teams</SiteLink>
+        <SiteLink href="/teams" className="pp-link">Standings</SiteLink>
       </p>
     </main>
   );

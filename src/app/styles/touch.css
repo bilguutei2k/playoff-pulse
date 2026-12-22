@@ -6,11 +6,17 @@
  */
 
 @layer components {
-  /* "← All teams", "← All players", the game page's day link. */
+  /* "← Standings", "← All players", the game page's day link. */
   .back-link {
     display: inline-block;
     margin-block: -4px;
     padding-block: 4px;
+  }
+
+  /* A team's name on a game card: 20px of text, on the line of its logo and record. */
+  .gc .arm > .tl {
+    margin-block: -2px;
+    padding-block: 2px;
   }
 
   @media (max-width: 639px) {

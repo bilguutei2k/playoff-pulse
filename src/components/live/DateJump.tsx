@@ -8,7 +8,7 @@ import { dayHref, jumpDate } from "@/lib/view/day-nav";
 
 /**
  * Set just before the control navigates, so the control on the next page (a new
- * instance when the route changes between "/" and "/games/...") takes focus back.
+ * instance when the route changes between "/games" and "/games/...") takes focus back.
  */
 let refocusAfterJump = false;
 
@@ -64,7 +64,7 @@ export function DateJump({
   return (
     <div className="flex shrink-0 items-center gap-4 text-[14px]">
       {selected !== today ? (
-        <SiteLink href="/" className="inline-flex h-11 items-center font-bold text-ink hover:underline hover:underline-offset-4">
+        <SiteLink href="/games" className="inline-flex h-11 items-center font-bold text-ink hover:underline hover:underline-offset-4">
           Today
         </SiteLink>
       ) : null}

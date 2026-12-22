@@ -63,8 +63,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const team = teamBySlug(abbr);
   if (!team) return { title: "Team not found" };
   return {
-    title: `${team.name}: schedule, forecasts and odds`,
-    description: `${team.name} record, 548 rating, playoff and title odds, and every game with its forecast.`,
+    title: `${team.name}: rating, schedule and odds`,
+    description: `${team.name} 548 rating, record, playoff and title odds, and every game with its forecast.`,
     alternates: { canonical: teamHref(team.id) },
   };
 }
@@ -587,7 +587,7 @@ export default async function TeamPage({ params }: Params) {
       <main className="pp-container pb-4 pt-7 sm:pt-11">
         <nav aria-label="Breadcrumb" className="mb-[22px] text-[13px]">
           <SiteLink href="/teams" className="back-link text-ink-2 hover:text-ink">
-            <span aria-hidden>← </span>All teams
+            <span aria-hidden>← </span>Standings
           </SiteLink>
         </nav>
         <header>
@@ -608,7 +608,7 @@ export default async function TeamPage({ params }: Params) {
             <BigFigure
               label={
                 <Hint term="Rating" label="Rating">
-                  The model&apos;s estimate of the team at full strength, updated after every game day, on the Elo
+                  The model&apos;s estimate of the team at full strength, updated as games finish, on the Elo
                   scale: {ELO_AVERAGE} is an average team and {ELO_PER_POINT} points is one point per game. Under it, the
                   same rating in points per game better or worse than an average team, and its place among the 30.
                 </Hint>

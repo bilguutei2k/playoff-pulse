@@ -92,7 +92,7 @@ export default async function InjuriesPage() {
               page still lists the players its sealed forecast counts.
             </p>
             <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-14">
-              <SiteLink className="pp-link" href="/">Today&apos;s games</SiteLink>
+              <SiteLink className="pp-link" href="/games">Today&apos;s games</SiteLink>
               <SiteLink className="pp-link" href="/odds#absences-title">Who the model counts as out</SiteLink>
             </p>
           </div>

@@ -520,9 +520,12 @@
     display: grid;
   }
 
+  /* The line height follows the size, so a form that does not print takes no height: with a
+     fixed one it would push the printed name up, off the line of the logo and the record. */
   .tl-v {
     font-size: clamp(0px, min(100cqi - var(--lo), var(--hi) - 100cqi) * 100000, 1em);
     grid-area: 1 / 1;
+    line-height: 1.25;
     -webkit-user-select: none;
     user-select: none;
     white-space: nowrap;

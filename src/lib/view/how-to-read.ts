@@ -12,6 +12,9 @@ export const TILE_GLYPHS: Record<TileKind, { word: string; text: string }> = {
   dash: { word: "Dashed", text: "never scored (a provisional number or a projection)." },
 };
 
+/** Over today's games when ESPN's scoreboard does not answer. */
+export const SCORES_NOTICE = "Live scores could not be loaded just now. Sealed forecasts still show, and this page keeps retrying.";
+
 export const SEALS_SENTENCE =
   "Games are sealed in the morning and again in the hour before tip, and the final seal is the one scored. A game without one is scored on its last earlier seal, and a game that tips unsealed is counted as missed.";
 

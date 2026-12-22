@@ -914,7 +914,7 @@ function SeasonTeam({
               <>
                 <Hint term="Rating" label="Rating">
                   The forecast&apos;s team rating now: points per game better or worse than an average team, the
-                  model&apos;s estimate, updated after every game day. {ordinal(rating.rank)} of 30 teams.
+                  model&apos;s estimate, updated as games finish. {ordinal(rating.rank)} of 30 teams.
                 </Hint>{" "}
                 <b className="num text-ink">{formatRating(rating.value)}</b> ({ordinal(rating.rank)}) ·{" "}
               </>

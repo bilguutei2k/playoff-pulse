@@ -12,7 +12,7 @@ import { formatRatingInline } from "@/lib/view/rating-format";
 import { conferenceOrder, formatRecord, ordinal } from "@/lib/view/teams";
 
 export const metadata: Metadata = {
-  title: "Teams",
+  title: "NBA standings",
   description:
     "All 30 NBA teams in conference order with their record, 548 rating, playoff and title odds. Each links to a team page with its schedule and forecasts.",
   alternates: { canonical: "/teams" },
@@ -29,7 +29,7 @@ export default async function TeamsPage() {
       <PageStamp generatedAt={liveState.generatedAt} />
       <main className="pp-container pb-4 pt-7 sm:pt-11">
         <header className="mb-12 sm:mb-[60px]">
-          <h1 className="headline text-32 sm:text-46">Teams</h1>
+          <h1 className="headline text-32 sm:text-46">Standings</h1>
           <p className="mt-2.5 max-w-2xl text-15 text-ink-2 text-pretty">
             {/* One string: Safari leaves a gap between the year and a period set in a text node of its own. */}
             {`${liveState.seasonLabel}. Each conference in order of record, with every team's 548 rating and its chances to make the playoffs and win the title. ${ELO_AVERAGE} is an average team; in parentheses, the same rating in points per game, then its rank. Pick a team for its schedule, odds and injuries.`}{" "}

@@ -53,7 +53,7 @@ export default async function OddsPage() {
           {formatDateTimePt(generatedAt)}
         </p>
         <p className="mt-2 max-w-3xl text-[14px] text-ink-2">
-          Every team&apos;s chances from simulations of the rest of the season.{" "}
+          Every team&apos;s chances, from simulations that play out the rest of the season with the 548 ratings.{" "}
           {modeled
             ? "They update after games finish and when the NBA injury report changes who is out."
             : "They update after games finish."}

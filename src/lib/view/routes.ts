@@ -5,7 +5,7 @@
 //   teamHref(teamId)        "/teams/min"   (ESPN team ID in, team page out)
 //   gameHref(gameId)        "/game/401809"
 //   playerHref(athleteId)   "/players/3945274"
-//   dayHref(etDate, today)  "/" for today, "/games/2026-11-08" otherwise
+//   dayHref(etDate, today)  "/games" for today, "/games/2026-11-08" otherwise
 
 /** The production origin, without a trailing slash. */
 export const SITE_URL = "https://548-sable.vercel.app";

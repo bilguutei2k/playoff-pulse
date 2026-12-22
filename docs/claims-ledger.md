@@ -175,8 +175,9 @@ Sources: `docs/backtest/summary.json`,
 
 Sources: `docs/live/registration.md`, `docs/live/evaluation-games.json`,
 `docs/live/evaluation-season.json`, `docs/live/injury-fit.json`,
-`docs/live/evaluation-injury.json`, and `data/live/ledger/` (on the `live-data` branch since the cutover; `main` keeps the rows up to then). These claims appear on `/` (games and
-track record), `/odds` (season forecast) and `/how-it-works` (methodology). v2 is v1 with the
+`docs/live/evaluation-injury.json`, and `data/live/ledger/` (on the `live-data` branch since the cutover; `main` keeps the rows up to then). These claims appear on `/games` and the
+day and game pages (games), `/record` (track record), `/odds` (season forecast) and `/how-it-works`
+(methodology), and in short on `/` (section "The front page"). v2 is v1 with the
 injury adjustment; every rating parameter is shared, so the v1 claims below still describe the
 rating model. Each version's sealed record is reported separately. From `V2M_PUBLISH_ET_DATE`
 the published model is v2m (section "Expected-minutes model v2m" below); v2's claims here
@@ -273,7 +274,9 @@ still hold for v2, which keeps sealing as a reference beside v1.
   `SEALS_SENTENCE` (`src/lib/view/how-to-read.ts`): "Games are sealed in the morning and again in
   the hour before tip, and the final seal is the one scored. A game without one is scored on its
   last earlier seal, and a game that tips unsealed is counted as missed." Short forms say that
-  forecasts sealed before tip are scored in public, with missed seals counted. Never state or
+  forecasts sealed before tip are scored in public, with missed seals counted; `recordLine`
+  (`src/lib/view/front-copy.ts`), beside the games on `/` and under a day's finals, is that form
+  with the published model's count of scored games and no score. Never state or
   imply that every game or forecast is sealed ("Every 548 forecast is sealed", "Each game is
   sealed in the morning", "Every game's win probability, sealed", "every NBA game, sealed"):
   a game can tip unsealed, and the record counts it as missed. "Every game sealed before tip"
@@ -735,15 +738,51 @@ the page's copy and its data (including the commentary) against the lists below.
   such a gap.
 - That an outside model reviewed, approved or chose the revised criteria.
 
+## The front page (`/`)
+
+Sources: `src/lib/view/front-copy.ts` (every sentence on it, and the site's tagline, description and share
+image) and `src/lib/view/front-page.ts` (which games and numbers it shows). Since the owner's decision of
+2026-12-22 the site leads with the 548 rating, then the forecasts made from it, and the front page prints
+no accuracy figure: those stay on `/record`, day and game pages and `/how-it-works`, under the live
+section's rules. `tests/ratings-claims.test.ts`, `tests/copy-claims.test.ts` and `tests/view-front-page.test.ts`
+gate it.
+
+**May be stated plainly:**
+
+- What 548 does: it rates all 30 teams, and turns those ratings into a forecast for every game, the
+  playoff race and the title. "Updated through the day" promises no interval.
+- The 548 rating of every team under the rules of the next section, and its largest changes in seven days.
+- One coming game worked through, in points per game: the two ratings, home court, rest and absences, the
+  expected margin they add up to, and the chance the model gives it. They are the parts its game page shows.
+- How many games have been scored with the published model, as part of the short form on sealing.
+
+**Required, on the page:**
+
+- Under the ratings, in short: the model's estimate and not a measurement; full strength is a hypothetical;
+  Now takes off current absences, and a team's next game can count others; the Elo scale is for display
+  only, and game odds are not computed from it; how close two teams can be and still not be reliably ordered.
+- Beside the title odds: that no skill is claimed for them. The one-line form on phones links to `/odds`,
+  which says it.
+- What a tile that is not solid means, wherever one shows: a live estimate, or a number that is never scored.
+- On the example: whether its number is sealed, provisional or a projection.
+- Beside the largest changes: that a change of the published model is part of them, when one falls inside
+  the seven days.
+
+**Never claim:**
+
+- That the count of scored games is a result, or anything about how well the ratings or forecasts have done.
+- That a game's odds come from the Elo-scale number: no game row prints one, and the example says its
+  arithmetic is in points per game.
+
 ## 548 rating on the Elo scale (display only)
 
 Sources: `src/lib/elo/scale.ts` (the one constant, with its derivation, and the likely range),
 `src/lib/view/ratings.ts` and `src/lib/view/ratings-copy.ts` (the page's numbers and sentences), from
-the published `state.json` and `odds-history.json`. These claims appear on `/rankings`, in the section
-"Team ratings on the Elo scale" and the glossary of `/how-it-works`, and beside the rating wherever
-`/teams`, a team page or the table on `/odds` prints it. Game pages and the "Rating over time" chart
-stay in points per game, the unit an expected margin is made of. The number is the
-published full-strength rating in other units. It has no record and no registered test of its own, and
+the published `state.json` and `odds-history.json`. These claims appear on `/rankings`, in short on `/`
+and `/about`, in the section "The 548 rating" and the glossary of `/how-it-works`, and beside the rating
+wherever `/teams`, a team page or the table on `/odds` prints it. Game pages, the front page's worked
+example and the "Rating over time" chart stay in points per game, the unit an expected margin is made of.
+The number is the published full-strength rating in other units. It has no record and no registered test of its own, and
 no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.test.ts`).
 `tests/ratings-claims.test.ts` gates the copy against the lists below.
 
@@ -761,7 +800,7 @@ no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.te
   and teams within about the day's mean pair gap (60 points in December 2026) are not reliably ordered.
 - Home court in the same units, from the same published state.
 - A team's place among the 30 in the column the table is sorted by (1 is the highest number, ties share
-  the better place), so it can differ from the place by full-strength rating that game cards print.
+  the better place), so it can differ from the place by full-strength rating that other pages print.
 
 **Required, on the page:**
 
@@ -787,7 +826,7 @@ no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.te
 
 Sources: `src/lib/elo/past-teams-data.ts` (generated by `scripts/elo/past-teams.ts` from stored results),
 `src/lib/view/past-teams.ts` and `src/lib/view/ratings-copy.ts`. These claims appear on `/rankings`, in
-"Past teams" and in one sentence above the team ratings, and in "Team ratings on the Elo scale" of
+"Past teams" and in one sentence above the team ratings, and in "The 548 rating" of
 `/how-it-works`. The numbers are the published model's replay read at two moments of each season. They
 have no record and no registered test, and nothing that forecasts reads them. The list passes through
 2024-25 and 2025-26, test seasons of 548's models: it prints ratings of theirs and scores nothing.
@@ -838,7 +877,7 @@ Sources: `src/lib/elo/classic.ts` (the formula and FiveThirtyEight's credit),
 `src/lib/elo/classic-data.ts` (the starting ratings, generated by `scripts/elo/build-classic-data.ts`),
 `tests/fixtures/classic-elo-538.json` and `tests/classic-elo.test.ts` (the reproduction), and the live
 season's stored results. These claims appear on `/rankings`, beside the 548 rating, and in the section
-"Team ratings on the Elo scale" of `/how-it-works`. Classic Elo is another organization's formula, shown
+"The 548 rating" of `/how-it-works`. Classic Elo is another organization's formula, shown
 for comparison. It is not a 548 forecast, it has no registered test, and nothing that forecasts reads it.
 It passes through 2024-25 and 2025-26 only to carry the ratings forward: only the ratings after the last
 game are kept. `tests/ratings-claims.test.ts` gates the copy.

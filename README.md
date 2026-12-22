@@ -1,12 +1,42 @@
 # 548
 
-548 puts a win probability on every NBA game, and playoff and title odds on all 30 teams. Forecasts sealed before tip are scored in a public record that counts every miss.
+548 rates all 30 NBA teams and turns those ratings into a forecast for every game, the playoff race and the title. Forecasts sealed before tip are scored in a public record that counts every miss.
 
 **See it live at [548-sable.vercel.app](https://548-sable.vercel.app)**
 
-[![548's home page on the night of Monday, December 21, 2026. Favorites won 7 of 10, and the page names its biggest miss: Brooklyn's home win over the Trail Blazers, to whom 548 had given 85%. A bar chart shows the ten sealed chances, with the favorites that lost drawn in outline.](docs/readme/home-2026-12-21.png)](https://548-sable.vercel.app)
+[![548's front page on the night of Monday, December 21, 2026. A table ranks the teams by their 548 rating, with the Spurs first at 1661. A dot marks each team at full strength and a ring its rating now. Beside it are the night's ten finals, each with 548's sealed chance for the favorite; three are marked Upset.](docs/readme/front-2026-12-21.png)](https://548-sable.vercel.app)
 
 It updates itself. About every ten minutes a job reads the scores and the NBA injury report, seals the games that are due, and commits what changed to this repository. To seal a forecast is to write it to a public ledger before the game starts. It is never edited after that.
+
+## The ratings
+
+Each team has one number, the 548 rating: the model's estimate of how good it is at full strength. It is shown on the Elo scale, where 1500 is an average team and 22 points is one point per game. Beside it is Now, the same rating with the points 548 counts for players currently out taken off. On December 22, 2026 the Spurs were first at 1661, 7.3 points a game better than average, and at 1482 with their absences.
+
+A Kalman filter keeps the ratings up to date over every final score since 2004-05. Each result moves both teams by how far the margin was from the one expected, adjusted for who was missing. The filter also tracks how unsure it is. Its parameters were fitted on 2005 to 2015, then frozen.
+
+A rating is an estimate and not a measurement, and full strength is a hypothetical for every team. Teams within about 60 points of each other are not reliably ordered. The Elo scale is for display only: game odds are not computed from it. The site has [all 30](https://548-sable.vercel.app/rankings), with past champions to compare them with.
+
+## From rating to forecast
+
+1. **Absences.** Each player on the NBA injury report counts by how often players with his status did not play, times what the model estimates he is worth from his box scores.
+2. **The chance.** The two ratings in points per game, home court, a second night in a row and absences give an expected margin. The less the filter knows about a team, the closer the chance is pulled to even.
+3. **The seal.** Games are sealed in the morning and again in the hour before tip, and the final seal is the one scored. A game without one is scored on its last earlier seal, and a game that tips unsealed is counted as missed.
+4. **The season.** 20,000 simulations of the games left give the playoff and title odds. The tiebreak code reproduced all 100 actual seeds from 2021-22 to 2025-26.
+
+It does not foresee injuries that have not happened, shift minutes to teammates or read matchups. [How it works](https://548-sable.vercel.app/how-it-works) has the full method, and the [three known defects](https://548-sable.vercel.app/how-it-works#known-issues) that are still in it.
+
+## One game
+
+Lakers at Nuggets, December 19, 2026. Of the published model's first 79 games, this is the one whose forecast moved most between its two seals.
+
+| Pacific time | | Denver's chance |
+|---|---|---:|
+| 3:00 AM | Morning seal. The Lakers have not filed an injury report yet, so they are charged for the players who missed their last game. | 40.2% |
+| 5:00 PM | Final seal. The report now has Luka Dončić out, worth 4.5 points by the model's estimate. | 58.4% |
+| 6:00 PM | Tip. | |
+| 8:40 PM | Lakers 114, Nuggets 106. The final seal is the one scored. | Brier 0.342 |
+
+The news moved the forecast the wrong way that night, and it counts in full.
 
 ## Check the record yourself
 
@@ -44,29 +74,6 @@ That day it printed `2371 lines added, 0 removed`.
 ```
 
 On December 22, 2026 the checker compared 1,995 sealed forecasts with those logs. It found 1,991 with the same number, before tip, and none that differed. The other four are opening day's first, when the job logged a count and not the numbers. [Saved run logs](docs/live/run-logs.md) has the three commands to repeat this, and what the logs do not show.
-
-## One game
-
-Lakers at Nuggets, December 19, 2026. Of the published model's first 79 games, this is the one whose forecast moved most between its two seals.
-
-| Pacific time | | Denver's chance |
-|---|---|---:|
-| 3:00 AM | Morning seal. The Lakers have not filed an injury report yet, so they are charged for the players who missed their last game. | 40.2% |
-| 5:00 PM | Final seal. The report now has Luka Dončić out, worth 4.5 points by the model's estimate. | 58.4% |
-| 6:00 PM | Tip. | |
-| 8:40 PM | Lakers 114, Nuggets 106. The final seal is the one scored. | Brier 0.342 |
-
-The news moved the forecast the wrong way that night, and it counts in full.
-
-## How a forecast is made
-
-1. **Ratings.** Each team has a rating in points, kept up to date by a Kalman filter over every final score since 2004-05. The filter also tracks how unsure it is. Its parameters were fitted on 2005 to 2015, then frozen.
-2. **Absences.** Each player on the NBA injury report counts by how often players with his status did not play, times what the model estimates he is worth from his box scores.
-3. **The chance.** Ratings, home court, a second night in a row and absences give an expected margin. The less the filter knows about a team, the closer the chance is pulled to even.
-4. **The seal.** Games are sealed in the morning and again in the hour before tip, and the final seal is the one scored. A game without one is scored on its last earlier seal, and a game that tips unsealed is counted as missed.
-5. **The season.** 20,000 simulations of the games left give the playoff and title odds. The tiebreak code reproduced all 100 actual seeds from 2021-22 to 2025-26.
-
-It does not foresee injuries that have not happened, shift minutes to teammates or read matchups. [How it works](https://548-sable.vercel.app/how-it-works) has the full method, and the [three known defects](https://548-sable.vercel.app/how-it-works#known-issues) that are still in it.
 
 ## How it tested
 
@@ -123,6 +130,7 @@ corepack pnpm build
 |---|---|
 | [`src/lib/season/`](src/lib/season) | The model: ratings, injuries, sealing rules, season simulation. Pure functions, no network and no files. |
 | [`src/lib/live-data/`](src/lib/live-data) | Reading and checking what comes from outside, and what the job publishes. |
+| [`src/lib/elo/`](src/lib/elo) | The scale the ratings are shown on, past teams and Classic Elo. Nothing that forecasts reads it. |
 | [`src/lib/score/`](src/lib/score) | The 548 score, an experimental player rating the forecast does not use. |
 | [`src/app/`](src/app), [`src/components/`](src/components), [`src/lib/view/`](src/lib/view) | The pages. |
 | [`scripts/live/`](scripts/live) | The job, the tests of each model version, and the log checker. |

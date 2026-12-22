@@ -11,15 +11,15 @@ export const ISSUES_URL = `${REPO_URL}/issues`;
 
 /** The footer's live routes; with ARCHIVE_LINKS and NAV_ITEMS, the routes the watchdog probes. */
 export const FORECAST_LINKS = [
-  { href: "/", label: "Games" },
-  { href: "/odds", label: "Odds" },
-  { href: "/injuries", label: "Injuries" },
-  { href: "/players", label: "Players" },
-  { href: "/teams", label: "Teams" },
   { href: "/rankings", label: "Rankings" },
-  { href: "/top-20", label: "Top 20" },
+  { href: "/games", label: "Games" },
+  { href: "/odds", label: "Odds" },
+  { href: "/teams", label: "Standings" },
+  { href: "/players", label: "Players" },
+  { href: "/injuries", label: "Injuries" },
   { href: "/record", label: "Record" },
   { href: "/how-it-works", label: "How it works" },
+  { href: "/top-20", label: "Top 20" },
   { href: "/about", label: "About" },
 ];
 

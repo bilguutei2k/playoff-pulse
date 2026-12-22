@@ -47,7 +47,7 @@ import { OnThisPage } from "./OnThisPage";
 export const metadata: Metadata = {
   title: "How it works",
   description:
-    "The rating model, the injury adjustment from the NBA injury report, the two seals per game, the market reference and the validation results behind the live NBA forecasts, including what failed.",
+    "How 548 rates the 30 NBA teams and turns the ratings into forecasts: the injury adjustment from the NBA injury report, the season simulation, the two seals per game, the market reference and the validation results, including what failed.",
   alternates: { canonical: "/how-it-works" },
 };
 
@@ -97,23 +97,24 @@ function share(value: number): string {
   return `${(value * 100).toFixed(1)}%`;
 }
 
-// In page order: the known issues follow "Game forecasts", just before "Injuries".
+// In page order: the rating, the forecasts made from it, how they are checked and where they
+// fall short, then the reference sections. Other pages link to these ids.
 const SECTIONS = [
-  { id: "limits", title: "What it does not do" },
-  { id: "game-forecasts", title: "Game forecasts" },
-  { id: "known-issues", title: "Known issues" },
+  { id: "ratings", title: "The 548 rating" },
+  { id: "game-forecasts", title: "From rating to game forecast" },
   { id: "injuries", title: "Injuries" },
-  { id: "track-record", title: "Sealing and the track record" },
-  { id: "policy-revisions", title: "Policy revisions" },
-  { id: "in-game", title: "In-game estimates" },
   { id: "season-odds", title: "Season, playoff and title odds" },
-  { id: "ratings", title: "Team ratings on the Elo scale" },
-  { id: "market", title: "The market reference" },
+  { id: "in-game", title: "In-game estimates" },
+  { id: "track-record", title: "Sealing and the track record" },
   { id: "testing", title: "How it tested" },
   { id: "shortfalls", title: "Where it fell short" },
+  { id: "limits", title: "What it does not do" },
+  { id: "known-issues", title: "Known issues" },
+  { id: "market", title: "The market reference" },
+  { id: "minutes", title: "Expected minutes: what changed" },
+  { id: "policy-revisions", title: "Policy revisions" },
   { id: "roster-state", title: "In testing: roster-state models v4 and v5" },
   { id: "minutes-in-testing", title: "In testing: expected minutes" },
-  { id: "minutes", title: "Expected minutes: what changed" },
   { id: "score", title: "The 548 score" },
   { id: "glossary", title: "Glossary" },
 ] as const;
@@ -216,29 +217,38 @@ export default async function HowItWorksPage() {
             <p className="text-15 text-ink-2">Methodology</p>
             <h1 className="headline mt-1 text-32 sm:text-46">How it works</h1>
             <p className="mt-4 max-w-[64ch] text-[17px] leading-7 text-ink">
-              548 gives every NBA game a chance of each team winning. The number comes from injury-adjusted team
-              ratings, home court, rest and the players on the NBA injury report. Each team&apos;s rating is in points,
-              kept up to date over every final score since <Season>2004-05.</Season> For each
-              game the job attempts a morning seal and a final seal in the hour before tip. The public record scores
-              the final seal when there is one, otherwise the reissued or original morning seal; a game that tips
-              without a seal is counted as missed, and nothing is backfilled. The same ratings run {LIVE_SIMULATION_ITERATIONS.toLocaleString("en-US")} simulations of the rest of the season
-              for the playoff and title odds.
+              548 rates all 30 NBA teams in points per game, from every final score since <Season>2004-05,</Season> and
+              updates the ratings as games finish. The difference between two teams&apos; ratings, with home court, rest
+              and the players on the NBA injury report, gives a game&apos;s expected margin and each team&apos;s chance of
+              winning. The same ratings run {LIVE_SIMULATION_ITERATIONS.toLocaleString("en-US")} simulations of the rest of
+              the season for the playoff and title odds. Game forecasts sealed before tip are scored in a public record; a
+              game that tips without a seal is counted as missed, and nothing is backfilled.
             </p>
             <p className="mt-4 max-w-[64ch] border-l-[3px] border-warn pl-3 text-[15px] leading-6 text-ink">
-              <strong>Known issues.</strong> Three confirmed defects in{" "}
-              <Version>{published}</Version>&apos;s injury handling{v2mPublished ? ", kept unchanged from v2," : null} stay until the next model version: a
-              player still expected out when the regular season ends costs his team in every simulated playoff game,
-              a player inferred out from box scores can stay counted after he has left the team or the rotation
-              (since policy revision 4, not once another team&apos;s report lists him), and
-              the return table assumes an absent player misses at least one more game.{" "}
-              <a href="#known-issues" className="pp-link">
-                The known issues in full
+              <strong>Limits.</strong> 548{" "}
+              <a href="#limits" className="pp-link">
+                does not foresee
+              </a>{" "}
+              new injuries, minutes moving between teammates or matchups. Its game forecasts are{" "}
+              <a href="#shortfalls" className="pp-link">
+                mildly overconfident
               </a>
-              .
+              , and no skill is claimed for its title odds. Three{" "}
+              <a href="#known-issues" className="pp-link">
+                known issues
+              </a>{" "}
+              in <Version>{published}</Version>&apos;s injury handling{v2mPublished ? ", kept unchanged from v2," : null} stay
+              until the next model version: an absence still running when the regular season ends costs a team in every
+              simulated playoff game, an absence inferred from box scores can outlast a player&apos;s time on the team or in
+              the rotation, and the return table assumes that an absent player misses at least one more game.
             </p>
             <p className="mt-4 max-w-[64ch] text-[16px] leading-7 text-ink-2">
-              What the numbers on the{" "}
-              <SiteLink href="/" className="pp-link">
+              This page says what the numbers on the{" "}
+              <SiteLink href="/rankings" className="pp-link">
+                rankings
+              </SiteLink>
+              ,{" "}
+              <SiteLink href="/games" className="pp-link">
                 games
               </SiteLink>
               ,{" "}
@@ -290,96 +300,119 @@ export default async function HowItWorksPage() {
           {/* Phones and tablets: the same list, reachable from any depth once this one scrolls away. */}
           <ContentsBar sections={sections} listId="hiw-sections" />
 
-          <Section id="limits">
-            <ul className="grid list-disc gap-2 pl-5">
-              <li>
-                <strong className="text-ink">
-                  It learns about injuries from the NBA injury report and from box scores.
-                </strong>{" "}
-                Listed players count by their status. A player who missed his team&apos;s last game and is not
-                listed also counts in the season odds, and on a seal for a team that has not filed its report yet.
-                It does not foresee injuries that have not
-                happened, shift minutes to teammates, read matchups, or know about rest decisions
-                that are not on the report.{" "}
-                <a href="#injuries" className="pp-link">
-                  How injuries work
-                </a>
-                .
-              </li>
-              <li>
-                It cannot see off-season roster moves directly. Early in a season it leans on last
-                season&apos;s results, shrunk toward average.
-              </li>
-              <li>It is not a betting product and makes no recommendations.</li>
-              <li>
-                Scores, schedules and market lines come from ESPN&apos;s public feeds, which are
-                unofficial and undocumented. Injury statuses come from the NBA&apos;s public injury
-                report PDFs, read without any arrangement with the league. There is no verified
-                second source, and 548 is not affiliated with the NBA.
-              </li>
-            </ul>
+          <Section id="ratings">
+            <p>
+              <strong className="text-ink">What it is.</strong> The model&apos;s estimate of how good a team is at full
+              strength, in points per game better or worse than an average team. A Kalman filter keeps it up to date over
+              every final score since <Season>2004-05:</Season> each result moves both teams&apos; ratings by how far the
+              margin was from the one expected, and by more while a rating is less certain. Blowouts count only up to{" "}
+              {LIVE_PARAMS.marginCap} points, and the margins are adjusted for{" "}
+              <a href="#injuries" className="pp-link">
+                who missed each game
+              </a>
+              , to approximate each team at full strength. A new season starts from the last one&apos;s ratings, shrunk
+              toward average. The parameters were fitted on seasons 2005 to 2015 only, then frozen.
+            </p>
+            <p>
+              <strong className="text-ink">The scale.</strong> The front page and the{" "}
+              <SiteLink href="/rankings" className="pp-link">
+                rankings
+              </SiteLink>{" "}
+              show it on the Elo scale: {ELO_AVERAGE} plus {ELO_PER_POINT} times the points per game. Nothing new is
+              estimated. It is the same rating in other units, for display only: no forecast, seal or record changes with
+              it.
+            </p>
+            <p>
+              <strong className="text-ink">Why {ELO_PER_POINT}.</strong> An Elo scale is defined by a curve on which a
+              gap of 400 points means ten-to-one odds. NBA final margins vary by about 13 points around the expected
+              margin, and matching the curve to that gives about {ELO_PER_POINT} Elo points for one point per game. It
+              is a unit conversion, chosen once and fixed.
+              {home ? ` Home court, ${home.points.toFixed(1)} points now, is about ${home.elo} on this scale.` : null}
+            </p>
+            <p>
+              <strong className="text-ink">What {ELO_AVERAGE} means.</strong> An average team at full strength: the 30
+              ratings average {ELO_AVERAGE}. &ldquo;Now&rdquo; takes off the points the season odds count for each
+              team&apos;s current absences, and nothing is added back, so its league average sits below {ELO_AVERAGE}{" "}
+              whenever players are out.
+            </p>
+            <p>
+              <strong className="text-ink">How sure it is.</strong> The likely range is one standard deviation either
+              side of the rating: the model gives about two chances in three that a team&apos;s true strength lies
+              inside it. It is measured against the league average, because part of the model&apos;s uncertainty is
+              shared by every team and cancels when teams are compared.
+              {gap === null ? null : ` Teams within about ${gap} points of each other are not reliably ordered.`}
+            </p>
+            <p>
+              <strong className="text-ink">What it is not.</strong> It is not an Elo system: no Elo update rule
+              produces the number, which is why it is called the 548 rating. Nor is the Elo-scale number an input: 548
+              does not compute game odds from it. Those come from the{" "}
+              <a href="#game-forecasts" className="pp-link">
+                game forecast
+              </a>
+              , which uses the rating in points per game, its own estimate of how much final margins vary, home court,
+              rest and the injury report.
+            </p>
+            <p>
+              <strong className="text-ink">Past teams.</strong> The rankings page also rates{" "}
+              <SiteLink href="/rankings#past-teams" className="pp-link">
+                past teams
+              </SiteLink>
+              , worked out afterwards by the same method: one pass over every game since <Season>2004-05,</Season> read
+              at the end of each regular season and again after the playoffs. {ELO_AVERAGE} is the average team of each
+              season, so the numbers say how far a team stood above its own league, not who would win across years.
+              Missing players are counted from <Season>2010-11</Season> on. The forecasts&apos; own pass starts counting
+              them in <Season>2020-21,</Season> which would move these numbers by up to 16 points. 548 has no box scores
+              for playoff games before <Season>2020-21,</Season> nor for Chicago&apos;s and New Orleans&apos;s games
+              from <Season>2012-13</Season> to <Season>2017-18,</Season> so those count at their final score. No
+              forecast uses any of this.
+            </p>
+            <p>
+              <strong className="text-ink">Classic Elo.</strong> For comparison, the rankings page also shows a classic Elo
+              rating: FiveThirtyEight&apos;s published NBA formula (a K factor of {CLASSIC.k}, a multiplier for the
+              margin of victory, {CLASSIC.homeAdvantage} points of home court, and a quarter of the way back to{" "}
+              {CLASSIC.carryMean} each new season), started from its <Season>2014-15</Season> ratings and continued by
+              548 with every final score since. Our rebuild matches the last ratings FiveThirtyEight published, at the
+              end of <Season>2022-23,</Season> within one point for every team. Classic Elo knows nothing about
+              injuries, it is not sealed or scored on this site, and 548 makes no claim about which of these two
+              ratings is more accurate. The Elo row under{" "}
+              <a href="#testing" className="pp-link">
+                How it tested
+              </a>{" "}
+              is a different one, with settings fitted to earlier seasons.
+            </p>
+            <p className="text-[14px] leading-6 text-ink-3">
+              <ClassicEloCredit />
+            </p>
           </Section>
 
           <Section id="game-forecasts">
             <p>
-              Each team has a rating in points, kept up to date by a Kalman filter over every final
-              score since <Season>2004-05.</Season> The filter also tracks how unsure it is about each team, and a
-              slowly moving home-court advantage. The expected margin is the rating difference plus
-              home court, adjusted {LIVE_PARAMS.b2b} points against a team playing the second night
-              of a back-to-back.
-            </p>
-            <p>
-              Rating uncertainty is added to the game&apos;s own randomness when the margin is
-              turned into a chance of winning, so forecasts are pulled toward even when the model
-              knows less. Blowouts count only up to {LIVE_PARAMS.marginCap} points. The parameters
-              were fitted on seasons 2005 to 2015 only, then frozen.
-            </p>
-            <p>
-              Since <Version>{LIVE_MODEL_VERSION}</Version>, the expected margin also gives up points for players on the
-              NBA injury report, and the ratings are adjusted for who missed each game, to approximate each team at
-              full strength. Every rating
-              parameter above is unchanged from <Version>{REFERENCE_MODEL_VERSION}</Version>.{" "}
+              <strong className="text-ink">The expected margin.</strong> The difference between the two ratings in points
+              per game, plus home court, less the points the model takes off each side for players on the{" "}
               <a href="#injuries" className="pp-link">
-                How injuries work
+                NBA injury report
               </a>
-              .
+              . A team playing the second night of a back-to-back gives up {LIVE_PARAMS.b2b} points. Home court is one
+              slowly moving number for the whole league, kept by the same filter as the ratings
+              {home ? `: ${home.points.toFixed(1)} points now` : null}. In the playoffs the rating difference counts{" "}
+              {LIVE_PARAMS.playoffSpread} times, and home court is worth {LIVE_PARAMS.hcaPlayoffDelta} points more.
+            </p>
+            <p>
+              <strong className="text-ink">The chance.</strong> Rating uncertainty is added to the game&apos;s own
+              randomness when the margin is turned into a chance of winning, so forecasts are pulled toward even when the
+              model knows less.
+            </p>
+            <p>
+              The{" "}
+              <SiteLink href="/" className="pp-link">
+                front page
+              </SiteLink>{" "}
+              works one coming game through, and each game&apos;s own page shows what its margin is made of. The injury
+              points, and the adjustment of the ratings for who missed each game, came with{" "}
+              <Version>{LIVE_MODEL_VERSION}</Version>; every rating parameter is unchanged from{" "}
+              <Version>{REFERENCE_MODEL_VERSION}</Version>.
             </p>
           </Section>
-
-          <aside id="known-issues" aria-labelledby="known-issues-title" className="notice">
-            <h2 id="known-issues-title" className="text-[16px] font-bold">
-              Known issues
-            </h2>
-            <p className="mt-1">
-              Three confirmed defects in <Version>{LIVE_MODEL_VERSION}</Version>&apos;s injury handling, found by an
-              independent review on <span className="whitespace-nowrap">2026-11-05.</span> They stay until the next
-              model version, because fixing them changes
-              the forecasts, and that needs a new version with its own record.
-              {v2mPublished ? (
-                <>
-                  {" "}
-                  <Version>{V2M_MODEL_VERSION}</Version>, published since {publishedSince}, changes only expected minutes,
-                  so it keeps all three.
-                </>
-              ) : null}
-            </p>
-            <ul className="mt-2 grid list-disc gap-1 pl-5">
-              <li>
-                In the season simulation, a player still expected to be out when the regular season ends costs his team
-                in every playoff game, instead of returning after the games he is expected to miss.
-              </li>
-              <li>
-                A player inferred to be out from box scores, not from the report, can stay counted as out after he has
-                left the team or the rotation. Since policy revision 4 the season odds stop counting him for his old
-                team once another team&apos;s report lists him; until he plays for the new team, the ratings still
-                credit his absence to the old one.
-              </li>
-              <li>
-                The table of how many more games an absent player misses answers the wrong question: it assumes he
-                misses at least one more game, so an inferred absence always costs the next game in full.
-              </li>
-            </ul>
-          </aside>
 
           <Section id="injuries">
             <p>
@@ -420,8 +453,8 @@ export default async function HowItWorksPage() {
               rating is meant to describe it with everyone available, and a long absence is meant not to be
               counted twice. This only approximates full strength: absences are estimated from box scores, a game
               whose box score is not stored yet moves the ratings by its plain margin, and the model can be wrong.
-              The season table shows that rating beside a &ldquo;now&rdquo; rating with current
-              absences.
+              The front page, the rankings and the odds page show that rating beside a &ldquo;now&rdquo; rating with
+              current absences.
             </p>
             <p>
               <strong className="text-ink">The final seal.</strong> Injury
@@ -570,6 +603,64 @@ export default async function HowItWorksPage() {
             </ul>
           </Section>
 
+          <Section id="season-odds">
+            <p>
+              Each run simulates the rest of the season{" "}
+              {LIVE_SIMULATION_ITERATIONS.toLocaleString("en-US")} times. Every simulated season
+              draws team strengths from the rating uncertainty, so a team that is better than
+              expected stays better through that season. The simulation then applies NBA
+              tiebreakers, the play-in tournament and a best-of-seven bracket with home court by
+              regular-season record.
+            </p>
+            <p>
+              Players the model currently counts as out (listed Out or Doubtful on the latest
+              report, or out of the team&apos;s last game and not listed as probable or available) cost their team
+              points in each simulated game for as long as the return table expects them to miss, and then
+              return. One exception is a{" "}
+              <a href="#known-issues" className="pp-link">
+                known issue
+              </a>
+              : a player still expected out when the regular season ends costs his team in every simulated
+              playoff game. A player not expected back this season costs his team in every remaining game, and a
+              player another team&apos;s report now lists no longer costs his old team (both since policy revision
+              4). Injuries that have not happened yet are not simulated, and how much leaving them out
+              changes the season and title odds has not been measured.{" "}
+              <SiteLink href="/odds#absences-title" className="pp-link">
+                Who is counted as out
+              </SiteLink>
+              .
+            </p>
+            <p>
+              The tiebreak code reproduced all 100 real seeds across <Season>2021-22</Season> to{" "}
+              <Season>2025-26.</Season> It leaves
+              out the rules comparing records against playoff-eligible teams, which those seasons
+              did not need. Games the league has not scheduled yet, such as NBA Cup knockout slots,
+              are played against an average opponent on a neutral floor until the real game
+              appears.
+            </p>
+            <p>
+              Once the regular season ends, the pages switch on their own to the play-in and then
+              the playoffs. Real results replace simulation as they happen: finished play-in games,
+              the actual bracket and the current score of each series. Eliminated teams drop to
+              zero, and each series shows the chance of the favorite winning it from its current
+              score. This logic was replayed over the real <Season>2021-22</Season> to <Season>2025-26</Season>{" "}
+              postseasons.
+            </p>
+          </Section>
+
+          <Section id="in-game">
+            <p>
+              During a game, the Live number is an estimate from the current margin, the time left
+              and the sealed expected margin, using a noise setting of {IN_GAME_SIGMA} points. Live
+              scores reach only this estimate. They never change ratings or sealed forecasts.
+            </p>
+            <p>
+              It passed checks at the end of the first, second and third quarters on <Season>2025-26</Season> games
+              not used to fit it. Values between those points, and especially the final minutes, are
+              interpolation and have not been validated. It ignores possession and fouls.
+            </p>
+          </Section>
+
           <Section id="track-record">
             <p>
               From 3:00 AM Pacific, once every earlier game is final, each game gets a morning seal. It uses
@@ -622,206 +713,6 @@ export default async function HowItWorksPage() {
               the home team the usual home win rate, and how often the favorite won. Missed seals,
               games with no final seal and seals made before a result was in are always shown. Until
               at least 500 games are scored, the record is labeled a small sample.
-            </p>
-          </Section>
-
-          <Section id="policy-revisions">
-            <p>
-              <Version>{LIVE_MODEL_VERSION}</Version> keeps one version and one record. Changes to how it seals, or to
-              how its season odds count absences, made after its registered test do not start a new version; each is
-              a policy revision, in force from the
-              moment its pull request was merged. A seal&apos;s revision is the one in force when it was issued: seals
-              since November 6, 2026 store it, and older seals are labeled by their issue time, never rewritten.
-              Revision 4 changes only the season odds, projections and injury lists: a seal issued under it is
-              computed exactly as under revision 3.
-            </p>
-            <TableScroll label="Policy revisions" className="rounded-lg border border-line bg-panel">
-              <table className="pp-table">
-                <caption className="sr-only">Policy revisions of {LIVE_MODEL_VERSION}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">Revision</th>
-                    <th scope="col">In force from</th>
-                    <th scope="col">What changed</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {POLICY_REVISIONS.map((row) => (
-                    <tr key={row.revision}>
-                      <th scope="row" className="num">
-                        {row.revision}
-                      </th>
-                      <td className="whitespace-nowrap [font-variant-numeric:normal]">{utc(row.effectiveAt)}</td>
-                      <td className="[font-variant-numeric:normal]">
-                        {row.description} Pull request #{row.pullRequest}.
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-            <p>
-              The registered test covers revision 0 only, and only its seal an hour before tip. It says nothing
-              about the later morning, reissue and unfiled-team rules: the unfiled rule was checked against the
-              test seasons after their results were known, so that check is exploratory, not a second test. The{" "}
-              <SiteLink href="/record" className="pp-link">
-                record page
-              </SiteLink>{" "}
-              splits the one record by revision for reference; the revisions cover different games and days, so
-              that split is not a comparison of policies.
-            </p>
-          </Section>
-
-          <Section id="in-game">
-            <p>
-              During a game, the Live number is an estimate from the current margin, the time left
-              and the sealed expected margin, using a noise setting of {IN_GAME_SIGMA} points. Live
-              scores reach only this estimate. They never change ratings or sealed forecasts.
-            </p>
-            <p>
-              It passed checks at the end of the first, second and third quarters on <Season>2025-26</Season> games
-              not used to fit it. Values between those points, and especially the final minutes, are
-              interpolation and have not been validated. It ignores possession and fouls.
-            </p>
-          </Section>
-
-          <Section id="season-odds">
-            <p>
-              Each run simulates the rest of the season{" "}
-              {LIVE_SIMULATION_ITERATIONS.toLocaleString("en-US")} times. Every simulated season
-              draws team strengths from the rating uncertainty, so a team that is better than
-              expected stays better through that season. The simulation then applies NBA
-              tiebreakers, the play-in tournament and a best-of-seven bracket with home court by
-              regular-season record.
-            </p>
-            <p>
-              Players the model currently counts as out (listed Out or Doubtful on the latest
-              report, or out of the team&apos;s last game and not listed as probable or available) cost their team
-              points in each simulated game for as long as the return table expects them to miss, and then
-              return. One exception is a{" "}
-              <a href="#known-issues" className="pp-link">
-                known issue
-              </a>
-              : a player still expected out when the regular season ends costs his team in every simulated
-              playoff game. A player not expected back this season costs his team in every remaining game, and a
-              player another team&apos;s report now lists no longer costs his old team (both since policy revision
-              4). Injuries that have not happened yet are not simulated, and how much leaving them out
-              changes the season and title odds has not been measured.{" "}
-              <SiteLink href="/odds#absences-title" className="pp-link">
-                Who is counted as out
-              </SiteLink>
-              .
-            </p>
-            <p>
-              The tiebreak code reproduced all 100 real seeds across <Season>2021-22</Season> to{" "}
-              <Season>2025-26.</Season> It leaves
-              out the rules comparing records against playoff-eligible teams, which those seasons
-              did not need. Games the league has not scheduled yet, such as NBA Cup knockout slots,
-              are played against an average opponent on a neutral floor until the real game
-              appears.
-            </p>
-            <p>
-              Once the regular season ends, the pages switch on their own to the play-in and then
-              the playoffs. Real results replace simulation as they happen: finished play-in games,
-              the actual bracket and the current score of each series. Eliminated teams drop to
-              zero, and each series shows the chance of the favorite winning it from its current
-              score. This logic was replayed over the real <Season>2021-22</Season> to <Season>2025-26</Season>{" "}
-              postseasons.
-            </p>
-          </Section>
-
-          <Section id="ratings">
-            <p>
-              <strong className="text-ink">What it is.</strong> The{" "}
-              <SiteLink href="/rankings" className="pp-link">
-                rankings page
-              </SiteLink>{" "}
-              shows each team&apos;s 548 rating on the Elo scale: {ELO_AVERAGE} plus {ELO_PER_POINT} times the rating
-              in points per game. Nothing new is estimated. It is the full-strength rating described under{" "}
-              <a href="#game-forecasts" className="pp-link">
-                Game forecasts
-              </a>{" "}
-              and{" "}
-              <a href="#injuries" className="pp-link">
-                Injuries
-              </a>
-              , in other units, for display only: no forecast, seal or record changes with it.
-            </p>
-            <p>
-              <strong className="text-ink">Why {ELO_PER_POINT}.</strong> An Elo scale is defined by a curve on which a
-              gap of 400 points means ten-to-one odds. NBA final margins vary by about 13 points around the expected
-              margin, and matching the curve to that gives about {ELO_PER_POINT} Elo points for one point per game. It
-              is a unit conversion, chosen once and fixed.
-              {home ? ` Home court, ${home.points.toFixed(1)} points now, is about ${home.elo} on this scale.` : null}
-            </p>
-            <p>
-              <strong className="text-ink">What {ELO_AVERAGE} means.</strong> An average team at full strength: the 30
-              ratings average {ELO_AVERAGE}. &ldquo;Now&rdquo; takes off the points the season odds count for each
-              team&apos;s current absences, and nothing is added back, so its league average sits below {ELO_AVERAGE}{" "}
-              whenever players are out.
-            </p>
-            <p>
-              <strong className="text-ink">How sure it is.</strong> The likely range is one standard deviation either
-              side of the rating: the model gives about two chances in three that a team&apos;s true strength lies
-              inside it. It is measured against the league average, because part of the model&apos;s uncertainty is
-              shared by every team and cancels when teams are compared.
-              {gap === null ? null : ` Teams within about ${gap} points of each other are not reliably ordered.`}
-            </p>
-            <p>
-              <strong className="text-ink">What it is not.</strong> It is not an Elo system: no Elo update rule
-              produces the number, which is why it is called the 548 rating. 548 does not compute game odds from it;
-              those come from the game forecast, which uses the rating in points per game, its own estimate of how much
-              final margins vary, home court, rest and the injury report.
-            </p>
-            <p>
-              <strong className="text-ink">Past teams.</strong> The page also rates{" "}
-              <SiteLink href="/rankings#past-teams" className="pp-link">
-                past teams
-              </SiteLink>
-              , worked out afterwards by the same method: one pass over every game since <Season>2004-05,</Season> read
-              at the end of each regular season and again after the playoffs. {ELO_AVERAGE} is the average team of each
-              season, so the numbers say how far a team stood above its own league, not who would win across years.
-              Missing players are counted from <Season>2010-11</Season> on. The forecasts&apos; own pass starts counting
-              them in <Season>2020-21,</Season> which would move these numbers by up to 16 points. 548 has no box scores
-              for playoff games before <Season>2020-21,</Season> nor for Chicago&apos;s and New Orleans&apos;s games
-              from <Season>2012-13</Season> to <Season>2017-18,</Season> so those count at their final score. No
-              forecast uses any of this.
-            </p>
-            <p>
-              <strong className="text-ink">Classic Elo.</strong> For comparison, the page also shows a classic Elo
-              rating: FiveThirtyEight&apos;s published NBA formula (a K factor of {CLASSIC.k}, a multiplier for the
-              margin of victory, {CLASSIC.homeAdvantage} points of home court, and a quarter of the way back to{" "}
-              {CLASSIC.carryMean} each new season), started from its <Season>2014-15</Season> ratings and continued by
-              548 with every final score since. Our rebuild matches the last ratings FiveThirtyEight published, at the
-              end of <Season>2022-23,</Season> within one point for every team. Classic Elo knows nothing about
-              injuries, it is not sealed or scored on this site, and 548 makes no claim about which of these two
-              ratings is more accurate. The Elo row under{" "}
-              <a href="#testing" className="pp-link">
-                How it tested
-              </a>{" "}
-              is a different one, with settings fitted to earlier seasons.
-            </p>
-            <p className="text-[14px] leading-6 text-ink-3">
-              <ClassicEloCredit />
-            </p>
-          </Section>
-
-          <Section id="market">
-            <p>
-              Each game shows the market&apos;s win probability beside the model&apos;s. It comes
-              from the DraftKings line as published through ESPN&apos;s unofficial feed. Each
-              side&apos;s line is converted to an implied probability, and the two are scaled to add
-              up to 100%, which removes the bookmaker&apos;s margin (the vig). Before tip it is the
-              latest line; once a game starts, it is the line captured when the forecast was sealed.
-            </p>
-            <p>
-              The market number is for reference only. It is never a model input and is not part of the
-              model&apos;s record. Once a version has {MARKET_CLAIM_GAMES} scored games, the{" "}
-              <SiteLink href="/record" className="pp-link">
-                record page
-              </SiteLink>{" "}
-              shows the market&apos;s Brier score beside the model&apos;s on the scored games with a stored line;
-              until then no claim is made about the model against the market. This is not a betting product.
             </p>
           </Section>
 
@@ -992,53 +883,91 @@ export default async function HowItWorksPage() {
               </li>
             </ul>
           </Section>
-          <Section id="roster-state">
-            <p className="font-medium text-ink">
-              Unproven, and not the published forecast: every forecast on this site is still{" "}
-              <Version>{published}</Version>&apos;s.
+
+          <Section id="limits">
+            <ul className="grid list-disc gap-2 pl-5">
+              <li>
+                <strong className="text-ink">
+                  It learns about injuries from the NBA injury report and from box scores.
+                </strong>{" "}
+                Listed players count by their status. A player who missed his team&apos;s last game and is not
+                listed also counts in the season odds, and on a seal for a team that has not filed its report yet.
+                It does not foresee injuries that have not
+                happened, shift minutes to teammates, read matchups, or know about rest decisions
+                that are not on the report.{" "}
+                <a href="#injuries" className="pp-link">
+                  How injuries work
+                </a>
+                .
+              </li>
+              <li>
+                It cannot see off-season roster moves directly. Early in a season it leans on last
+                season&apos;s results, shrunk toward average.
+              </li>
+              <li>It is not a betting product and makes no recommendations.</li>
+              <li>
+                Scores, schedules and market lines come from ESPN&apos;s public feeds, which are
+                unofficial and undocumented. Injury statuses come from the NBA&apos;s public injury
+                report PDFs, read without any arrangement with the league. There is no verified
+                second source, and 548 is not affiliated with the NBA.
+              </li>
+            </ul>
+          </Section>
+
+          <aside id="known-issues" aria-labelledby="known-issues-title" className="notice">
+            <h2 id="known-issues-title" className="text-[16px] font-bold">
+              Known issues
+            </h2>
+            <p className="mt-1">
+              Three confirmed defects in <Version>{LIVE_MODEL_VERSION}</Version>&apos;s injury handling, found by an
+              independent review on <span className="whitespace-nowrap">2026-11-05.</span> They stay until the next
+              model version, because fixing them changes
+              the forecasts, and that needs a new version with its own record.
+              {v2mPublished ? (
+                <>
+                  {" "}
+                  <Version>{V2M_MODEL_VERSION}</Version>, published since {publishedSince}, changes only expected minutes,
+                  so it keeps all three.
+                </>
+              ) : null}
+            </p>
+            <ul className="mt-2 grid list-disc gap-1 pl-5">
+              <li>
+                In the season simulation, a player still expected to be out when the regular season ends costs his team
+                in every playoff game, instead of returning after the games he is expected to miss.
+              </li>
+              <li>
+                A player inferred to be out from box scores, not from the report, can stay counted as out after he has
+                left the team or the rotation. Since policy revision 4 the season odds stop counting him for his old
+                team once another team&apos;s report lists him; until he plays for the new team, the ratings still
+                credit his absence to the old one.
+              </li>
+              <li>
+                The table of how many more games an absent player misses answers the wrong question: it assumes he
+                misses at least one more game, so an inferred absence always costs the next game in full.
+              </li>
+            </ul>
+          </aside>
+
+          <Section id="market">
+            <p>
+              Each game shows the market&apos;s win probability beside the model&apos;s. It comes
+              from the DraftKings line as published through ESPN&apos;s unofficial feed. Each
+              side&apos;s line is converted to an implied probability, and the two are scaled to add
+              up to 100%, which removes the bookmaker&apos;s margin (the vig). Before tip it is the
+              latest line; once a game starts, it is the line captured when the forecast was sealed.
             </p>
             <p>
-              <strong className="text-ink">What it is.</strong> <Version>{V4_MODEL_VERSION}</Version> rates players
-              rather than teams. One filter keeps a strength for every player, updated from box scores and game
-              margins; a team&apos;s strength for a game is built from the players expected to play. The NBA injury
-              report says who plays, and how long a listed player stays out is estimated from his diagnosis.
-            </p>
-            <p>
-              <strong className="text-ink">How it was checked.</strong> Its first check (Stage A in the{" "}
-              <a href={V4_REGISTRATION_URL} className="pp-link">
-                registration
-              </a>
-              ) was a development check on seasons an earlier exploratory run had already seen, not an untouched
-              test. It passed: on those development seasons it was not worse than v2. On the same games the market
-              stayed ahead of both. That is all the check shows.
-            </p>
-            <p>
-              Two parts did not earn their place in that check: integrating over players listed as Questionable or
-              Doubtful, and a term for absences in the background. Both are kept as registered, because removing a
-              part after seeing a result would need a new registration. They are candidates to simplify in a later
-              version, to be tested there.
-            </p>
-            <p>
-              <strong className="text-ink">Its record.</strong> v4 seals every game beside v2 and keeps its own
-              record, starting at its first seal, on the{" "}
+              The market number is for reference only. It is never a model input and is not part of the
+              model&apos;s record. Once a version has {MARKET_CLAIM_GAMES} scored games, the{" "}
               <SiteLink href="/record" className="pp-link">
                 record page
-              </SiteLink>
-              . Like every record here it is labeled a small sample until 500 games are scored.
-            </p>
-            <p>
-              <strong className="text-ink">A second model in testing, v5.</strong>{" "}
-              <Version>{V5_MODEL_VERSION}</Version> is v4 with one more reading of each player: in every game, how his
-              team did with him on the floor against how it did with him off, taken as one more noisy reading of his
-              strength. Its check (in its{" "}
-              <a href={V5_REGISTRATION_URL} className="pp-link">
-                registration
-              </a>
-              ) was a development check on seasons already studied, and it reproduced a result that had been seen
-              before the model was registered. It passed. v5 seals beside v4 and keeps its own record on the record
-              page; it changes no published number.
+              </SiteLink>{" "}
+              shows the market&apos;s Brier score beside the model&apos;s on the scored games with a stored line;
+              until then no claim is made about the model against the market. This is not a betting product.
             </p>
           </Section>
+
           {v2mPublished ? (
             <Section id="minutes">
               <p className="font-medium text-ink">
@@ -1096,6 +1025,102 @@ export default async function HowItWorksPage() {
               </p>
             </Section>
           ) : null}
+
+          <Section id="policy-revisions">
+            <p>
+              <Version>{LIVE_MODEL_VERSION}</Version> keeps one version and one record. Changes to how it seals, or to
+              how its season odds count absences, made after its registered test do not start a new version; each is
+              a policy revision, in force from the
+              moment its pull request was merged. A seal&apos;s revision is the one in force when it was issued: seals
+              since November 6, 2026 store it, and older seals are labeled by their issue time, never rewritten.
+              Revision 4 changes only the season odds, projections and injury lists: a seal issued under it is
+              computed exactly as under revision 3.
+            </p>
+            <TableScroll label="Policy revisions" className="rounded-lg border border-line bg-panel">
+              <table className="pp-table">
+                <caption className="sr-only">Policy revisions of {LIVE_MODEL_VERSION}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Revision</th>
+                    <th scope="col">In force from</th>
+                    <th scope="col">What changed</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {POLICY_REVISIONS.map((row) => (
+                    <tr key={row.revision}>
+                      <th scope="row" className="num">
+                        {row.revision}
+                      </th>
+                      <td className="whitespace-nowrap [font-variant-numeric:normal]">{utc(row.effectiveAt)}</td>
+                      <td className="[font-variant-numeric:normal]">
+                        {row.description} Pull request #{row.pullRequest}.
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+            <p>
+              The registered test covers revision 0 only, and only its seal an hour before tip. It says nothing
+              about the later morning, reissue and unfiled-team rules: the unfiled rule was checked against the
+              test seasons after their results were known, so that check is exploratory, not a second test. The{" "}
+              <SiteLink href="/record" className="pp-link">
+                record page
+              </SiteLink>{" "}
+              splits the one record by revision for reference; the revisions cover different games and days, so
+              that split is not a comparison of policies.
+            </p>
+          </Section>
+
+          <Section id="roster-state">
+            <p className="font-medium text-ink">
+              Unproven, and not the published forecast: every forecast on this site is still{" "}
+              <Version>{published}</Version>&apos;s.
+            </p>
+            <p>
+              <strong className="text-ink">What it is.</strong> <Version>{V4_MODEL_VERSION}</Version> rates players
+              rather than teams. One filter keeps a strength for every player, updated from box scores and game
+              margins; a team&apos;s strength for a game is built from the players expected to play. The NBA injury
+              report says who plays, and how long a listed player stays out is estimated from his diagnosis.
+            </p>
+            <p>
+              <strong className="text-ink">How it was checked.</strong> Its first check (Stage A in the{" "}
+              <a href={V4_REGISTRATION_URL} className="pp-link">
+                registration
+              </a>
+              ) was a development check on seasons an earlier exploratory run had already seen, not an untouched
+              test. It passed: on those development seasons it was not worse than v2. On the same games the market
+              stayed ahead of both. That is all the check shows.
+            </p>
+            <p>
+              Two parts did not earn their place in that check: integrating over players listed as Questionable or
+              Doubtful, and a term for absences in the background. Both are kept as registered, because removing a
+              part after seeing a result would need a new registration. They are candidates to simplify in a later
+              version, to be tested there.
+            </p>
+            <p>
+              <strong className="text-ink">Its record.</strong> v4 seals every game beside v2 and keeps its own
+              record, starting at its first seal, on the{" "}
+              <SiteLink href="/record" className="pp-link">
+                record page
+              </SiteLink>
+              . Like every record here it is labeled a small sample until 500 games are scored.
+            </p>
+            <p>
+              <strong className="text-ink">A second model in testing, v5.</strong>{" "}
+              <Version>{V5_MODEL_VERSION}</Version> is v4 with one more reading of each player: in every game, how his
+              team did with him on the floor against how it did with him off, taken as one more noisy reading of his
+              strength. Its check (in its{" "}
+              <a href={V5_REGISTRATION_URL} className="pp-link">
+                registration
+              </a>
+              ) was a development check on seasons already studied, and it reproduced a result that had been seen
+              before the model was registered. It passed. v5 seals beside v4 and keeps its own record on the record
+              page; it changes no published number.
+            </p>
+          </Section>
+
           {v2mPublished ? null : (
           <Section id="minutes-in-testing">
             <p className="font-medium text-ink">
@@ -1150,6 +1175,7 @@ export default async function HowItWorksPage() {
             </p>
           </Section>
           )}
+
           <Section id="score">
             <p className="font-medium text-ink">{SCORE_LABEL}</p>
             <p>
@@ -1300,28 +1326,33 @@ export default async function HowItWorksPage() {
           <Section id="glossary">
             <span id="terms" className="block" aria-hidden />
             <dl>
+              <Term term="548 rating">
+                A team&apos;s strength in points per game better or worse than an average team, adjusted for who missed
+                past games to approximate full strength. The front page, the{" "}
+                <SiteLink href="/rankings" className="pp-link">
+                  rankings
+                </SiteLink>
+                , the standings, the odds and the team pages print it on the{" "}
+                <a href="#ratings" className="pp-link">
+                  Elo scale
+                </a>
+                , where {ELO_AVERAGE} is average and {ELO_PER_POINT} points is one point per game; game pages keep it in
+                points per game. The rank shown as #3 in the standings is the team&apos;s place among all 30 ratings.
+              </Term>
+              <Term term="Now">
+                The 548 rating with the points the season odds count for a team&apos;s current absences taken off. Its next
+                game can count other absences once its NBA injury report is filed; the team page shows that game&apos;s
+                number.
+              </Term>
               <Term term="548">
                 Our chance of each team winning, from injury-adjusted team ratings, home court, rest and the players
                 on the NBA injury report (for a team that has not filed yet, its current absences). A game&apos;s chances are shown as whole percents from 1% to 99%; season
                 odds use &ldquo;&lt;1%&rdquo; and &ldquo;&gt;99%&rdquo; at the ends.
               </Term>
-              <Term term="Rating">
-                A team&apos;s strength in points per game better or worse than an average team, adjusted for who missed
-                past games to approximate full strength.
-                The difference between two ratings, plus home court and rest, is the expected margin. The rank
-                shown as #3 on a game card is the team&apos;s place among all 30 ratings. The{" "}
-                <SiteLink href="/rankings" className="pp-link">
-                  rankings
-                </SiteLink>
-                , teams and odds pages print it on the{" "}
-                <a href="#ratings" className="pp-link">
-                  Elo scale
-                </a>
-                , where {ELO_AVERAGE} is average and {ELO_PER_POINT} points is one point per game.
-              </Term>
               <Term term="Expected margin">
-                How many points the model expects the favorite to win by. A card says it in words, such as
-                &ldquo;548 favors BOS by 4.5&rdquo;.
+                How many points the model expects the favorite to win by: the difference between the two ratings, plus
+                home court and rest, less the points counted for absences. A card says it in words, such as &ldquo;548
+                favors BOS by 4.5&rdquo;.
               </Term>
               <Term term="Sealed forecast">
                 A pregame forecast fixed before tip, written to a public ledger and scored once the game ends.

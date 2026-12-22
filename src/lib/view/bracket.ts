@@ -61,6 +61,17 @@ export function cardLiveClock(detail: string): string {
   return match ? `${match[2]} · ${match[1]}` : detail.trim();
 }
 
+/** The status row for a narrow cell, time or state only: "7:30 PM", "Live 3rd 4:12", "Final OT". */
+export function shortStatus(
+  game: Pick<DayGame, "status">,
+  { lead, detail }: Pick<BracketView["status"], "lead" | "detail">,
+): { lead: string; detail: string | null } {
+  if (game.status === "in-progress") return { lead, detail: detail?.replace(" · ", " ") ?? null };
+  // The broadcast list a card shows does not fit; of a final's detail only the overtime does.
+  if (game.status === "final" && detail && /OT/.test(detail)) return { lead, detail: detail.split(" · ")[0] };
+  return { lead, detail: null };
+}
+
 function sealWord(game: DayGame, modelVersion: string): string {
   const forecast = game.forecast;
   if (!forecast) return "";

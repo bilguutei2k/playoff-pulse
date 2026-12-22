@@ -1,0 +1,573 @@
+/*
+ * front.css: the front page (src/app/page.tsx, components/live/FrontPage.tsx). Ratings on the
+ * left, forecasts on the right, each column as long as it needs to be; below 1024 px, one
+ * column. The table's plot is the ratings table's (ratings.css).
+ */
+@layer components {
+  .fp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 24px 16px;
+  }
+
+  .fp > *,
+  .fp-side > * {
+    min-width: 0;
+  }
+
+  .fp-head h1 {
+    font-size: 30px;
+  }
+
+  .fp-head p {
+    font-size: 16px;
+    line-height: 1.45;
+    margin-top: 10px;
+    text-wrap: pretty;
+  }
+
+  .fp .sh {
+    margin-bottom: 8px;
+  }
+
+  /* Team links here are taller than their line, to be easy to tap: the name centers in them
+     (on its baseline, as elsewhere, it would sit at the top). */
+  .fp .tl-t {
+    align-self: center;
+  }
+
+  /* One column: the sections beside the ratings take their own places in it. */
+  .fp-side {
+    display: contents;
+  }
+
+  .fp-ratings {
+    margin-top: 28px;
+    order: 1;
+  }
+
+  .fp-side > * {
+    margin-top: 40px;
+    order: 1;
+  }
+
+  .fp-example {
+    margin-top: 44px;
+    order: 2;
+  }
+
+  /* While a game is live a phone shows the games, then the ratings, then the rest. */
+  .fp-live .fp-ratings {
+    margin-top: 40px;
+  }
+
+  .fp-live .fp-today {
+    margin-top: 28px;
+    order: 0;
+  }
+
+  @media (min-width: 40rem) {
+    .fp {
+      padding-block: 32px 16px;
+    }
+
+    .fp-head h1 {
+      font-size: 40px;
+    }
+  }
+
+  /* Two columns that do not share rows, so a short night leaves no hole beside the table. */
+  @media (min-width: 64rem) {
+    .fp {
+      column-gap: 40px;
+      grid-template-areas: "head side" "ratings side" "example side";
+      grid-template-columns: minmax(0, 1fr) 340px;
+      grid-template-rows: auto auto 1fr;
+    }
+
+    .fp-head {
+      grid-area: head;
+    }
+
+    .fp .fp-ratings {
+      grid-area: ratings;
+      margin-top: 26px;
+    }
+
+    .fp-side {
+      align-content: start;
+      display: grid;
+      gap: 44px;
+      grid-area: side;
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .fp .fp-side > * {
+      margin-top: 0;
+    }
+
+    .fp-example {
+      grid-area: example;
+      margin-top: 48px;
+    }
+  }
+
+  /* Not from 1280 px, where the page's own margins widen: the ratings' plot needs the room first. */
+  @media (min-width: 85rem) {
+    .fp {
+      column-gap: 64px;
+      grid-template-columns: minmax(0, 1fr) 372px;
+    }
+  }
+
+  /* The ratings. "as of" sits beside the heading, and the link keeps the right edge. */
+  .fp-asof.fp-asof {
+    margin-right: auto;
+  }
+
+  .fp-key {
+    align-items: baseline;
+    color: var(--color-ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--text-13);
+    gap: 6px 32px;
+    justify-content: space-between;
+    line-height: 1.45;
+  }
+
+  .fp-key > p:first-child {
+    flex: 1 1 300px;
+    max-width: 640px;
+  }
+
+  /* The key to the marks shows with the plot. */
+  .fp-key > .rt-legend {
+    display: none;
+  }
+
+  .fp-table {
+    --cell-gap: 12px;
+    --strip-gap: 22px;
+    margin-top: 8px;
+  }
+
+  .fp-table :is(td, th) {
+    white-space: nowrap;
+  }
+
+  .fp-table :is(td, th) + :is(td, th) {
+    padding-left: var(--cell-gap);
+  }
+
+  .fp-table tbody tr {
+    --surface: var(--color-panel);
+  }
+
+  /* Rows carry the height, so the cells only center what they hold. */
+  .fp-table tbody :is(td, th) {
+    height: 42px;
+    padding-block: 0;
+  }
+
+  .fp-table .fp-rank {
+    color: var(--color-ink-2);
+    text-align: right;
+    width: 22px;
+  }
+
+  .fp-table .tl {
+    font-weight: 700;
+    min-height: 40px;
+  }
+
+  .fp-table td > b {
+    font-size: var(--text-17);
+    font-weight: 800;
+  }
+
+  /* The smaller grey partner of a figure, in a slot of its own so the figures line up. In the
+     head the slot is empty: the heading stands over the figure, not over the pair. */
+  .fp-table small {
+    color: var(--color-ink-2);
+    display: none;
+    font-size: var(--text-13);
+    margin-left: 3px;
+    min-width: 2.9em;
+  }
+
+  .fp-table thead small {
+    margin-left: 7px;
+  }
+
+  .fp-table .fp-quiet {
+    color: var(--color-ink-2);
+  }
+
+  .fp-table :is(.fp-record, .fp-strip) {
+    display: none;
+  }
+
+  /* The plot takes the width the figures leave; its rules run from row to row. */
+  .fp-table .fp-strip {
+    padding-left: var(--strip-gap);
+    position: relative;
+    width: 100%;
+  }
+
+  .fp-table .fp-strip > .rs {
+    height: auto;
+    inset: 0 0 0 var(--strip-gap);
+    position: absolute;
+  }
+
+  @media (hover: hover) {
+    .fp-table tbody tr:hover {
+      --surface: var(--color-wash);
+      background: var(--surface);
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .fp-table .fp-record {
+      display: table-cell;
+    }
+
+    .fp-table small {
+      display: inline-block;
+    }
+  }
+
+  /* Narrower than this the likely range would hide behind the dots. */
+  @media (min-width: 48rem) {
+    .fp-table .fp-strip {
+      display: table-cell;
+    }
+
+    .fp-key > .rt-legend {
+      display: flex;
+    }
+  }
+
+  /* On a tablet the plot has the record's room. */
+  @media (min-width: 48rem) and (max-width: 63.999rem) {
+    .fp-table .fp-record {
+      display: none;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .fp-table tbody :is(td, th) {
+      height: 36px;
+    }
+
+    .fp-table .tl {
+      min-height: 32px;
+    }
+  }
+
+  /* Beside the games the plot needs more room than the figures leave before 1280 px. */
+  @media (min-width: 64rem) and (max-width: 79.999rem) {
+    .fp-table .fp-strip,
+    .fp-key > .rt-legend {
+      display: none;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .fp-table {
+      --cell-gap: 16px;
+    }
+  }
+
+  @media (max-width: 23.999rem) {
+    .fp-table {
+      --cell-gap: 9px;
+    }
+  }
+
+  .fp-more {
+    font-size: var(--text-14);
+    font-weight: 700;
+    margin-top: 14px;
+  }
+
+  .fp-more a {
+    display: inline-block;
+    padding-block: 4px;
+  }
+
+  .fp-more a::after {
+    content: "\2192";
+    content: "\2192" / "";
+    margin-left: 0.3em;
+  }
+
+  .fp-more a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .fp-note {
+    color: var(--color-ink-2);
+    font-size: var(--text-13);
+    line-height: 1.5;
+    margin-top: 14px;
+    max-width: 720px;
+    text-wrap: pretty;
+  }
+
+  .fp-note b {
+    color: var(--color-ink);
+  }
+
+  /* The games: when, who, 548's number. */
+  .fp-count {
+    color: var(--color-ink-2);
+    font-size: var(--text-13);
+    line-height: 1.45;
+    margin-block: -4px 4px;
+  }
+
+  /* The rows share the list's columns, so a wide status ("Postponed") moves every row's names. */
+  .fp-games {
+    column-gap: 14px;
+    display: grid;
+    grid-template-columns: minmax(58px, auto) minmax(0, 1fr) auto;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .fp-games > li {
+    align-items: center;
+    border-bottom: 1px solid var(--color-line);
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    min-height: 59px;
+    padding-block: 5px;
+    position: relative;
+  }
+
+  .fp-games > li:hover {
+    background: var(--color-wash);
+  }
+
+  /* A little wider than the row, so the focus ring clears its words. */
+  .fp-cover {
+    inset: 0 -6px;
+    outline-offset: 0;
+    position: absolute;
+  }
+
+  .fp-when {
+    color: var(--color-ink-2);
+    font-size: var(--text-13);
+    line-height: 1.3;
+    max-width: 76px;
+  }
+
+  .fp-when b {
+    color: var(--color-ink);
+  }
+
+  .fp-team {
+    align-items: center;
+    column-gap: 8px;
+    display: flex;
+    font-size: var(--text-15);
+    font-weight: 600;
+    height: 24px;
+    white-space: nowrap;
+  }
+
+  .fp-team .tl {
+    min-height: 24px;
+  }
+
+  .fp-team .tabular {
+    margin-left: auto;
+  }
+
+  .fp-team.is-won {
+    font-weight: 700;
+  }
+
+  .fp-team.is-behind {
+    color: var(--color-ink-2);
+    font-weight: 400;
+  }
+
+  /* "at", after the logo so that the two logos and the two names stay in line. */
+  .fp-team.is-host .tl-t::before {
+    color: var(--color-ink-2);
+    content: "at\00a0";
+    display: inline-block;
+    font-weight: 400;
+  }
+
+  .fp-number {
+    display: grid;
+    gap: 3px;
+    justify-items: end;
+    text-align: right;
+  }
+
+  .fp-number .tile {
+    font-size: var(--text-13);
+  }
+
+  .fp-number small {
+    color: var(--color-ink-2);
+    font-size: var(--text-13);
+    line-height: 1.3;
+  }
+
+  .fp-number b {
+    color: var(--color-ink);
+  }
+
+  /* The narrowest phones give up space in steps: first the gaps, then the logos. */
+  @media (max-width: 23.999rem) {
+    .fp-games {
+      column-gap: 10px;
+      grid-template-columns: minmax(54px, auto) minmax(0, 1fr) auto;
+    }
+  }
+
+  @media (max-width: 21.999rem) {
+    .fp-team {
+      font-size: var(--text-14);
+    }
+
+    .fp :is(.fp-team, .fp-table) .tl-logo {
+      display: none;
+    }
+  }
+
+  /* The biggest moves: the title race's rows without the bars. */
+  .fp-bars {
+    width: 100%;
+  }
+
+  .fp-bars :is(td, th) {
+    font-size: var(--text-14);
+    font-weight: 400;
+    height: 40px;
+    padding: 0 0 0 12px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .fp-bars th {
+    padding-left: 0;
+    text-align: left;
+    width: 100%;
+  }
+
+  .fp-bars .tl {
+    min-height: 32px;
+  }
+
+  @media (min-width: 64rem) {
+    .fp-bars :is(td, th) {
+      height: 32px;
+    }
+  }
+
+  /* From rating to forecast: a part, its bar from where the last one ended, and its points. */
+  .fp-steps {
+    list-style: none;
+    margin: 14px 0 0;
+    padding: 0;
+  }
+
+  .fp-steps > li {
+    align-items: center;
+    column-gap: 18px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 8px;
+  }
+
+  .fp-step {
+    font-size: var(--text-15);
+    font-weight: 700;
+    line-height: 1.35;
+  }
+
+  .fp-step small {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: var(--text-13);
+    font-weight: 400;
+  }
+
+  .fp-plot {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 14px;
+    margin-top: 6px;
+    position: relative;
+  }
+
+  .fp-plot > i {
+    inset-block: 0;
+    position: absolute;
+  }
+
+  .fp-plot::before {
+    background: var(--color-line-strong);
+    content: "";
+    inset-block: -6px;
+    left: var(--zero);
+    position: absolute;
+    width: 1px;
+  }
+
+  .fp-value {
+    font-size: var(--text-15);
+    font-weight: 600;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .fp-steps > .fp-sum {
+    border-top: 2px solid var(--color-ink);
+    margin-top: 4px;
+    padding-top: 12px;
+  }
+
+  .fp-sum .fp-value {
+    font-size: var(--text-17);
+    font-weight: 800;
+  }
+
+  @media (min-width: 40rem) {
+    .fp-steps > li {
+      grid-template-columns: 218px minmax(0, 1fr) 148px;
+    }
+
+    /* As tall as its row, padding included, so the rule at zero runs unbroken down the rows. */
+    .fp-plot {
+      align-self: stretch;
+      grid-column: 2;
+      grid-row: 1;
+      height: auto;
+      margin-block: -8px;
+    }
+
+    .fp-plot > i {
+      inset-block: calc(50% - 9px);
+    }
+
+    .fp-plot::before {
+      inset-block: 0;
+    }
+
+    .fp-sum > .fp-plot::before {
+      top: -10px;
+    }
+  }
+}

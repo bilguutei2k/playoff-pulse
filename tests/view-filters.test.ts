@@ -3,7 +3,7 @@
 // (src/lib/utils/focus.ts).
 import { describe, expect, it } from "vitest";
 import { nextFocusIndex } from "@/lib/utils/focus";
-import { dayHref, jumpDate } from "@/lib/view/day-nav";
+import { dayHref, jumpDate, nearestGameDay } from "@/lib/view/day-nav";
 import {
   INJURIES_DEFAULT,
   injuriesHref,
@@ -86,9 +86,17 @@ describe("players query", () => {
 });
 
 describe("days row", () => {
-  it("sends today to the homepage and other days to their archive page", () => {
-    expect(dayHref("2026-11-08", "2026-11-08")).toBe("/");
+  it("sends today to /games and other days to their own page", () => {
+    expect(dayHref("2026-11-08", "2026-11-08")).toBe("/games");
     expect(dayHref("2026-11-07", "2026-11-08")).toBe("/games/2026-11-07");
+  });
+
+  it("finds the nearest day with games either way", () => {
+    const counts = { "2026-12-26": 9, "2026-12-23": 14, "2026-12-24": 0, "2026-12-21": 10 };
+    expect(nearestGameDay(counts, "2026-12-23", 1)).toBe("2026-12-26");
+    expect(nearestGameDay(counts, "2026-12-23", -1)).toBe("2026-12-21");
+    expect(nearestGameDay(counts, "2026-12-26", 1)).toBeNull();
+    expect(nearestGameDay(counts, "2026-12-21", -1)).toBeNull();
   });
 
   it("accepts only a real date inside the stored season", () => {

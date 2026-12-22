@@ -2,14 +2,18 @@ import type { Metadata } from "next";
 import { SiteLink } from "@/components/layout/SiteLink";
 import { ISSUES_URL } from "@/components/layout/SiteFooter";
 import { PageStamp } from "@/components/live/FreshnessGuard";
+import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
+import { getLiveState } from "@/lib/live-data/published";
+import { pairGap } from "@/lib/view/ratings";
 
-// Every statement here follows AGENTS.md and the live section of docs/claims-ledger.md:
-// no performance figures, no claim of official data, no affiliation, no betting framing.
+// Every statement here follows AGENTS.md and docs/claims-ledger.md (the live section and the
+// 548 rating's): no performance figures, no claim of official data, no affiliation, no betting
+// framing.
 
 const LEDGER_URL = "https://github.com/bilguutei2k/playoff-pulse/tree/live-data/data/live/ledger";
 
 const DESCRIPTION =
-  "What 548 is: a win probability for every NBA game and playoff and title odds for all 30 teams. Forecasts sealed before tip are scored in a public record that counts every miss.";
+  "What 548 is: a rating for each of the 30 NBA teams, and the forecasts made from those ratings for every game, the playoffs and the title. Where the data comes from, and what 548 does not claim.";
 
 export const metadata: Metadata = {
   title: "About",
@@ -33,25 +37,47 @@ function Block({ id, title, children }: { id: string; title: string; children: R
   );
 }
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const liveState = await getLiveState();
+  const gap = pairGap(liveState);
   return (
     <main className="pp-container pb-4 pt-7 sm:pt-11">
-      <PageStamp generatedAt={null} />
+      <PageStamp generatedAt={liveState.generatedAt} />
       <header className="max-w-3xl pb-10 sm:pb-14">
         <p className="text-15 text-ink-2">About</p>
-        <h1 className="headline mt-2.5 text-32 sm:text-46">NBA forecasts, sealed before tip and scored in public</h1>
+        <h1 className="headline mt-2.5 text-32 sm:text-46">NBA team ratings, and the forecasts made from them</h1>
         <p className="mt-4 max-w-[60ch] text-[17px] leading-7 text-ink-2">
-          548 puts a win probability on every game, playoff and title odds on all 30 teams, and its own record on the
-          line. It updates automatically through the day.
+          548 rates all 30 NBA teams and updates the ratings as games finish. It uses them, with home court, rest and
+          the injury report, to forecast every game, the playoff race and the title. It runs automatically and keeps a
+          public record of its game forecasts.
         </p>
       </header>
 
       <div className="grid gap-10 sm:gap-12">
-        <Block id="what-title" title="What it is">
+        <Block id="rating-title" title="The rating">
           <p>
-            548 is an independent NBA forecast, live since November 2026. Every game gets a chance of each team winning,
-            built from injury-adjusted team ratings, home court, rest and the players on the NBA injury report. The same
-            ratings simulate the rest of the season for every team&apos;s{" "}
+            Each team has one number, the{" "}
+            <SiteLink href="/rankings" className="pp-link">
+              548 rating
+            </SiteLink>
+            : the model&apos;s estimate of how good it is at full strength, which is a hypothetical for every team.{" "}
+            {ELO_AVERAGE} is an average team, and {ELO_PER_POINT} points is one point per game. Beside it is Now, the same
+            rating with the points 548 counts for players currently out taken off.
+          </p>
+          <p>
+            The Elo scale is for display only, and game odds are not computed from it.
+            {gap === null ? null : ` Teams within about ${gap} points of each other are not reliably ordered.`}
+          </p>
+        </Block>
+
+        <Block id="forecasts-title" title="The forecasts">
+          <p>
+            Every{" "}
+            <SiteLink href="/games" className="pp-link">
+              game
+            </SiteLink>{" "}
+            gets a chance of each team winning, built from the two ratings in points per game, home court, rest and the
+            players on the NBA injury report. The same ratings simulate the rest of the season for every team&apos;s{" "}
             <SiteLink href="/odds" className="pp-link">
               playoff and title odds
             </SiteLink>
@@ -100,8 +126,8 @@ export default function AboutPage() {
             explains the model, what it leaves out and its known issues.
           </p>
           <p>
-            Before the live forecast, 548 forecast the 2026 playoffs from hand-entered data. That work is kept as a
-            frozen{" "}
+            548 has been live since November 2026. Before that it forecast the 2026 playoffs from hand-entered data.
+            That work is kept as a frozen{" "}
             <SiteLink href="/retrospective" className="pp-link">
               2026 archive
             </SiteLink>

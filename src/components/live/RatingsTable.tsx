@@ -13,7 +13,7 @@ import {
   type RatingsSortKey,
 } from "@/app/rankings/query";
 import { Hint } from "@/components/live/Hint";
-import { RatingAxis, RatingStrip } from "@/components/live/RatingStrip";
+import { RatingAxis, RatingLegend, RatingStrip } from "@/components/live/RatingStrip";
 import { RatingSparkline } from "@/components/live/RatingSparkline";
 import { SortHeader } from "@/components/live/SortHeader";
 import { TeamLink } from "@/components/live/TeamLink";
@@ -22,8 +22,8 @@ import { formatShortDay } from "@/lib/utils/dates";
 import { formatChance } from "@/lib/utils/format";
 import { formatRating } from "@/lib/view/odds";
 import { formatEloChange } from "@/lib/view/rating-format";
-import type { RatingsRow, RatingsView } from "@/lib/view/ratings";
-import { CLASSIC_HINT, LEGEND, NOW_HINT, RATING_HINT, TITLE_HINT, change7Hint, narrowNote, phoneKey, seasonHint } from "@/lib/view/ratings-copy";
+import type { RatingsView } from "@/lib/view/ratings";
+import { CLASSIC_HINT, NOW_HINT, RATING_HINT, TITLE_HINT, change7Hint, narrowNote, phoneKey, rangeLabel, seasonHint, stripLabel } from "@/lib/view/ratings-copy";
 import { formatRecord, teamColor } from "@/lib/view/teams";
 
 const FILTERS: Array<{ key: RatingsFilter; label: string }> = [
@@ -42,18 +42,6 @@ const SORTED_BY: Record<RatingsSortKey, string> = {
   champion: "title odds",
 };
 
-const rangeLabel = (elo: number, band: number) => `likely range ${elo - band} to ${elo + band}`;
-
-function stripLabel({ elo, band, eloNow }: RatingsRow): string {
-  return [
-    `Rating ${elo}`,
-    band === null ? null : rangeLabel(elo, band),
-    eloNow === null ? null : `now ${eloNow}`,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
-
 function sparkLabel(values: readonly number[], since: string): string {
   return `Rating since ${formatShortDay(since)}: ${values[0]} then, ${values.at(-1)} now, high ${Math.max(...values)}, low ${Math.min(...values)}`;
 }
@@ -65,32 +53,6 @@ function Pair({ main, detail, className = "" }: { main: ReactNode; detail: React
       <span>{main}</span>
       <span className="rt-detail">{detail}</span>
     </span>
-  );
-}
-
-function Legend({ view }: { view: RatingsView }) {
-  return (
-    <p aria-hidden className="rt-legend">
-      <span>
-        <i className="rt-key-full" />
-        {LEGEND.full}
-      </span>
-      {view.modeled ? (
-        <span>
-          <i className="rt-key-now" />
-          <span>
-            {LEGEND.now}
-            <span className="max-sm:hidden">{LEGEND.nowDetail}</span>
-          </span>
-        </span>
-      ) : null}
-      {view.band ? (
-        <span>
-          <i className="rt-key-range" />
-          {LEGEND.range}
-        </span>
-      ) : null}
-    </p>
   );
 }
 
@@ -171,7 +133,7 @@ export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the 
             </button>
           ))}
         </div>
-        <Legend view={view} />
+        <RatingLegend view={view} />
       </div>
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${filter}`}>
         <table className="tb ratings-table">

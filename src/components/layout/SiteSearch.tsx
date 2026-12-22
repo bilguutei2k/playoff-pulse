@@ -317,7 +317,7 @@ export function SiteSearch() {
         className="inline-flex h-11 min-w-11 flex-none items-center justify-center gap-2 px-2 text-[15px] font-semibold text-white decoration-2 underline-offset-[9px] hover:underline hover:decoration-white/50"
       >
         <Search aria-hidden="true" size={20} strokeWidth={2.25} />
-        <span className="sr-only lg:not-sr-only">Search</span>
+        <span className="sr-only min-[70rem]:not-sr-only">Search</span>
       </button>
       <dialog
         ref={dialogRef}

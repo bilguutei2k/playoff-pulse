@@ -6,10 +6,12 @@ import { startTransition, useEffect } from "react";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 
 const DESTINATIONS = [
-  { href: "/", label: "Today's games" },
+  { href: "/rankings", label: "Rankings" },
+  { href: "/games", label: "Today's games" },
   { href: "/odds", label: "Odds" },
-  { href: "/teams", label: "Teams" },
+  { href: "/teams", label: "Standings" },
   { href: "/players", label: "Players" },
+  { href: "/injuries", label: "Injuries" },
 ];
 
 /**
@@ -46,13 +48,13 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           <button type="button" onClick={retry} className="pp-button pp-button-primary min-h-11">
             Try again
           </button>
-          <SiteLink href="/" className="pp-button min-h-11">
+          <SiteLink href="/games" className="pp-button min-h-11">
             Go to today&apos;s games
           </SiteLink>
         </div>
       </div>
       <nav aria-label="Other pages" className="mt-10 max-w-3xl">
-        <ul className="grid border-t-2 border-ink sm:grid-cols-4 sm:gap-x-8">
+        <ul className="grid border-t-2 border-ink sm:grid-cols-3 sm:gap-x-8">
           {DESTINATIONS.map(({ href, label }) => (
             <li key={href} className="border-b border-line">
               <SiteLink href={href} className="flex min-h-11 items-center py-2 text-17 font-semibold hover:underline hover:underline-offset-4">

@@ -449,10 +449,17 @@
   }
 
   /*
-   * Narrow cards (the card is its own container): the record goes first, then the
-   * tile's label wraps under the team code, then the spacing tightens. The team name
-   * never goes below its tricode and never ellipsizes.
+   * Narrow cards (the card is its own container): the record goes first (sooner on a live
+   * card, where the scores need its room), then the tile's label wraps under the team code,
+   * then the spacing tightens. The team name never goes below its tricode and never
+   * ellipsizes.
    */
+  @container gc (max-width: 429px) {
+    .gc .arm:has(> .arm-sc:not(:empty)) > .arm-r {
+      display: none;
+    }
+  }
+
   @container gc (max-width: 369px) {
     .arm-r,
     .gc .arm-r {

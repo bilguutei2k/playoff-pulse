@@ -8,6 +8,7 @@
 @import "./styles/shared.css";
 @import "./styles/chrome.css";
 @import "./styles/ticker.css";
+@import "./styles/front.css";
 @import "./styles/day.css";
 @import "./styles/card.css";
 @import "./styles/game.css";

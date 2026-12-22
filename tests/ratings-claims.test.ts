@@ -1,8 +1,8 @@
-// The ratings page's copy follows docs/claims-ledger.md ("548 rating on the Elo scale", "Past
-// teams" and "Classic Elo"): the 548 rating is never called an Elo rating, neither number is
-// turned into odds or claimed to be more accurate than anything, no past team is said to beat
-// another, FiveThirtyEight is credited, and the required disclosures stay where a reader meets
-// the numbers.
+// Copy about the ratings (the front page, /rankings, About and How it works) follows
+// docs/claims-ledger.md, "548 rating on the Elo scale", "Past teams" and "Classic Elo": the 548
+// rating is never called an Elo rating, neither number is turned into odds or claimed to be more
+// accurate than anything, no past team is said to beat another, FiveThirtyEight is credited, and
+// the required disclosures stay where a reader meets the numbers.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,6 +10,10 @@ import { CLASSIC_SOURCE } from "@/lib/elo/classic";
 
 const LEDGER = "docs/claims-ledger.md";
 const PAGE_DIR = path.join("src", "app", "rankings");
+const FRONT_PAGE = path.join("src", "app", "page.tsx");
+const FRONT_COPY = path.join("src", "lib", "view", "front-copy.ts");
+const FRONT_PARTS = path.join("src", "components", "live", "FrontPage.tsx");
+const ABOUT = path.join("src", "app", "about", "page.tsx");
 const COPY = path.join("src", "lib", "view", "ratings-copy.ts");
 const CREDIT = path.join("src", "components", "live", "ClassicEloCredit.tsx");
 const HOW_IT_WORKS = path.join("src", "app", "how-it-works", "page.tsx");
@@ -43,7 +47,7 @@ function howItWorksSection(): string {
 }
 
 const sources = [
-  ...[...sourceFiles(PAGE_DIR), COPY, CREDIT, ...["RatingsTable", "RatingStrip", "RatingSparkline", "PastTeams"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
+  ...[...sourceFiles(PAGE_DIR), FRONT_PAGE, FRONT_COPY, FRONT_PARTS, ABOUT, COPY, CREDIT, ...["RatingsTable", "RatingStrip", "RatingSparkline", "PastTeams"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
     (file) => ({ file, text: readable(readFileSync(file, "utf8")) }),
   ),
   { file: `${HOW_IT_WORKS} (ratings)`, text: readable(howItWorksSection()) },
@@ -69,8 +73,8 @@ const BANNED: Array<{ form: string; pattern: RegExp }> = [
 ];
 
 describe("ratings copy follows the claims ledger", () => {
-  it("scans the page, its components, its sentences and the How it works section", () => {
-    expect(sources.map(({ file }) => file)).toEqual(expect.arrayContaining([path.join(PAGE_DIR, "page.tsx"), COPY, CREDIT, `${HOW_IT_WORKS} (ratings)`]));
+  it("scans the pages, their components, their sentences and the How it works section", () => {
+    expect(sources.map(({ file }) => file)).toEqual(expect.arrayContaining([path.join(PAGE_DIR, "page.tsx"), FRONT_COPY, COPY, CREDIT, `${HOW_IT_WORKS} (ratings)`]));
     expect(sources.every(({ text }) => text.length > 200)).toBe(true);
   });
 
@@ -112,6 +116,26 @@ describe("ratings copy follows the claims ledger", () => {
     const page = sources.find(({ file }) => file === path.join(PAGE_DIR, "page.tsx"))!.text;
     expect(page).toContain("ratingsNotes(");
     expect(page).toContain("{RATINGS_INTRO}");
+  });
+
+  it("keeps the short form of them on the front page and on About", () => {
+    const text = (name: string) => sources.find(({ file }) => file === name)!.text;
+    for (const phrase of [
+      "The 548 rating is the model's estimate, not a measurement, and full strength is a hypothetical for every team.",
+      "a team's next game can count others, and the team's page shows that number",
+      "The Elo scale is for display only: game odds are not computed from it.",
+      "are not reliably ordered",
+      "The published model changed on",
+    ]) {
+      expect(text(FRONT_COPY), phrase).toContain(phrase);
+    }
+    // The sentences reach the page, not only the module.
+    expect(text(FRONT_PARTS)).toContain("{note.text}");
+    expect(text(FRONT_PARTS)).toContain("{movesNote(");
+    expect(text(FRONT_PAGE)).toContain("<FrontRatings view={ratings}");
+    for (const phrase of ["the model's estimate of how good it is at full strength, which is a hypothetical for every team", "The Elo scale is for display only, and game odds are not computed from it.", "are not reliably ordered"]) {
+      expect(text(ABOUT), phrase).toContain(phrase);
+    }
   });
 
   it("keeps the required disclosures beside the past teams", () => {

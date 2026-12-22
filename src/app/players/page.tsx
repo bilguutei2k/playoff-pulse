@@ -83,7 +83,7 @@ export default async function PlayersPage() {
             season&apos;s box scores.
           </p>
           <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-14">
-            <SiteLink className="pp-link" href="/teams">All teams</SiteLink>
+            <SiteLink className="pp-link" href="/teams">Standings</SiteLink>
             <SiteLink className="pp-link" href="/injuries">Injuries</SiteLink>
           </p>
         </div>

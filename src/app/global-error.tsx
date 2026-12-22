@@ -25,7 +25,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
         <header className="bg-masthead text-white">
           <div className="pp-container flex h-14 items-center lg:h-[68px]">
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load on purpose */}
-            <a href="/" aria-label="548, NBA forecasts: today's games" className="flex items-center">
+            <a href="/" aria-label="548, home" className="flex items-center">
               <Mark548 height={26} tone="light" />
             </a>
           </div>
@@ -46,7 +46,7 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
                 Try again
               </button>
               {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- a full load on purpose */}
-              <a href="/" className="pp-button min-h-11">
+              <a href="/games" className="pp-button min-h-11">
                 Go to today&apos;s games
               </a>
             </div>

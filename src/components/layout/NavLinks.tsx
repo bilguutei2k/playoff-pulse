@@ -4,30 +4,31 @@ import { SiteLink } from "@/components/layout/SiteLink";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
-/** The masthead's routes; the watchdog's page probe covers each (tests/live-watchdog.test.ts). */
+/**
+ * The masthead's routes, ratings first, as on the front page; the mark leads to that one.
+ * The watchdog's page probe covers each (tests/live-watchdog.test.ts).
+ */
 export const NAV_ITEMS = [
-  { href: "/", label: "Games", matches: ["/", "/games", "/game"] },
-  { href: "/odds", label: "Odds", matches: ["/odds"] },
-  { href: "/injuries", label: "Injuries", matches: ["/injuries"] },
-  { href: "/players", label: "Players", matches: ["/players"] },
-  { href: "/teams", label: "Teams", matches: ["/teams"] },
   { href: "/rankings", label: "Rankings", matches: ["/rankings", "/top-20"] },
+  { href: "/games", label: "Games", matches: ["/games", "/game"] },
+  { href: "/odds", label: "Odds", matches: ["/odds"] },
+  { href: "/teams", label: "Standings", matches: ["/teams"] },
+  { href: "/players", label: "Players", matches: ["/players"] },
+  { href: "/injuries", label: "Injuries", matches: ["/injuries"] },
   { href: "/record", label: "Record", matches: ["/record"] },
   { href: "/how-it-works", label: "How it works", matches: ["/how-it-works"] },
 ];
 
 function isActive(pathname: string, matches: string[]): boolean {
-  return matches.some((path) =>
-    path === "/" ? pathname === "/" : pathname === path || pathname.startsWith(`${path}/`),
-  );
+  return matches.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 }
 
-/** The masthead's nav from 1024 px: white links, the current one underlined. Below 1280 px the gap leaves the freshness chip one line. */
+/** The masthead's nav from 1024 px: white links, the current one underlined. Below 1280 px the gaps leave the freshness chip one line. */
 export function NavLinks() {
   const pathname = usePathname() ?? "/";
   return (
     <nav aria-label="Main">
-      <ul className="flex items-center gap-4 xl:gap-[30px]">
+      <ul className="flex items-center gap-3.5 min-[70rem]:gap-4 xl:gap-[30px]">
         {NAV_ITEMS.map(({ href, label, matches }) => {
           const active = isActive(pathname, matches);
           return (

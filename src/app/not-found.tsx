@@ -4,10 +4,12 @@ import { PageStamp } from "@/components/live/FreshnessGuard";
 export const metadata = { title: "Page not found", robots: { index: false } };
 
 const DESTINATIONS = [
-  { href: "/", label: "Today's games", note: "Every game with 548's win probability" },
+  { href: "/rankings", label: "Rankings", note: "All 30 teams by their 548 rating" },
+  { href: "/games", label: "Today's games", note: "Every game with 548's win probability" },
   { href: "/odds", label: "Odds", note: "Playoff and title odds for all 30 teams" },
-  { href: "/teams", label: "Teams", note: "Ratings, schedules and injuries by team" },
+  { href: "/teams", label: "Standings", note: "Each conference by record, and every team's page" },
   { href: "/players", label: "Players", note: "Season stats for every player" },
+  { href: "/injuries", label: "Injuries", note: "Every team's list for its next game" },
 ];
 
 export default function NotFound() {

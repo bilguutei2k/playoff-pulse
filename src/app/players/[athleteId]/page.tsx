@@ -279,7 +279,7 @@ export default async function PlayerPage({ params }: Params) {
         </p>
         <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-14">
           <SiteLink className="pp-link" href="/players">All players</SiteLink>
-          <SiteLink className="pp-link" href="/teams">All teams</SiteLink>
+          <SiteLink className="pp-link" href="/teams">Standings</SiteLink>
         </p>
       </main>
     );
