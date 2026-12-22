@@ -1,7 +1,7 @@
 // The ratings table's state kept in the URL through useQueryState, on the pattern of
 // src/app/odds/query.ts: the conference filter and the sort, and the rows they show. Parsing
 // is forgiving (an unknown value falls back to its default) and serializing omits defaults,
-// so the plain route stays "/ratings". Display only. Tests: tests/ratings-query.test.ts.
+// so the plain route stays "/rankings". Display only. Tests: tests/ratings-query.test.ts.
 
 import type { RatingsRow } from "@/lib/view/ratings";
 

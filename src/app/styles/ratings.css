@@ -1,6 +1,5 @@
 /*
- * ratings.css: /ratings (RatingsTable, RatingStrip, RatingSparkline) and the Standings /
- * Ratings strip's page. Marks are in team colors, text stays ink. Every strip shares one
+ * ratings.css: the team ratings on /rankings (RatingsTable, RatingStrip, RatingSparkline). Marks are in team colors, text stays ink. Every strip shares one
  * axis, drawn once in the table's head, and its rules run down the rows.
  */
 @layer components {

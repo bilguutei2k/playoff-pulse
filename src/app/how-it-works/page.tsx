@@ -733,8 +733,8 @@ export default async function HowItWorksPage() {
           <Section id="ratings">
             <p>
               <strong className="text-ink">What it is.</strong> The{" "}
-              <SiteLink href="/ratings" className="pp-link">
-                ratings page
+              <SiteLink href="/rankings" className="pp-link">
+                rankings page
               </SiteLink>{" "}
               shows each team&apos;s 548 rating on the Elo scale: {ELO_AVERAGE} plus {ELO_PER_POINT} times the rating
               in points per game. Nothing new is estimated. It is the full-strength rating described under{" "}
@@ -1296,8 +1296,8 @@ export default async function HowItWorksPage() {
                 past games to approximate full strength.
                 The difference between two ratings, plus home court and rest, is the expected margin. The rank
                 shown as #3 on a game card is the team&apos;s place among all 30 ratings. The{" "}
-                <SiteLink href="/ratings" className="pp-link">
-                  ratings
+                <SiteLink href="/rankings" className="pp-link">
+                  rankings
                 </SiteLink>
                 , teams and odds pages print it on the{" "}
                 <a href="#ratings" className="pp-link">

@@ -321,7 +321,7 @@ describe("served pages", SLOW, () => {
     expect(result.logged.site.probeAll).toBe(true);
     const pages = result.logged.site.pages;
     expect(pages).toHaveLength(32);
-    expect(new Set(pages.map((page) => page.path))).toEqual(new Set(["/", "/odds", "/injuries", "/players", "/top-20", "/teams", "/ratings", "/record", "/how-it-works", "/about", "/retrospective", "/snapshot", "/evidence", "/methodology", "/lab", expect.stringMatching(/^\/games\/\d{4}-\d{2}-\d{2}$/)]));
+    expect(new Set(pages.map((page) => page.path))).toEqual(new Set(["/", "/odds", "/injuries", "/players", "/top-20", "/teams", "/rankings", "/record", "/how-it-works", "/about", "/retrospective", "/snapshot", "/evidence", "/methodology", "/lab", expect.stringMatching(/^\/games\/\d{4}-\d{2}-\d{2}$/)]));
     expect(pages.filter((page) => page.kind === "rsc")).toHaveLength(16);
     const served = requests.filter((request) => request.path !== "/api/live/health");
     expect(served.filter((request) => request.rsc === "1")).toHaveLength(16);

@@ -400,6 +400,12 @@ export default function TopTwentyPage() {
     <>
       <PageStamp generatedAt={null} />
       <main className="pp-container t20 pb-4 pt-7 sm:pt-11">
+        <nav aria-label="Breadcrumb" className="mb-[22px] text-13">
+          <SiteLink href="/rankings#top-20" className="back-link text-ink-2 hover:text-ink hover:underline hover:underline-offset-4">
+            <span aria-hidden>← </span>
+            Rankings
+          </SiteLink>
+        </nav>
         <header className="grid grid-cols-[minmax(0,1fr)] gap-x-12 lg:grid-cols-[minmax(0,72ch)_minmax(0,1fr)]">
           <div className="min-w-0">
           <p className="text-15 text-ink-2">

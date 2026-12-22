@@ -36,6 +36,7 @@ const REDIRECTS = [
   ["/live", "/"],
   ["/live/methodology", "/how-it-works"],
   ["/case-study", "/retrospective"],
+  ["/ratings", "/rankings"],
 ];
 const NOT_FOUND = ["/teams/XYZ", "/games/1999-01-01", "/games/notadate", "/game/999", "/nope"];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RATINGS_DEFAULT, parseRatingsQuery, queryRatings, serializeRatingsQuery, type RatingsQuery, type RatingsSortKey } from "@/app/ratings/query";
+import { RATINGS_DEFAULT, parseRatingsQuery, queryRatings, serializeRatingsQuery, type RatingsQuery, type RatingsSortKey } from "@/app/rankings/query";
 import type { RatingsRow } from "@/lib/view/ratings";
 
 describe("ratings table query", () => {

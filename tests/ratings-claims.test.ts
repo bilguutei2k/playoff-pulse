@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { CLASSIC_SOURCE } from "@/lib/elo/classic";
 
 const LEDGER = "docs/claims-ledger.md";
-const PAGE_DIR = path.join("src", "app", "ratings");
+const PAGE_DIR = path.join("src", "app", "rankings");
 const COPY = path.join("src", "lib", "view", "ratings-copy.ts");
 const CREDIT = path.join("src", "components", "live", "ClassicEloCredit.tsx");
 const HOW_IT_WORKS = path.join("src", "app", "how-it-works", "page.tsx");

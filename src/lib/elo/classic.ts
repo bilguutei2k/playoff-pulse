@@ -1,5 +1,5 @@
 // Classic Elo: FiveThirtyEight's published NBA Elo formula, shown beside the 548 rating on
-// /ratings for comparison. It moves only with final scores and knows nothing about players,
+// /rankings for comparison. It moves only with final scores and knows nothing about players,
 // injuries or rest. It is a reproduction, so its constants are FiveThirtyEight's and are never
 // tuned, and no 548 forecast reads it (tests/elo-isolation.test.ts).
 //
