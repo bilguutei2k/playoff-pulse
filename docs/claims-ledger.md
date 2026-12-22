@@ -289,7 +289,10 @@ still hold for v2, which keeps sealing as a reference beside v1.
   probability is displayed per game as a reference only, labeled "Market" with its provider named;
   it is never a model input. Once a version has 500 scored games, `/record` shows the market's
   Brier beside the model's on the scored games with a stored line, with that count; the display
-  alone is not a claim about either.
+  alone is not a claim about either. Each published or reference version opens on its own count
+  (v2 and v1 did not start again when v2m was published), and until then only that count is
+  shown. The versions sealed at different times against different lines, so no copy may set one
+  version's gap to the market against another's.
 - That v2 beats v1 prospectively, before the sealed ledger shows it on at least 500 scored games
   with the paired reference stored on each v2 seal.
 - That the injury test is a prospective result, that it validates the policy revisions after

@@ -129,7 +129,7 @@ Unknown ID: 404. Not published: an empty state.
 1. Title and ledger link.
 2. Amber small-sample notice.
 3. **The numbers**: 12 measures × version.
-4. **548 and the market** panel: text until 500 scored games. **Calibration** panel: text until 100.
+4. **548 and the market** panel: each published or reference version's count until its own 500 scored games, then its Brier beside the market's. **Calibration** panel: text until 100.
 5. **Every scored seal** per version, with tags Final / Morning / No final seal / Incomplete / No report / Stale report, then missed seals.
 
 ### How it works
