@@ -4,7 +4,7 @@
 
 **See it live at [548-sable.vercel.app](https://548-sable.vercel.app)**
 
-[![548's front page on the night of Monday, December 21, 2026. A table ranks the teams by their 548 rating, with the Spurs first at 1661. A dot marks each team at full strength and a ring its rating now. Beside it are the night's ten finals, each with 548's sealed chance for the favorite; three are marked Upset.](docs/readme/front-2026-12-21.png)](https://548-sable.vercel.app)
+[![548's front page on the evening of Monday, December 21, 2026: a skyline of 30 columns in team colors, from the Spurs at 1662 down to the Kings at 1275. Each column is outlined up to the team's rating at full strength and filled up to its rating now, after absences; the Spurs are filled to 1483.](docs/readme/ratings-2026-12-21.png)](https://548-sable.vercel.app)
 
 It updates itself. About every ten minutes a job reads the scores and the NBA injury report, seals the games that are due, and commits what changed to this repository. To seal a forecast is to write it to a public ledger before the game starts. It is never edited after that.
 
@@ -23,7 +23,7 @@ A rating is an estimate and not a measurement, and full strength is a hypothetic
 3. **The seal.** Games are sealed in the morning and again in the hour before tip, and the final seal is the one scored. A game without one is scored on its last earlier seal, and a game that tips unsealed is counted as missed.
 4. **The season.** 20,000 simulations of the games left give the playoff and title odds. The tiebreak code reproduced all 100 actual seeds from 2021-22 to 2025-26.
 
-It does not foresee injuries that have not happened, shift minutes to teammates or read matchups. [How it works](https://548-sable.vercel.app/how-it-works) has the full method, and the [three known defects](https://548-sable.vercel.app/how-it-works#known-issues) that are still in it.
+It does not foresee injuries that have not happened, shift minutes to teammates or read matchups. [How it works](https://548-sable.vercel.app/how-it-works) adds one forecast up step by step. The [full method](https://548-sable.vercel.app/how-it-works/method) has the rules, the tests and the [three known defects](https://548-sable.vercel.app/how-it-works/method#known-issues) that are still in it.
 
 ## One game
 
@@ -94,7 +94,7 @@ So the sealed record is the real test.
 
 ## How the model may change
 
-- **A changed parameter is a new version with its own record.** The two versions before the published one, v2 and v1, keep sealing beside it. Changes to how v2 seals were numbered and dated instead, and [all of them are listed](https://548-sable.vercel.app/how-it-works#policy-revisions).
+- **A changed parameter is a new version with its own record.** The two versions before the published one, v2 and v1, keep sealing beside it. Changes to how v2 seals were numbered and dated instead, and [all of them are listed](https://548-sable.vercel.app/how-it-works/method#policy-revisions).
 - **A new idea is registered before it goes live:** what it is, how it will be judged, and which words may describe the result. It then keeps its own record on the site, marked "In testing".
 - **An idea that fails stays out.** v3 was built to fix the three known defects. It missed one of its registered limits by 0.0013, so it never sealed a forecast, and the defects are still listed. The [registrations](docs/live) and [v3's result](docs/live/registration-v3.md#2026-11-21-gate-result-did-not-pass) are here.
 - **No version may be called better than another** before 500 scored games.
@@ -156,4 +156,4 @@ Classic Elo on the rankings page is FiveThirtyEight's formula and [ratings](http
 - The scores, schedules, box scores, injury reports, market lines and outside player ratings in [`data/`](data) and on the `live-data` branch.
 - Team names and logos, and the player photos in [`public/`](public).
 - FiveThirtyEight's ratings, which are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- The two typefaces in [`src/app/fonts/`](src/app/fonts), which come with their own license, the SIL Open Font License.
+- The typeface in [`src/app/fonts/`](src/app/fonts), Schibsted Grotesk, which comes with its own license, the SIL Open Font License.
