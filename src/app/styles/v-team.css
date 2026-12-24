@@ -560,7 +560,7 @@
 
   @container (width < 310px) {
     .te-line {
-      grid-template-columns: 46px 19px minmax(0, 1fr) auto 76px;
+      grid-template-columns: 43px 16px minmax(0, 1fr) auto 75px;
     }
 
     .te-line > .v-gray {
