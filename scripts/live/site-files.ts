@@ -5,7 +5,9 @@
 import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import { flowDayProblems } from "../../src/lib/season/game-flow-store";
 import {
+  flowDayPath,
   isModelViewPath,
   SITE_MANIFEST_PATH,
   siteFileContent,
@@ -65,8 +67,9 @@ function readLedgerRows(file: string): LedgerRow[] {
 /**
  * Every site file's path under data/live and its exact content: the day and month files
  * derived from the season's ledger, and the manifest hashing them together with the
- * state and games files the site also reads and the model views on disk (projections,
- * team injury lists, player files), which the job writes before calling this.
+ * state and games files the site also reads, the model views on disk (projections,
+ * team injury lists, player files) and the stored flows that pass their check
+ * (`listedFlowFiles`), which the job writes before calling this.
  */
 export function expectedSiteFiles(liveDirectory: string, season: number, seasonLabel: string): Map<string, string> {
   // v4's, v5's, v2m's and v2a's shadow rows stay out of the files the site reads (registration-v4.md,
@@ -87,6 +90,7 @@ export function expectedSiteFiles(liveDirectory: string, season: number, seasonL
   for (const [relative, content] of publishedSiteFiles(liveDirectory)) {
     if (isModelViewPath(relative, seasonLabel) || isShadowPath(relative, seasonLabel)) hashes[relative] = sha256(content);
   }
+  for (const [relative, content] of listedFlowFiles(liveDirectory, seasonLabel).files) hashes[relative] = sha256(content);
   const manifest: SiteManifest = {
     version: 1,
     season,
@@ -96,6 +100,41 @@ export function expectedSiteFiles(liveDirectory: string, season: number, seasonL
   };
   files.set(SITE_MANIFEST_PATH, siteFileContent(manifest));
   return files;
+}
+
+/**
+ * The stored flows the manifest lists (data/live/flow/{seasonLabel}/{etDate}.json, how each
+ * finished game's score moved), and those on disk it leaves out, with the reason. Only a file
+ * that passes `flowDayProblems` is listed, and nothing here throws: a display-only file can
+ * leave the site without a line, never a run without its push. The job and `verify:live` both
+ * come through here, so they list the same files.
+ */
+export function listedFlowFiles(
+  liveDirectory: string,
+  seasonLabel: string,
+): { files: Map<string, string>; left: Array<{ file: string; problem: string }> } {
+  const files = new Map<string, string>();
+  const left: Array<{ file: string; problem: string }> = [];
+  const directory = path.dirname(path.join(liveDirectory, flowDayPath(seasonLabel, "day")));
+  let names: string[] = [];
+  try {
+    names = fs.existsSync(directory) ? fs.readdirSync(directory).sort() : [];
+  } catch (error) {
+    left.push({ file: directory, problem: error instanceof Error ? error.message : String(error) });
+  }
+  for (const name of names) {
+    const etDate = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(name)?.[1];
+    try {
+      if (!etDate) throw new Error("not an ET date's file");
+      const content = fs.readFileSync(path.join(directory, name), "utf-8");
+      const problems = flowDayProblems(JSON.parse(content), etDate);
+      if (problems.length > 0) throw new Error(problems.slice(0, 3).join("; "));
+      files.set(flowDayPath(seasonLabel, etDate), content);
+    } catch (error) {
+      left.push({ file: name, problem: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return { files, left };
 }
 
 /** Site files on disk under data/live/site, by path under data/live. */

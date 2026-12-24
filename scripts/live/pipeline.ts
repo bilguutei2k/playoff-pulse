@@ -120,6 +120,15 @@ import {
   stintDayPath,
   stintGameFromSummary,
 } from "./stint-collect";
+import {
+  FLOW_BACKFILL_BUDGET_MS,
+  FLOW_FETCH_TIMEOUT_MS,
+  addFlowFromSummary,
+  backfillFlows,
+  flowBackfillCap,
+  loadFlowDays,
+  writeFlowDays,
+} from "./flow-collect";
 import type { StintDay } from "../../src/lib/score/live-stints";
 import { parseReportPdf } from "./report-pdf";
 import { expectedSiteFiles, publishedSiteFiles } from "./site-files";
@@ -863,16 +872,43 @@ async function main(): Promise<void> {
     stintProblem = `stints unreadable: ${error instanceof Error ? error.message : String(error)}`;
     log(`548 score stints not used this run, seals and views unaffected: ${stintProblem}`);
   }
+  // How each finished game's score moved, for the site's charts (display only, scripts/live/
+  // flow-collect.ts): from the same summary, in guards of its own, so it never costs a game its
+  // player lines or its stints, never stops the views and never fails the job. What goes wrong
+  // is logged and named in health.json's `flowProblem`, which opens no issue.
+  let flows: ReturnType<typeof loadFlowDays> = { days: new Map(), unusable: [], problems: [] };
+  const flowChanged = new Set<string>();
+  const flowProblems: string[] = [];
+  const noteFlowProblem = (what: string, error: unknown) =>
+    flowProblems.push(`${what}: ${error instanceof Error ? error.message : String(error)}`);
+  try {
+    flows = loadFlowDays(LIVE_DIRECTORY, LABEL);
+    flowProblems.push(...flows.problems);
+  } catch (error) {
+    noteFlowProblem("stored flows not read", error);
+  }
+  let stintRequests = 0;
   try {
     playerDays = loadPlayerDays(LABEL);
     const started = Date.now();
     const stintRejected: string[] = [];
     playerRun = await collectPlayerGames(playerDays, seasonGames, timedFetchJson(), {
       onSummary: (game, payload) => {
-        if (!stintDays) return;
-        const stored = stintGameFromSummary(payload, game);
-        stintChanged.add(addStintGame(stintDays, stored));
-        if (stored.stints === null) stintRejected.push(`${game.id} (${stored.audit.rejected})`);
+        try {
+          if (!stintDays) return;
+          const stored = stintGameFromSummary(payload, game);
+          stintChanged.add(addStintGame(stintDays, stored));
+          if (stored.stints === null) stintRejected.push(`${game.id} (${stored.audit.rejected})`);
+        } finally {
+          // Whatever became of the stints, and without a throw of its own.
+          try {
+            const flow = addFlowFromSummary(flows.days, game, payload, stintDays?.get(game.etDate)?.games[game.id]);
+            flowChanged.add(game.etDate);
+            if (flow.rejected) log(`score flow ${game.id} rejected: ${flow.rejected}`);
+          } catch (error) {
+            noteFlowProblem(`flow of game ${game.id} not built`, error);
+          }
+        }
       },
     });
     log(
@@ -891,6 +927,7 @@ async function main(): Promise<void> {
           maxRequests: Math.min(STINT_BACKFILL_PER_RUN, PLAYER_GAMES_PER_RUN - playerRun.requests),
           deadline: started + PLAYER_GAMES_BUDGET_MS,
         });
+        stintRequests = backfill.requests;
         for (const etDate of backfill.changedDates) stintChanged.add(etDate);
         for (const rejected of backfill.rejected) stintRejected.push(`${rejected.gameId} (${rejected.reason})`);
         for (const failure of backfill.failed) log(`548 score stints ${failure.gameId} not fetched: ${failure.problem}`);
@@ -902,6 +939,35 @@ async function main(): Promise<void> {
         log(`548 score stint backfill stopped, seals and views unaffected: ${error instanceof Error ? error.message : String(error)}`);
       }
       for (const rejected of stintRejected) log(`548 score stints rejected: ${rejected}`);
+    }
+    try {
+      const flowStarted = Date.now();
+      const flowRun = await backfillFlows({
+        flowDays: flows.days,
+        stintDays,
+        playerDays,
+        games: seasonGames,
+        slate,
+        fetchJson: timedFetchJson(FLOW_FETCH_TIMEOUT_MS),
+        // Out of what the player lines and the stints left of the run's requests and time, and
+        // nothing at all when this run seals or a game is about to tip.
+        maxRequests: flowBackfillCap({
+          seals: referenceSeals.length + injurySeals.length,
+          games: seasonGames,
+          nowIso,
+          requestsLeft: PLAYER_GAMES_PER_RUN - playerRun.requests - stintRequests,
+        }),
+        deadline: Math.min(started + PLAYER_GAMES_BUDGET_MS, flowStarted + FLOW_BACKFILL_BUDGET_MS),
+      });
+      for (const etDate of flowRun.changedDates) flowChanged.add(etDate);
+      for (const failure of flowRun.failed) log(`score flow ${failure.gameId} not read: ${failure.problem}`);
+      for (const rejected of flowRun.rejected) log(`score flow ${rejected.gameId} rejected: ${rejected.reason}`);
+      log(
+        `score flows: ${playerRun.added.length} with new games, ${flowRun.read.length} backfilled (${flowRun.requests} requests), ` +
+          `${flowRun.seeded} from stored lineup changes, ${flowRun.waiting} still waiting for their plays, in ${((Date.now() - flowStarted) / 1000).toFixed(1)}s`,
+      );
+    } catch (error) {
+      noteFlowProblem("backfill stopped", error);
     }
     const nextReport =
       next && nextDay ? chooseReport(nextDay, nextSucceeded, nowIso) : null;
@@ -1347,6 +1413,14 @@ async function main(): Promise<void> {
       log(`548 score stints ${etDate} not written: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
+  // How the score moved, display only: a day that does not pass its check or cannot be written
+  // is left out of the manifest, and costs nothing else.
+  try {
+    flowProblems.push(...writeFlowDays(LIVE_DIRECTORY, LABEL, flows.days, flowChanged, flows.unusable).problems);
+  } catch (error) {
+    noteFlowProblem("flows not written", error);
+  }
+  for (const problem of flowProblems) log(`score flows, everything else unaffected: ${problem}`);
   // ESPN's injury list, kept for later study only: at every seal, as before, and
   // whenever it changes, with ESPN's return dates. Never a model input.
   try {
@@ -1413,6 +1487,8 @@ async function main(): Promise<void> {
     ...(shadowV2mProblem ? { shadowV2mProblem } : {}),
     // Only when v2a failed, independent of the others': absent otherwise, so health.json is unchanged by v2a.
     ...(shadowV2aProblem ? { shadowV2aProblem } : {}),
+    // Only when the score flows had a problem: absent otherwise. Display only, not an alert.
+    ...(flowProblems.length > 0 ? { flowProblem: flowProblems.slice(0, 5).join("; ") } : {}),
     // Only when a not-expected-back entry lapsed (he played again): absent otherwise. Not an
     // alert; the entry is removed by a pull request (AGENTS.md, live rules).
     ...(absenceAdjustment.lapsed.length > 0
