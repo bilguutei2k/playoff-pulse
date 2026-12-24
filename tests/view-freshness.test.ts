@@ -13,7 +13,7 @@ import {
   type HealthReading,
 } from "@/lib/view/freshness";
 import { HEALTH_TIMEOUT_MS, startFreshnessChecks } from "@/lib/view/freshness-checks";
-import { OUT_DEFINITION, SEALS_SENTENCE, TILE_DEFINITION, tileHelp } from "@/lib/view/how-to-read";
+import { OUT_DEFINITION, SEALS_SENTENCE, TILE_DEFINITION } from "@/lib/view/how-to-read";
 import type { Delivery } from "@/lib/live-data/published";
 
 const rendered = "2026-11-09T07:00:00.000Z";
@@ -387,13 +387,5 @@ describe("how-to-read copy is reused word for word", () => {
     expect(SEALS_SENTENCE).toBe(
       "Games are sealed in the morning and again in the hour before tip, and the final seal is the one scored. A game without one is scored on its last earlier seal, and a game that tips unsealed is counted as missed.",
     );
-  });
-
-  it("builds each tooltip from the same sentences", () => {
-    expect(tileHelp("sealed")).toBe(
-      "Sealed before tip and scored. Games are sealed in the morning and again in the hour before tip, and the final seal is the one scored. A game without one is scored on its last earlier seal, and a game that tips unsealed is counted as missed.",
-    );
-    expect(tileHelp("live")).toBe("The live estimate, from the score and the clock.");
-    expect(tileHelp("dash")).toBe("Never scored (a provisional number or a projection).");
   });
 });

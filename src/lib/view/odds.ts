@@ -28,6 +28,8 @@ export type OddsRow = {
   playIn: number;
   makePlayoffs: number;
   topSix: number;
+  /** A place in the last eight: a first-round series won. */
+  reachSemifinals: number;
   reachConferenceFinals: number;
   reachFinals: number;
   champion: number;
@@ -74,6 +76,7 @@ export function oddsRows(state: LiveState, games: readonly SeasonGame[]): OddsRo
       playIn: team.playIn,
       makePlayoffs: team.makePlayoffs,
       topSix: team.topSix,
+      reachSemifinals: team.reachSemifinals,
       reachConferenceFinals: team.reachConferenceFinals,
       reachFinals: team.reachFinals,
       champion: team.champion,

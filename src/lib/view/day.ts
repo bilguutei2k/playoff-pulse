@@ -44,6 +44,12 @@ export type DayGame = SlateGameView & {
   marketLine: MarketReference | null;
   /** Every seal row for this game, all versions, in ledger order. */
   sealRows: SealRow[];
+  /**
+   * The game tipped after these data were written, and they hold no final seal for it: whether one
+   * was made is not known here (`knownSeals`, day-wall.ts). Never said to be missing, and the game
+   * is not counted for or against a favorite, since the scored number may be another.
+   */
+  finalSealUnknown?: true;
   /** Everyone behind each side's absence term in the shown number; null without the injury term. */
   absences: AbsenceSides | null;
 };

@@ -86,8 +86,8 @@ describe("548 Top 20 copy follows the claims ledger", () => {
   it("keeps the disclosures a reader needs in the section on /rankings", () => {
     const section = sources.find((source) => source.file.endsWith("TopTwentySection.tsx"))?.text ?? "";
     for (const phrase of [
-      "This is an editorial ranking, not a forecast.",
-      "The 548 score is one input among several.",
+      "An editorial ranking, not a forecast.",
+      "The 548 score is one input among several",
       "gaps under about a point mean little",
       "ranked at full health",
       "The photographs are ESPN headshots.",

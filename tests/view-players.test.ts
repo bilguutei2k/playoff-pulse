@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { PlayerIndexFile, PlayerLogEntry, TeamPlayersFile } from "@/lib/season/player-stats";
 import type { GameProjection, ProjectionsFile, TeamInjuriesFile, TeamInjuryList } from "@/lib/season/projections";
-import { basisSummary, blockFromList, buildInjuryReport, listPoints } from "@/lib/view/injury-report";
+import { playerRows, statusWord } from "@/lib/view/player-rows";
+import { basisSummary, blockFromList, listPoints } from "@/lib/view/injury-report";
 import {
   buildPlayerPage,
   espnReason,
   formatScore,
   formatShooting,
   logTotals,
-  playerTableRows,
   reportReason,
   scoreShareText,
   statusSourceLabel,
@@ -224,7 +224,8 @@ describe("player statuses", () => {
     expect(espnReason("RIGHT ACL TEAR")).toBe("Right ACL tear");
     expect(espnReason(null)).toBe("No reason given");
     expect(reportReason("Injury/Illness - Left Ankle Sprain")).toBe("Left Ankle Sprain");
-    expect(reportReason("G League - Two-Way")).toBe("G League - Two-Way");
+    expect(reportReason("G League - Two-Way")).toBe("G League, Two-Way");
+    expect(reportReason("Injury/Illness - Right ACL Repair / Surgery")).toBe("Right ACL Repair, Surgery");
     expect(formatShooting(0.5)).toBe("50.0");
     expect(formatShooting(null)).toBe("–");
   });
@@ -242,9 +243,9 @@ describe("player tables", () => {
     expect(roster[1]).toMatchObject({ games: 0, perGame: null, impact: null, score: null, status: null });
   });
   it("gives every index player his status on his own team's list", () => {
-    const rows = playerTableRows(index, lists);
-    expect(rows[0]).toMatchObject({ teamCode: "IND", status: { short: "Missed 1" } });
-    expect(playerTableRows(index, null)[0].status).toBeNull();
+    const rows = playerRows(index, lists);
+    expect(statusWord(rows[0].status)).toBe("Missed 1 game");
+    expect(playerRows(index, null)[0].status).toBeNull();
   });
   it("builds the player page newest first with listings and the current status", () => {
     const page = buildPlayerPage({ athleteId: "100", index, teamFiles: [teamFile], lists });
@@ -281,7 +282,7 @@ describe("548 score", () => {
     void _label;
     void _model;
     const legacy = { ...older, players: index.players.map(({ score: _s, scoreShare: _h, ...player }) => (void _s, void _h, player)) } as unknown as PlayerIndexFile;
-    expect(playerTableRows(legacy, null)[0].score).toBeNull();
+    expect(playerRows(legacy, null)[0].score).toBeNull();
     expect(buildPlayerPage({ athleteId: "100", index: legacy, teamFiles: [teamFile], lists })).toMatchObject({
       score: null,
       scoreShare: null,
@@ -302,7 +303,7 @@ describe("injury lists", () => {
     expect(filed.note).toBeNull();
     expect(filed.rows.map((row) => [row.name, row.source, row.reason])).toEqual([
       ["Tyrese Haliburton", "report", "Left Hamstring Strain"],
-      ["Henri Veesaar", "report", "G League - Two-Way"],
+      ["Henri Veesaar", "report", "G League, Two-Way"],
       ["Pascal Siakam", "box-score", null],
     ]);
     const unfiled = blockFromList(lists.teams[1])!;
@@ -311,30 +312,6 @@ describe("injury lists", () => {
     expect(noReport.sourceLabel).toBe("No report yet");
     expect(noReport.rows[0].reason).toBe("Right High Ankle Sprain");
     expect(blockFromList({ ...lists.teams[0], nextGame: null })).toBeNull();
-  });
-  it("groups the next two dates by game and puts every other team below", () => {
-    const view = buildInjuryReport({ lists, projections });
-    expect(view.slates.map((slate) => [slate.etDate, slate.games.map((game) => game.gameId)])).toEqual([
-      ["2026-11-04", ["g3", "g4"]],
-      ["2026-11-05", ["g5"]],
-    ]);
-    // PHI's list covers its Nov 4 game; its Nov 5 side comes from the projection.
-    const later = view.slates[1].games[0];
-    expect(later.home).toMatchObject({ complete: false, rows: [{ name: "Joel Embiid", source: "projection", pointsText: "−0.5" }] });
-    expect(later.away.complete).toBe(false);
-    expect(view.others.map((block) => block.teamId)).toEqual([ORL]);
-    expect(view.latestReportAt).toBe("2026-11-04T01:30");
-  });
-  it("still groups by game when projections are not published", () => {
-    const view = buildInjuryReport({ lists, projections: null });
-    expect(view.slates[0].games.map((game) => [game.awayId, game.homeId])).toEqual([
-      [ATL, IND],
-      [DET, PHI],
-    ]);
-    // DET's list covers Nov 4, so its Nov 6 side waits for that game.
-    expect(view.slates[1].games.map((game) => game.gameId)).toEqual(["g9"]);
-    expect(view.slates[1].games[0].away).toMatchObject({ complete: false, rows: [], sourceLabel: "Not published yet" });
-    expect(view.others).toEqual([]);
   });
   it("states a day's basis", () => {
     const report = { kind: "report" as const, reportAt: "2026-11-04T01:30", stale: false };

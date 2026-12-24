@@ -3,13 +3,26 @@ import { SiteLink } from "@/components/layout/SiteLink";
 import { PageStamp } from "@/components/live/FreshnessGuard";
 import { TeamLogo } from "@/components/live/TeamLogo";
 import { Ticker } from "@/components/live/Ticker";
+import { StandingsSwitch } from "@/components/teams/StandingsSwitch";
+import { Key } from "@/components/ui/Key";
+import { Note } from "@/components/ui/Note";
+import { SectionHead } from "@/components/ui/SectionHead";
+import { TextLink } from "@/components/ui/TextLink";
+import { ELO_AVERAGE } from "@/lib/elo/scale";
 import { getLiveState, getSeasonGames } from "@/lib/live-data/published";
 import type { Conference } from "@/lib/season/types";
 import { formatChance } from "@/lib/utils/format";
-import { ELO_AVERAGE } from "@/lib/elo/scale";
-import { oddsRows } from "@/lib/view/odds";
-import { formatRatingInline } from "@/lib/view/rating-format";
-import { conferenceOrder, formatRecord, ordinal } from "@/lib/view/teams";
+import { formatRating } from "@/lib/view/odds";
+import { formatElo } from "@/lib/view/rating-format";
+import {
+  barShare,
+  formatGamesBehind,
+  parseStandingsFigure,
+  standings,
+  type Standings,
+  type StandingsRow,
+} from "@/lib/view/standings-page";
+import { formatRecord, ordinal, teamColor, teamHref } from "@/lib/view/teams";
 
 export const metadata: Metadata = {
   title: "NBA standings",
@@ -18,88 +31,185 @@ export const metadata: Metadata = {
   alternates: { canonical: "/teams" },
 };
 
+/** As drawn on a wide window, West at the left. Below 1024px the East comes first (v-standings.css). */
+/** East first, as phones print them; side by side, v-standings.css puts West at the left. */
 const CONFERENCES: Conference[] = ["East", "West"];
 
-export default async function TeamsPage() {
-  const [liveState, seasonGames] = await Promise.all([getLiveState(), getSeasonGames()]);
-  const rows = oddsRows(liveState, seasonGames);
+export default async function TeamsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [liveState, seasonGames, query] = await Promise.all([getLiveState(), getSeasonGames(), searchParams]);
+  const { conferences, full } = standings(liveState, seasonGames);
+  const { phase, iterations } = liveState.forecast;
+  const exact = phase !== "regular-season";
   return (
     <>
       <Ticker />
       <PageStamp generatedAt={liveState.generatedAt} />
-      <main className="pp-container pb-4 pt-7 sm:pt-11">
-        <header className="mb-12 sm:mb-[60px]">
-          <h1 className="headline text-32 sm:text-46">Standings</h1>
-          <p className="mt-2.5 max-w-2xl text-15 text-ink-2 text-pretty">
-            {/* One string: Safari leaves a gap between the year and a period set in a text node of its own. */}
-            {`${liveState.seasonLabel}. Each conference in order of record, with every team's 548 rating and its chances to make the playoffs and win the title. ${ELO_AVERAGE} is an average team; in parentheses, the same rating in points per game, then its rank. Pick a team for its schedule, odds and injuries.`}{" "}
-            <SiteLink href="/rankings" className="pp-link whitespace-nowrap">All 30 by rating</SiteLink>
-          </p>
-        </header>
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-[72px] gap-y-14 lg:grid-cols-2">
-          {CONFERENCES.map((conference) => {
-            const order = conferenceOrder(liveState.forecast.teams, conference);
-            const teams = order.map((team) => rows.find((row) => row.teamId === team.teamId)!);
-            return (
-              <section key={conference} aria-labelledby={`conference-${conference}`} className="min-w-0">
-                <div className="sh mb-0">
-                  <h2 id={`conference-${conference}`}>{conference}ern Conference</h2>
-                </div>
-                <div aria-hidden className="ti-row border-b border-ink pb-2 pt-1 text-13 text-ink-2">
-                  <span className="col-span-3">By record</span>
-                  <span className="text-right">Playoffs</span>
-                  <span className="text-right">Title</span>
+      <main className="pp-container">
+        <StandingsSwitch initial={parseStandingsFigure(query.show)}>
+          <div className="st-pic">
+            {CONFERENCES.map((conference) => (
+              <section key={conference} aria-labelledby={`st-${conference}`} className="st-conf" data-side={conference}>
+                <div className="st-head">
+                  <h2 id={`st-${conference}`}>{conference}</h2>
+                  <p className="st-what">
+                    <span data-figure="playoffs">Chance to make the playoffs</span>
+                    <span data-figure="title">{`Chance to win the title, a full bar is ${Math.round(full.title * 100)}%`}</span>
+                    <span data-figure="wins">{`Projected wins, a full bar is ${full.wins}`}</span>
+                  </p>
                 </div>
                 <ol>
-                  {teams.map((team, index) => (
-                    <li
-                      key={team.teamId}
-                      className={`border-b ${index === 5 || index === 9 ? "border-dashed border-ink-2" : "border-line"}`}
-                    >
-                      <SiteLink href={`/teams/${team.slug}`} className="group ti-row py-3 hover:bg-wash">
-                        <span className="num text-right text-15 font-bold text-ink-2">
-                          <span className="sr-only">{ordinal(index + 1)} in the {conference}: </span>
-                          {index + 1}
-                        </span>
-                        <TeamLogo teamId={team.teamId} size={28} />
-                        <span className="min-w-0">
-                          <span className="block text-[15px] font-bold leading-tight group-hover:underline group-hover:underline-offset-4 min-[360px]:text-[16px]">
-                            {team.name}
-                          </span>
-                          <span className="num mt-0.5 block text-13 text-ink-2">
-                            {/* On the narrowest phones the record gets its own line, so the rank never does. */}
-                            <span className="max-[360px]:block">{formatRecord(team.wins, team.losses)}</span>
-                            <span className="max-[360px]:sr-only"> · </span>
-                            <span className="hidden sm:inline">rating </span>
-                            <span className="whitespace-nowrap">
-                              {formatRatingInline(team.rating)} · #{team.ratingRank}
-                            </span>
-                          </span>
-                        </span>
-                        <span className={`num text-right text-15 ${team.makePlayoffs >= 0.5 ? "font-bold" : ""}`}>
-                          <span className="sr-only">, playoff chance </span>
-                          {formatChance(team.makePlayoffs)}
-                        </span>
-                        <span className={`num text-right text-15 ${team.champion >= 0.5 ? "font-bold" : ""}`}>
-                          <span className="sr-only">, title chance </span>
-                          {formatChance(team.champion)}
-                        </span>
-                      </SiteLink>
-                    </li>
+                  {conferences[conference].map((row) => (
+                    <Row key={row.teamId} row={row} full={full} exact={exact} />
                   ))}
                 </ol>
               </section>
-            );
-          })}
-        </div>
-        <p className="mt-6 max-w-3xl text-13 text-ink-2">
-          Order by record today (win percentage, then wins); the dashed lines fall after sixth and tenth. The NBA&apos;s
-          tiebreakers decide seeds in the simulation, so a tied team&apos;s place here can differ from its seed. Playoff
-          chance includes winning through the play-in. Odds from {liveState.forecast.iterations.toLocaleString("en-US")}{" "}
-          simulations; midseason playoff odds are not claimed to be well calibrated, and no skill is claimed for title
-          odds. <SiteLink href="/odds" className="pp-link">Every team&apos;s odds</SiteLink>
-        </p>
+            ))}
+          </div>
+          <div className="st-foot">
+            <p className="v-note">
+              {`In order of record today. Places 1 to 6 go straight to the playoffs, 7 to 10 to the play-in. From ${iterations.toLocaleString("en-US")} simulations; midseason odds are not claimed to be well calibrated, and no skill is claimed for title odds.`}{" "}
+              <span className="v-narrow st-inline">Marks are the last ten games: solid, won.</span>
+            </p>
+            <div className="v-wide">
+              <Key items={[{ label: "Last ten" }, { mark: "won", label: "Won" }, { mark: "lost", label: "Lost" }]} />
+            </div>
+          </div>
+        </StandingsSwitch>
+
+        <section className="v-sec" aria-labelledby="in-numbers">
+          <SectionHead
+            id="in-numbers"
+            title="In numbers"
+            right={<TextLink href="/rankings">All 30 by rating</TextLink>}
+          />
+          <div className="st-tables">
+            {CONFERENCES.map((conference) => (
+              <NumbersTable key={conference} conference={conference} rows={conferences[conference]} exact={exact} />
+            ))}
+          </div>
+          <Note>
+            {`${liveState.seasonLabel}. Rating is the 548 rating: ${ELO_AVERAGE} is an average team, Points says the same in points per game, and Rank is the place among all 30. Level records are ordered by wins, then by rating; the NBA's tiebreakers decide seeds in the simulation, so a tied team's place here can differ from its seed. The chance to make the playoffs includes winning through the play-in.`}{" "}
+            <SiteLink href="/odds">Every team&apos;s odds</SiteLink>
+          </Note>
+        </section>
       </main>
     </>
+  );
+}
+
+function Row({ row, full, exact }: { row: StandingsRow; full: Standings["full"]; exact: boolean }) {
+  const { place, last } = row;
+  const won = last.filter(Boolean).length;
+  const width = {
+    "--st-playoffs": `${barShare(row.makePlayoffs, full.playoffs, exact)}%`,
+    "--st-title": `${barShare(row.champion, full.title, exact)}%`,
+    "--st-wins": `${barShare(row.projectedWins, full.wins, exact)}%`,
+    background: teamColor(row.teamId),
+  } as React.CSSProperties;
+  return (
+    <li className="st-row" data-cut={place === 7 || place === 11 ? "" : undefined}>
+      <SiteLink href={teamHref(row.teamId)} className="v-go st-go">
+        <span className="st-place">
+          <span aria-hidden>{place}</span>
+          <span className="sr-only">{`${ordinal(place)} in the ${row.conference}: `}</span>
+        </span>
+        <span className="st-logo">
+          <TeamLogo teamId={row.teamId} size={48} />
+        </span>
+        <span className="st-team">
+          <b>{row.shortName}</b>
+          <span className="st-record">
+            {formatRecord(row.wins, row.losses)}
+            {last.length > 0 ? (
+              <>
+                <span aria-hidden className="st-last">
+                  {last.map((win, index) => (
+                    <i key={index} data-lost={win ? undefined : ""} />
+                  ))}
+                </span>
+                <span className="sr-only">{`, won ${won} of the last ${last.length}`}</span>
+              </>
+            ) : null}
+          </span>
+        </span>
+        <span aria-hidden className="st-bar">
+          <i style={width} />
+        </span>
+        <b className="st-value v-num">
+          <span data-figure="playoffs">
+            <span className="sr-only">, playoff chance </span>
+            {formatChance(row.makePlayoffs, { exact })}
+          </span>
+          <span data-figure="title">
+            <span className="sr-only">, title chance </span>
+            {formatChance(row.champion, { exact })}
+          </span>
+          <span data-figure="wins">
+            <span className="sr-only">, projected wins </span>
+            {Math.round(row.projectedWins)}
+          </span>
+        </b>
+      </SiteLink>
+    </li>
+  );
+}
+
+/** The same thirty teams as figures: every column at once, for reading rather than for the eye. */
+function NumbersTable({ conference, rows, exact }: { conference: Conference; rows: StandingsRow[]; exact: boolean }) {
+  return (
+    <table className="v-table st-table" data-side={conference}>
+      <caption className="sr-only">{`${conference}ern Conference in figures`}</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="v-left st-num">
+            <span className="sr-only">Place</span>
+          </th>
+          <th scope="col" className="v-left">{conference}</th>
+          <th scope="col" className="st-from-640">Record</th>
+          <th scope="col" className="st-from-640">
+            <abbr title="Games behind">GB</abbr>
+          </th>
+          <th scope="col">Rating</th>
+          <th scope="col" className="st-from-640">Points</th>
+          <th scope="col" className="st-from-640">Rank</th>
+          <th scope="col">Playoffs</th>
+          <th scope="col">Title</th>
+          <th scope="col" className="st-from-380">Wins</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const behind = formatGamesBehind(row.behind);
+          return (
+            <tr key={row.teamId} data-cut={row.place === 7 || row.place === 11 ? "" : undefined}>
+              <td className="v-left v-gray">{row.place}</td>
+              <th scope="row" className="v-left">
+                <SiteLink href={teamHref(row.teamId)} className="st-name">
+                  {row.shortName}
+                </SiteLink>
+                <span className="st-under">
+                  {`${formatRecord(row.wins, row.losses)}${row.behind > 0 ? `, ${behind} back` : ""}`}
+                </span>
+              </th>
+              <td className="st-from-640">{formatRecord(row.wins, row.losses)}</td>
+              <td className="st-from-640">{behind}</td>
+              <td>
+                {formatElo(row.rating)}
+                <span className="st-under">{`${formatRating(row.rating)}, #${row.ratingRank}`}</span>
+              </td>
+              <td className="st-from-640">{formatRating(row.rating)}</td>
+              <td className="st-from-640">{row.ratingRank}</td>
+              <td>{formatChance(row.makePlayoffs, { exact })}</td>
+              <td>{formatChance(row.champion, { exact })}</td>
+              <td className="st-from-380">{Math.round(row.projectedWins)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   );
 }

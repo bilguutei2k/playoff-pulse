@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
 import type { SeasonGame } from "@/lib/season/types";
-import { oddsMoves } from "@/lib/view/odds-moves";
+import { oddsMoves, moveResult } from "@/lib/view/odds-moves";
 
 const ids = ["1", "2", "3", "4", "5", "6", "7", "8"];
 
@@ -132,5 +132,18 @@ describe("odds moves before the latest slate's first final", () => {
   it("is absent when the slate before moved nobody a point", () => {
     const flat = [rows[0], rows[0].map((value) => value + 0.004), rows[0]];
     expect(oddsMoves(history(flat), [])).toBeNull();
+  });
+});
+
+describe("moveResult", () => {
+  const game = { opponentId: "2", won: true, teamScore: 113, opponentScore: 106 } as Parameters<typeof moveResult>[0];
+
+  it("says the result with the winner's points first", () => {
+    expect(moveResult(game)).toBe("beat the Celtics 113–106");
+    expect(moveResult({ ...game!, won: false, teamScore: 99, opponentScore: 128 })).toBe("lost to the Celtics 128–99");
+  });
+
+  it("says so when the team had no final", () => {
+    expect(moveResult(null)).toBe("no game finished");
   });
 });

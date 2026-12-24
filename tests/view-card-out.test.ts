@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { LiveReport } from "@/lib/season/live-reports";
 import type { AbsenceDriver } from "@/lib/season/types";
-import { CARD_OUT_CHARS, cardOutKey, cardOutNames, cardOutSide } from "@/lib/view/card-out";
-import { absenceSides, type AbsenceSide } from "@/lib/view/injuries";
+import { CARD_OUT_CHARS, cardOutSide } from "@/lib/view/card-out";
+import { absenceSides } from "@/lib/view/injuries";
 
 const IND = "11";
 const ATL = "1";
@@ -83,8 +83,6 @@ describe("card out names", () => {
     const result = sides([], [driver("Jalen Johnson", "O", 0.04)]);
     expect(cardOutSide(result.home)).toBeNull();
     expect(cardOutSide(result.away)).toBeNull();
-    expect(cardOutNames(result)).toEqual({});
-    expect(cardOutNames(null)).toEqual({});
   });
 
   it("names only stored drivers on a seal rebuilt from its report, counting the rebuilt rest", () => {
@@ -111,12 +109,10 @@ describe("card out names", () => {
     expect(home.more).toBe(3);
   });
 
-  it("keys both sides by code and builds the key above the cards", () => {
+  it("carries each side's code and the letter of a player who is not surely out", () => {
     const result = sides([driver("Anthony Edwards", "Q", 3)], [driver("Jalen Johnson", "O", 2)]);
-    expect(Object.keys(cardOutNames(result)).sort()).toEqual(["ATL", "IND"]);
-    expect(cardOutKey([{ absences: result }, { absences: null }])).toEqual({ any: true, statuses: ["Q"] });
-    expect(cardOutKey([{ absences: null }])).toEqual({ any: false, statuses: [] });
-    const side: AbsenceSide = { ...result.home, points: 0 };
-    expect(cardOutKey([{ absences: { home: side, away: { ...result.away, points: 0 } } }]).any).toBe(false);
+    expect(cardOutSide(result.home)).toMatchObject({ code: "IND", names: [{ name: "Edwards", status: "Q" }] });
+    expect(cardOutSide(result.away)).toMatchObject({ code: "ATL", names: [{ name: "Johnson", status: null }] });
+    expect(cardOutSide({ ...result.home, points: 0 })).toBeNull();
   });
 });

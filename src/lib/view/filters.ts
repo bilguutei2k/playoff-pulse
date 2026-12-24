@@ -1,4 +1,4 @@
-// Filter state the injuries and players pages keep in the URL, so a view can be shared
+// Filter state the injuries page keeps in the URL, so a view can be shared
 // and Back restores the previous one. The server render does not read the query (a
 // filter change stays client-side), so the server renders the defaults and the client
 // applies the URL after hydration (src/components/live/useQueryState.ts). Parsing is
@@ -21,7 +21,6 @@ export const STATUS_SLUGS: Record<StatusFilterKey, string> = {
 };
 
 const STATUS_KEYS = Object.keys(STATUS_SLUGS) as StatusFilterKey[];
-const QUERY_MAX_LENGTH = 40;
 
 function teamIdFor(code: string | null, teams: ReadonlyArray<TeamOption>): string | null {
   if (!code) return null;
@@ -65,52 +64,4 @@ export function serializeInjuriesQuery(query: InjuriesQuery, teams: ReadonlyArra
 /** "/injuries?team=DET": the injuries page with one team preselected. */
 export function injuriesHref(teamId: string): string {
   return `/injuries?team=${encodeURIComponent(teamDisplay(teamId).code)}`;
-}
-
-// ---------------------------------------------------------------------------
-// Players: search, minimum minutes, team and sort.
-
-export type PlayersQuery = { q: string; min: number; team: string; sort: string; desc: boolean };
-
-export type PlayersQueryOptions = {
-  sortKeys: ReadonlyArray<string>;
-  minutes: ReadonlyArray<number>;
-  teams: ReadonlyArray<TeamOption>;
-  /** The direction a column sorts by when first chosen; "dir" is written only when it differs. */
-  defaultDescending: (key: string) => boolean;
-};
-
-export function parsePlayersQuery(search: string, defaults: PlayersQuery, options: PlayersQueryOptions): PlayersQuery {
-  const params = new URLSearchParams(search);
-  const q = (params.get("q") ?? "").trim().slice(0, QUERY_MAX_LENGTH);
-  const min = Number(params.get("min"));
-  const sortParam = params.get("sort");
-  const sort = sortParam !== null && options.sortKeys.includes(sortParam) ? sortParam : defaults.sort;
-  const dir = params.get("dir");
-  let desc: boolean;
-  if (dir === "asc" || dir === "desc") desc = dir === "desc";
-  else if (sort !== defaults.sort) desc = options.defaultDescending(sort);
-  else desc = defaults.desc;
-  return {
-    q: q || defaults.q,
-    min: params.has("min") && options.minutes.includes(min) ? min : defaults.min,
-    team: teamIdFor(params.get("team"), options.teams) ?? defaults.team,
-    sort,
-    desc,
-  };
-}
-
-export function serializePlayersQuery(query: PlayersQuery, defaults: PlayersQuery, options: PlayersQueryOptions): string {
-  const params = new URLSearchParams();
-  const q = query.q.trim();
-  if (q) params.set("q", q.slice(0, QUERY_MAX_LENGTH));
-  if (query.min !== defaults.min) params.set("min", String(query.min));
-  const code = query.team === "all" ? null : teamCodeFor(query.team, options.teams);
-  if (code) params.set("team", code);
-  if (query.sort !== defaults.sort || query.desc !== defaults.desc) {
-    params.set("sort", query.sort);
-    const implied = query.sort === defaults.sort ? defaults.desc : options.defaultDescending(query.sort);
-    if (query.desc !== implied) params.set("dir", query.desc ? "desc" : "asc");
-  }
-  return withQuestionMark(params);
 }

@@ -1,0 +1,58 @@
+/*
+ * v-misc.css: /about, the 404 and the error pages, and whatever belongs to no other area,
+ * as drawn in v13. Class prefix: .misc-. Tokens from base.css, shared parts from
+ * v-parts.css; nothing here restyles a v- class.
+ */
+
+@layer components {
+  /* ---- The 404 and the error pages: the ways on (src/components/layout/WaysOn.tsx) ------- */
+
+  .misc-ways {
+    border-top: 1px solid var(--color-ink);
+    margin-top: 40px;
+    padding-top: 10px;
+  }
+
+  .misc-way {
+    align-items: baseline;
+    display: grid;
+    gap: 0 14px;
+    grid-template-columns: 96px minmax(0, 1fr);
+    line-height: 1.35;
+    padding: 12px 0;
+  }
+
+  .misc-way > b {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  /* A button that ends a sentence keeps the sentence's size. */
+  .misc-retry {
+    font-size: inherit;
+  }
+
+  .misc-home {
+    margin-top: 40px;
+  }
+
+  @media (min-width: 640px) {
+    .misc-way {
+      grid-template-columns: 132px minmax(0, 1fr);
+    }
+
+    .misc-way > b {
+      font-size: var(--fs-figure);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .misc-ways {
+      display: grid;
+      gap: 0 48px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 72px;
+      padding-top: 16px;
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 /**
- * A thin white bar across the top of the masthead while an internal navigation is
+ * A thin ink bar across the window's top edge while an internal navigation is
  * under way (NAV-16), instead of `loading.tsx` boundaries, which would turn a real 404
  * into a soft one. Mounted once in the root layout, first inside <body>. Decorative:
  * Next's route announcer tells screen readers about the new page.

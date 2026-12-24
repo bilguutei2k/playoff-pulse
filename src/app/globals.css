@@ -2,23 +2,28 @@
 
 /*
  * Site styles, split by area under ./styles. The order below is the cascade order;
- * keep it. base and shared are frozen; each other partial belongs to one area.
+ * keep it. base, shared, chrome, ticker, search, v-parts and v-charts are the shell's
+ * and the shared parts'; archive is the frozen 2026 pages'. Every other partial belongs to one
+ * area, and each of its classes carries that area's prefix.
  */
 @import "./styles/base.css";
 @import "./styles/shared.css";
 @import "./styles/chrome.css";
 @import "./styles/ticker.css";
-@import "./styles/front.css";
-@import "./styles/day.css";
-@import "./styles/card.css";
-@import "./styles/game.css";
-@import "./styles/odds.css";
-@import "./styles/teams.css";
-@import "./styles/ratings.css";
-@import "./styles/players.css";
-@import "./styles/record.css";
-@import "./styles/method.css";
-@import "./styles/top20.css";
 @import "./styles/archive.css";
 @import "./styles/search.css";
-@import "./styles/touch.css";
+@import "./styles/v-parts.css";
+@import "./styles/v-charts.css";
+@import "./styles/v-front.css";
+@import "./styles/v-games.css";
+@import "./styles/v-game.css";
+@import "./styles/v-rankings.css";
+@import "./styles/v-odds.css";
+@import "./styles/v-standings.css";
+@import "./styles/v-team.css";
+@import "./styles/v-players.css";
+@import "./styles/v-injuries.css";
+@import "./styles/v-record.css";
+@import "./styles/v-method.css";
+@import "./styles/v-misc.css";
+@import "./styles/output.css";

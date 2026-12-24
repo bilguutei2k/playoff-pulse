@@ -1,0 +1,1295 @@
+/*
+ * v-players.css: /players and /players/[athleteId], as drawn in v13. Class prefix: .ply-. Tokens from base.css,
+ * shared parts from v-parts.css; nothing here restyles a v- class.
+ */
+
+@layer components {
+  /* ---- The player shown, in one line above the map ---------------------------------------- */
+
+  /* One height for every player, so pointing at the map never moves it. */
+  .ply-line {
+    padding: 22px 0 16px;
+  }
+
+  .ply-who {
+    align-items: center;
+    display: flex;
+    gap: 12px;
+  }
+
+  .ply-who > :is(img, span:first-child:not(:last-child)) {
+    flex: none;
+  }
+
+  .ply-who > img {
+    height: 40px;
+    width: 40px;
+  }
+
+  .ply-who > span:last-child {
+    min-width: 0;
+  }
+
+  .ply-who-name {
+    display: block;
+    font-size: clamp(17px, 5.65vw, 22px);
+    font-weight: 800;
+    line-height: 25px;
+    white-space: nowrap;
+  }
+
+  .ply-who-team {
+    color: var(--color-ink-2);
+    display: inline-block;
+    line-height: 20px;
+    margin-top: 3px;
+    position: relative;
+  }
+
+  .ply-who-team::after {
+    content: "";
+    inset: -3px -6px -11px;
+    position: absolute;
+  }
+
+  .ply-who-name:hover,
+  .ply-who-team:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  .ply-figs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 16px 0 30px;
+  }
+
+  .ply-figs > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .ply-figs dt {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .ply-figs dd {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .ply-figs-none {
+    grid-column: span 2;
+  }
+
+  .ply-wide {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .ply-line {
+      align-items: end;
+      column-gap: 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      padding: 26px 0 20px;
+    }
+
+    .ply-who {
+      gap: 16px;
+      grid-column: 1 / -1;
+      margin-bottom: 20px;
+    }
+
+    .ply-who-name {
+      font-size: 26px;
+      line-height: 30px;
+    }
+
+    .ply-figs {
+      grid-template-columns: 97px 97px minmax(0, 1fr);
+      margin: 0;
+    }
+
+    .ply-figs dt {
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .ply-figs dd {
+      font-size: 24px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ply-line {
+      border-top: 1px solid var(--color-ink);
+      grid-template-columns: minmax(0, 330px) minmax(0, 1fr) 260px;
+      margin-top: 44px;
+      padding: 32px 0 22px;
+    }
+
+    .ply-who {
+      align-self: center;
+      gap: 14px;
+      grid-column: auto;
+      margin: 0;
+    }
+
+    .ply-who > img {
+      height: 48px;
+      width: 48px;
+    }
+
+    .ply-who-name {
+      font-size: 21px;
+    }
+
+    .ply-figs {
+      grid-template-columns: 104px 128px minmax(0, 1fr);
+    }
+
+    .ply-figs dd {
+      font-size: 26px;
+    }
+
+    .ply-wide:not(.ply-figs-none *) {
+      display: inline;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .ply-line {
+      /* The bars give way first, then the name: the three figures need their 378px. */
+      grid-template-columns: minmax(330px, 420px) minmax(378px, 1fr) minmax(0, 400px);
+    }
+
+    .ply-who {
+      gap: 18px;
+    }
+
+    .ply-who-name {
+      font-size: 26px;
+    }
+
+    .ply-figs {
+      grid-template-columns: 124px 154px minmax(0, 1fr);
+    }
+
+    .ply-figs-none .ply-wide {
+      display: inline;
+    }
+
+    .ply-tight {
+      display: none;
+    }
+  }
+
+  /* ---- A season as bars -------------------------------------------------------------------- */
+
+  /*
+   * --n games, each at most --pitch wide and sharing the width when there are more; the bar
+   * takes 68% of its place, 3px at the least. The box is only as wide as its bars, so a share
+   * of it is a game.
+   */
+  .ply-season {
+    --pitch: 11.4px;
+    --tall: 44px;
+    min-width: 0;
+  }
+
+  .ply-season[data-size="row"] {
+    --tall: 64px;
+  }
+
+  .ply-bars {
+    --place: calc(100% / var(--n, 1));
+    --bar: max(3px, calc(var(--place) * 0.68));
+    align-items: flex-end;
+    cursor: crosshair;
+    display: flex;
+    height: var(--tall);
+    max-width: calc(var(--n, 1) * var(--pitch));
+    position: relative;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* As far as a finger needs, above the bars and over the words under them. */
+  .ply-bars::before {
+    content: "";
+    inset: -18px 0 -20px;
+    position: absolute;
+  }
+
+  .ply-bars > i {
+    background: var(--color-ink);
+    flex: none;
+    margin-right: calc(var(--place) - var(--bar));
+    min-height: 2px;
+    width: var(--bar);
+  }
+
+  .ply-bars > .ply-missed {
+    aspect-ratio: 1;
+    background: none;
+    box-shadow: inset 0 0 0 1.25px #a0a0a0;
+  }
+
+  .ply-bars[data-pointing] > i:not([data-on]) {
+    opacity: 0.28;
+  }
+
+  .ply-best {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 16px;
+    margin-bottom: 2px;
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  .ply-bars:has(> .v-point-range:focus-visible) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
+  }
+
+  .ply-season-note {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 18px;
+    margin-top: 6px;
+    min-height: 18px;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 640px) {
+    .ply-season {
+      --pitch: 12.9px;
+      --tall: 46px;
+    }
+
+    .ply-season[data-size="row"] {
+      --pitch: 25px;
+      --tall: 92px;
+    }
+  }
+
+  /* ---- The scoring map ----------------------------------------------------------------------- */
+
+  /*
+   * One set of measures a layout. The same numbers are MAP_SPECS in lib/view/player-map.ts,
+   * which settles where the names go; tests/player-map.test.ts holds the two together.
+   */
+  .ply-map {
+    --map-height: 400px;
+    --map-left: 34px;
+    --map-right: 26px;
+    --map-top: 24px;
+    --map-bottom: 30px;
+    --dot: 1.8px;
+    --grow: 2.8px;
+    --ring: 3px;
+    --curves: 13px;
+    --name: 12px;
+    --code: 10.5px;
+    --logo: 16px;
+    background: var(--color-track);
+    cursor: crosshair;
+    height: var(--map-height);
+    overflow: hidden;
+    position: relative;
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  @container (width >= 640px) {
+    .ply-map {
+      --map-height: 540px;
+      --map-left: 56px;
+      --map-right: 48px;
+      --map-top: 36px;
+      --map-bottom: 44px;
+      --dot: 2.4px;
+      --grow: 4.2px;
+      --ring: 4px;
+      --curves: 17px;
+      --name: 13px;
+      --code: 11.5px;
+      --logo: 18px;
+    }
+  }
+
+  @container (width >= 1024px) {
+    .ply-map {
+      --map-height: 620px;
+      --map-left: 66px;
+      --map-right: 64px;
+      --map-top: 40px;
+      --map-bottom: 50px;
+      --dot: 2.7px;
+      --grow: 4.8px;
+      --curves: 18px;
+      --name: 14px;
+      --code: 12px;
+      --logo: 20px;
+    }
+  }
+
+  @container (width >= 1280px) {
+    .ply-map {
+      --map-height: 700px;
+      --map-left: 76px;
+      --map-right: 84px;
+      --map-top: 44px;
+      --map-bottom: 56px;
+      --dot: 3px;
+      --grow: 5.4px;
+      --name: 15px;
+      --code: 13px;
+      --logo: 21px;
+    }
+  }
+
+  .ply-map:has(> .v-point-range:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: -3px;
+  }
+
+  .ply-plot {
+    inset: var(--map-top) var(--map-right) var(--map-bottom) var(--map-left);
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .ply-curves,
+  .ply-dots {
+    display: block;
+    height: 100%;
+    inset: 0;
+    overflow: visible;
+    position: absolute;
+    width: 100%;
+  }
+
+  .ply-curves > path {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 1.5px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  /*
+   * --m: what his minutes add to the dot. The ground shows round it, so dots that touch stay
+   * apart. The circles stand in an svg as large as the plot, at shares of it.
+   */
+  .ply-dot {
+    fill: #9a9a9a;
+    r: calc(var(--dot) + var(--m) * var(--grow));
+    stroke: var(--color-track);
+    stroke-width: 0.8px;
+  }
+
+  .ply-dot-off {
+    fill: #c4c4c4;
+  }
+
+  .ply-dot-on {
+    fill: var(--color-ink);
+  }
+
+  .ply-name {
+    align-items: baseline;
+    display: flex;
+    font-size: var(--name);
+    font-weight: 700;
+    gap: 4px;
+    height: var(--logo);
+    line-height: var(--logo);
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  /* From a name that stands off to its dot. */
+  .ply-lead {
+    background: var(--color-ink);
+    margin-left: -0.5px;
+    position: absolute;
+    width: 1px;
+  }
+
+  /* The lines to the axes pass behind the names; the upper and lower edge may touch a dot. */
+  .ply-map[data-aimed] .ply-name {
+    background: linear-gradient(var(--color-track), var(--color-track)) center / 100% calc(100% - 6px) no-repeat;
+  }
+
+  .ply-name > :is(img, span) {
+    align-self: center;
+  }
+
+  .ply-name > small {
+    color: var(--color-ink-2);
+    font-size: var(--code);
+    font-weight: 400;
+  }
+
+  .ply-name,
+  .ply-tick {
+    text-shadow:
+      0 0 2px var(--color-track),
+      0 0 2px var(--color-track),
+      0 0 3px var(--color-track),
+      0 0 3px var(--color-track);
+  }
+
+  /* The bottom has one axis, true shots; the curves are named at the top, each on its own line. */
+  .ply-tick {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    line-height: 18px;
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  .ply-tick-shots {
+    bottom: calc(6px - var(--map-bottom));
+    transform: translateX(-50%);
+  }
+
+  .ply-tick-shooting {
+    left: calc(6px - var(--map-left));
+    transform: translateY(-50%);
+  }
+
+  .ply-iso {
+    font-size: 12px;
+    line-height: 18px;
+    position: absolute;
+    top: calc(var(--curves) - 9px - var(--map-top));
+    white-space: nowrap;
+  }
+
+  .ply-iso > b {
+    background: var(--color-track);
+    display: inline-block;
+    font-weight: 700;
+    padding: 0 5px;
+    transform: translateX(-50%);
+  }
+
+  /* The number stands in the middle of its line, so its words start half its width back. */
+  .ply-iso > span {
+    margin-left: -10px;
+    position: relative;
+  }
+
+  /* The player shown: a ring round his dot, and his two figures on the axes while he is aimed at. */
+  .ply-ring {
+    fill: none;
+    r: calc(var(--dot) + var(--m) * var(--grow) + var(--ring));
+    stroke: var(--color-ink);
+    stroke-width: 1.5px;
+  }
+
+  .ply-aim-across,
+  .ply-aim-down {
+    background: var(--color-ink);
+    position: absolute;
+  }
+
+  .ply-aim-across {
+    height: 1px;
+    left: calc(-1 * var(--map-left));
+    top: var(--y);
+    width: calc(var(--x) + var(--map-left) - var(--dot) - var(--m) * var(--grow) - 5px);
+  }
+
+  .ply-aim-down {
+    bottom: calc(-1 * var(--map-bottom));
+    left: var(--x);
+    top: calc(var(--y) + var(--dot) + var(--m) * var(--grow) + 5px);
+    width: 1px;
+  }
+
+  .ply-tag {
+    background: var(--color-ink);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    padding: 5px 10px;
+    position: absolute;
+    white-space: nowrap;
+    z-index: 4;
+  }
+
+  .ply-tag-left {
+    left: calc(-1 * var(--map-left));
+    top: var(--y);
+    transform: translateY(-50%);
+  }
+
+  .ply-tag-foot {
+    bottom: calc(-1 * var(--map-bottom));
+    left: var(--x);
+    transform: translateX(-50%);
+  }
+
+  @container (width >= 640px) {
+    .ply-curves > path {
+      stroke-width: 2px;
+    }
+
+    .ply-name {
+      gap: 6px;
+    }
+
+    .ply-tick,
+    .ply-iso {
+      font-size: 13px;
+    }
+
+    .ply-iso > span {
+      margin-left: -14px;
+    }
+
+    .ply-tick-shots {
+      bottom: calc(10px - var(--map-bottom));
+    }
+
+    .ply-tick-shooting {
+      left: calc(18px - var(--map-left));
+    }
+
+    .ply-dot {
+      stroke-width: 1.2px;
+    }
+
+    .ply-ring {
+      stroke-width: 2px;
+    }
+
+    .ply-aim-across {
+      height: 1.5px;
+    }
+
+    .ply-aim-down {
+      width: 1.5px;
+    }
+  }
+
+  /* What up and right mean, under the map. */
+  .ply-axes {
+    color: var(--color-ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 13px;
+    gap: 3px 16px;
+    justify-content: space-between;
+    line-height: 18px;
+    margin-top: 12px;
+  }
+
+  .ply-axes b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .ply-axes > .v-narrow {
+    width: 100%;
+  }
+
+  /* ---- The table ------------------------------------------------------------------------------- */
+
+  /* Beside the count: the way back, the least minutes and the order. */
+  .ply-picks {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+  }
+
+  .ply-pick {
+    align-items: center;
+    display: inline-flex;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .ply-pick:hover {
+    color: var(--color-ink);
+  }
+
+  .ply-pick > svg {
+    width: 11px;
+  }
+
+  .ply-source,
+  .ply-status,
+  .ply-score,
+  .ply-stat:not(.ply-from-0, .ply-on) {
+    display: none;
+  }
+
+  .ply-table {
+    margin-top: -4px;
+  }
+
+  .ply-table :is(th, td) {
+    font-size: 14px;
+    height: 52px;
+  }
+
+  .ply-table thead th {
+    font-size: 13px;
+    height: 32px;
+  }
+
+  .ply-table .ply-stat {
+    width: 41px;
+  }
+
+  /* No room for the place on a phone: only its margin, and the number for a screen reader. */
+  .ply-table .ply-place {
+    font-size: 0;
+    width: 16px;
+  }
+
+  .ply-table .v-open-end,
+  .ply-table thead th:last-child {
+    width: 38px;
+  }
+
+  .ply-table .ply-on {
+    font-weight: 700;
+  }
+
+  .ply-table tbody .ply-score {
+    color: var(--color-ink-2);
+  }
+
+  /* Sorted by a column a phone has no room for: it stands in for assists. */
+  .ply-table[data-sorted]:not([data-sorted="0"]) .ply-gives-way {
+    display: none;
+  }
+
+  .ply-table tbody th {
+    white-space: normal;
+  }
+
+  .ply-table .v-open-btn {
+    white-space: normal;
+  }
+
+  .ply-cell {
+    align-items: center;
+    display: flex;
+    gap: 9px;
+  }
+
+  .ply-cell > img {
+    height: 28px;
+    width: 28px;
+  }
+
+  /* "Wembanyama" and "Antetokounmpo" fill the narrowest window, a logo or a color chip beside them. */
+  @media (max-width: 359px) {
+    .ply-cell {
+      gap: 7px;
+    }
+
+    .ply-table thead th {
+      font-size: 12px;
+    }
+  }
+
+  .ply-cell-words {
+    display: block;
+    line-height: 17px;
+    min-width: 0;
+  }
+
+  .ply-cell-name {
+    display: block;
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+
+  .ply-cell-long {
+    font-size: 13px;
+  }
+
+  .ply-cell-team {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: 12px;
+    font-weight: 400;
+  }
+
+  /* The opened row. */
+  .ply-table .v-open-body > td {
+    height: auto;
+    text-align: left;
+    white-space: normal;
+  }
+
+  .ply-panel {
+    padding: 14px 2px 20px;
+  }
+
+  .ply-panel-words {
+    margin-bottom: 30px;
+  }
+
+  .ply-panel-links {
+    display: flex;
+    gap: 22px;
+    margin-top: 10px;
+  }
+
+  .ply-more {
+    display: grid;
+    gap: 14px 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 20px;
+  }
+
+  .ply-more > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .ply-more dt {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .ply-more dd {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .ply-morerows {
+    align-items: baseline;
+    display: flex;
+    gap: 18px;
+    margin-top: 22px;
+  }
+
+  .ply-nobody {
+    font-size: 18px;
+    padding: 14px 0;
+  }
+
+  .ply-notes {
+    margin-top: 28px;
+  }
+
+  .ply-notes > .v-note + .v-note {
+    margin-top: 10px;
+  }
+
+  .ply-links {
+    display: inline-flex;
+    gap: 22px;
+  }
+
+  @media (min-width: 640px) {
+    .ply-table .ply-from-640 {
+      display: table-cell;
+    }
+
+    .ply-until-640 {
+      display: none !important;
+    }
+
+    .ply-table .ply-place {
+      font-size: 14px;
+      padding-right: 6px;
+      width: 52px;
+    }
+
+    .ply-table .v-open-end,
+    .ply-table thead th:last-child {
+      width: 44px;
+    }
+
+    .ply-table .ply-stat {
+      width: 9%;
+    }
+
+    .ply-table[data-sorted="640"] .ply-gives-way {
+      display: table-cell;
+    }
+
+    .ply-panel {
+      align-items: end;
+      display: grid;
+      gap: 24px 32px;
+      grid-template-columns: 200px minmax(0, 1fr);
+      padding: 24px 0 24px 30px;
+    }
+
+    .ply-panel-words {
+      margin: 0;
+    }
+
+    .ply-more {
+      grid-column: 1 / -1;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ply-source {
+      display: revert;
+    }
+
+    .ply-table :is(th, td) {
+      font-size: var(--fs-text);
+      height: 42px;
+    }
+
+    .ply-table thead th {
+      font-size: 13px;
+      height: 36px;
+    }
+
+    .ply-table .ply-place {
+      font-size: var(--fs-text);
+    }
+
+    .ply-table .ply-from-1024,
+    .ply-table .ply-status,
+    .ply-table .ply-score {
+      display: table-cell;
+    }
+
+    .ply-until-1024 {
+      display: none !important;
+    }
+
+    .ply-table[data-sorted] .ply-gives-way {
+      display: table-cell;
+    }
+
+    .ply-table .ply-stat {
+      width: 5.2%;
+    }
+
+    .ply-table .ply-status {
+      width: 104px;
+    }
+
+    .ply-table .ply-score {
+      width: 74px;
+    }
+
+    .ply-cell {
+      gap: 11px;
+    }
+
+    .ply-cell > img {
+      height: 30px;
+      width: 30px;
+    }
+
+    .ply-cell-words {
+      align-items: baseline;
+      display: flex;
+      gap: 11px;
+      white-space: nowrap;
+    }
+
+    .ply-cell-name {
+      font-size: var(--fs-text);
+    }
+
+    .ply-cell-team {
+      font-size: 13px;
+    }
+
+    .ply-cell-status {
+      display: none;
+    }
+
+    .ply-panel {
+      grid-template-columns: 218px minmax(0, 1fr);
+      padding: 26px 0 24px 71px;
+    }
+
+    .ply-notes {
+      margin-top: 40px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .ply-table .ply-from-1280 {
+      display: table-cell;
+    }
+
+    .ply-more {
+      display: none;
+    }
+
+    .ply-table .ply-stat {
+      width: 4.725%;
+    }
+
+    .ply-table .ply-status {
+      width: 116px;
+    }
+
+    .ply-table .ply-score {
+      width: 78px;
+    }
+
+    .ply-panel {
+      grid-template-columns: 257px minmax(0, 1fr);
+      column-gap: 0;
+    }
+  }
+
+  /* ---- One player, in the language of the team page ---------------------------------------------- */
+
+  .ply-empty {
+    margin-top: 28px;
+  }
+
+  .ply-back {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    margin-top: 22px;
+  }
+
+  .ply-back > a {
+    display: inline-block;
+    padding: 6px 0;
+  }
+
+  .ply-back > a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  /* --em: the name's printed width in em, so it takes the largest size that keeps it on one line. */
+  .ply-title {
+    container-type: inline-size;
+    margin-top: 8px;
+  }
+
+  .ply-title-name {
+    align-items: center;
+    display: flex;
+    gap: 14px;
+  }
+
+  .ply-title-name > img {
+    height: 50px;
+    width: 50px;
+  }
+
+  .ply-title h1 {
+    font-size: min(34px, (100cqw - 66px) / var(--em));
+    font-weight: 800;
+    line-height: 1.05;
+    white-space: nowrap;
+  }
+
+  .ply-title-note {
+    color: var(--color-ink-2);
+    line-height: 1.45;
+    margin-top: 14px;
+  }
+
+  .ply-title-team {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .ply-averages {
+    margin-top: 26px;
+  }
+
+  .ply-rest {
+    display: grid;
+    gap: 14px 10px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 28px;
+  }
+
+  .ply-rest > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .ply-rest dt {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .ply-rest dt > span {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .ply-rest dd {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .ply-now {
+    margin-top: 32px;
+  }
+
+  .ply-now a {
+    /* Room for a finger, without spreading the lines. */
+    margin: -3px 0;
+    padding: 3px 0;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .ply-idle {
+    font-size: 18px;
+    padding: 14px 0;
+  }
+
+  .ply-now:empty {
+    display: none;
+  }
+
+  /* The season across the page: taller, with its months under it. */
+  .ply-season[data-size="page"] {
+    --pitch: 32px;
+    --tall: 96px;
+    padding-top: 18px;
+  }
+
+  .ply-months {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    height: 18px;
+    line-height: 18px;
+    margin-top: 8px;
+    max-width: calc(var(--n, 1) * var(--pitch));
+    position: relative;
+  }
+
+  .ply-months > span {
+    position: absolute;
+  }
+
+  /* A score and what it is made of. */
+  .ply-numbers {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 28px;
+  }
+
+  .ply-numbers > p {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  .ply-number {
+    color: var(--color-ink);
+    display: block;
+    font-size: 42px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .ply-part {
+    font-size: 26px;
+  }
+
+  .ply-prose {
+    color: var(--color-ink-2);
+    line-height: 1.5;
+    margin-top: 18px;
+    max-width: 64ch;
+    text-wrap: pretty;
+  }
+
+  .ply-prose > p + p {
+    margin-top: 10px;
+  }
+
+  .ply-prose b,
+  .ply-prose > .ply-label {
+    color: var(--color-ink);
+  }
+
+  .ply-prose b {
+    font-weight: 700;
+  }
+
+  .ply-log :is(th, td):not(:first-child),
+  .ply-history :is(th, td):not(:first-child) {
+    padding-left: 16px;
+  }
+
+  .ply-log tbody tr:hover > *,
+  .ply-history tbody tr:hover > * {
+    background: var(--color-wash);
+  }
+
+  /* A finger gets the whole height of the row. */
+  .ply-date {
+    position: relative;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .ply-date::after {
+    content: "";
+    inset: -11px -6px;
+    position: absolute;
+  }
+
+  .ply-date:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .ply-weekday {
+    display: none;
+  }
+
+  .ply-for {
+    margin-right: 8px;
+  }
+
+  .ply-at {
+    display: inline-block;
+    width: 18px;
+  }
+
+  .ply-history .ply-reason {
+    max-width: 340px;
+    min-width: 220px;
+    white-space: normal;
+  }
+
+  @media (min-width: 640px) {
+    .ply-title {
+      margin-top: 14px;
+    }
+
+    .ply-title-name {
+      gap: 20px;
+    }
+
+    .ply-title-name > img {
+      height: 56px;
+      width: 56px;
+    }
+
+    .ply-title h1 {
+      font-size: min(56px, (100cqw - 80px) / var(--em));
+      line-height: 1;
+    }
+
+    .ply-title-note {
+      font-size: var(--fs-lead);
+    }
+
+    .ply-averages {
+      margin-top: 36px;
+    }
+
+    .ply-rest {
+      grid-template-columns: repeat(7, minmax(0, auto));
+      justify-content: space-between;
+    }
+
+    .ply-season[data-size="page"] {
+      --pitch: 40px;
+      --tall: 150px;
+    }
+
+    .ply-weekday {
+      display: inline;
+    }
+  }
+
+  /* The percent sign needs more than a fifth of the row until there is room. */
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .ply-averages > dl {
+      column-gap: 20px;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+    }
+
+    .ply-averages dd {
+      font-size: clamp(40px, 6.25vw, 48px);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .ply-title-in {
+      align-items: flex-end;
+      display: flex;
+      gap: 32px;
+      justify-content: space-between;
+    }
+
+    .ply-title-name {
+      gap: 24px;
+    }
+
+    /* 340: the logo, its gap, the lines at the right and the room before them. */
+    .ply-title h1 {
+      font-size: min(76px, (100cqw - 340px) / var(--em));
+    }
+
+    .ply-title-note {
+      flex: none;
+      margin-top: 0;
+      padding-bottom: 3px;
+      text-align: right;
+    }
+
+    .ply-averages {
+      margin-top: 46px;
+    }
+
+    .ply-rest {
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      margin-top: 36px;
+    }
+
+    .ply-rest dt {
+      font-size: 13px;
+      line-height: 18px;
+    }
+
+    .ply-rest dd {
+      font-size: 26px;
+    }
+
+    .ply-number {
+      font-size: 54px;
+    }
+  }
+}

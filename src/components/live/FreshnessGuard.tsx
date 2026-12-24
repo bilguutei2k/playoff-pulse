@@ -20,7 +20,7 @@ const ARCHIVE_PATHS = ["/retrospective", "/snapshot", "/evidence", "/methodology
 // A tiny shared store. The layout is not re-rendered on client navigation, so its stamp
 // can be older than the page below it; a page that renders <PageStamp> says which state
 // it actually shows (or, with null, that it shows no live data). The guard publishes its
-// verdict here too, so the masthead chip turns amber on the same rule as the notice.
+// verdict here too, so the masthead's age turns into a warning on the same rule as the notice.
 
 type Snapshot = { page: { path: string; generatedAt: string | null } | null; notice: NoticeKind | null };
 let snapshot: Snapshot = { page: null, notice: null };
@@ -175,27 +175,27 @@ export function FreshnessGuard({ generatedAt }: { generatedAt: string; delivery:
   const ageMs = now - Date.parse(watched);
   const age = Number.isFinite(ageMs) ? formatAgeShort(ageMs) : null;
   const reload = (
-    <button type="button" className="pp-link inline-flex min-h-11 items-center font-semibold sm:min-h-0" onClick={() => window.location.reload()}>
+    <button type="button" className="v-link" onClick={() => window.location.reload()}>
       Reload the page
     </button>
   );
   return (
-    <div className="pp-container pt-4">
-      <p role="status" className="notice text-[13.5px]">
+    <div className="pp-container">
+      <p role="status" className="fresh">
         {notice === "behind" ? <>A newer update is out, but this page has not loaded it. {reload}</> : null}
         {notice === "stale" ? (
-          <>
+          <span>
             Updates are running late{age ? <>: the last one was <b>{age}</b></> : null}. Scores, injuries and odds may be behind
             until the next one.
-          </>
+          </span>
         ) : null}
         {notice === "stored" ? STORED_NOTICE : null}
         {notice === "unverified" ? (
           <>
             {age ? (
-              <>
+              <span>
                 This page was last updated <b>{age}</b>, and we could not check for a newer update.
-              </>
+              </span>
             ) : (
               "We could not check whether this page is up to date."
             )}{" "}

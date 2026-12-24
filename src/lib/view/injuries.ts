@@ -7,7 +7,7 @@
 import type { StatusCode } from "@/lib/season/availability";
 import type { LiveReport } from "@/lib/season/live-reports";
 import type { GameForecastView } from "@/lib/season/slate";
-import { displayName, nameKey, surname } from "@/lib/utils/injuries";
+import { displayName, nameKey } from "@/lib/utils/injuries";
 import { teamDisplay } from "@/lib/view/teams";
 
 export type AbsencePlayer = {
@@ -161,56 +161,6 @@ export function absenceSides(input: {
   };
 }
 
-/** Players named on a card per side, at most. */
-export const CARD_NAMED = 3;
-
-const CARD_WORDS: Record<string, string> = { O: "out", D: "doubtful", Q: "questionable" };
-
-/** Out, doubtful, questionable, or counted out because he missed the last game. */
-function injured(player: AbsencePlayer): boolean {
-  return player.status === null || player.status in CARD_WORDS;
-}
-
-function cardWord(player: AbsencePlayer): string {
-  return player.status === null ? "missed last game" : CARD_WORDS[player.status];
-}
-
-/**
- * A card's injury line for one side, "IND −12.2: Haliburton, Siakam, Nembhard out +7 more":
- * the three largest out, doubtful or questionable players by points, then how many more
- * are listed at those statuses. Probable and available players are never named. Null for
- * a side whose absences move the line by less than `threshold` points.
- */
-export function cardInjuryLine(side: AbsenceSide, threshold = 1): string | null {
-  const code = teamDisplay(side.teamId).code;
-  if (side.filing === "unfiled-nobody" && side.points < threshold) {
-    return `${code}: report not filed, nobody counted`;
-  }
-  if (side.points < threshold) return null;
-  const listed = side.players.filter(injured);
-  const named = listed.filter((player) => player.points !== null).slice(0, CARD_NAMED);
-  const more = listed.length - named.length;
-  const words = named.map(cardWord);
-  const names =
-    named.length > 0 && words.every((word) => word === words[0])
-      ? `${named.map((player) => surname(player.name)).join(", ")} ${words[0]}`
-      : named.map((player, index) => `${surname(player.name)} ${words[index]}`).join(", ");
-  let body: string;
-  if (named.length > 0) body = more > 0 ? `${names} +${more} more` : names;
-  else if (more > 0) body = `${more} listed`;
-  else body = "probable or available players only";
-  const filing = side.filing === "unfiled-counted" ? " (report not filed)" : "";
-  return `${code} −${side.points.toFixed(1)}${filing}: ${body}`;
-}
-
-/** Both sides' card lines, away first; null for a number without the injury term. */
-export function cardInjuryLines(sides: AbsenceSides | null, threshold = 1): string[] | null {
-  if (!sides) return null;
-  return [sides.away, sides.home]
-    .map((side) => cardInjuryLine(side, threshold))
-    .filter((line): line is string => line !== null);
-}
-
 /**
  * The game page's sentence for an unfiled side, or null. `today` says whether the game
  * is on today's slate; `projection` that the number is a projection, not a seal.
@@ -235,6 +185,8 @@ export function filingNote(side: AbsenceSide, today: boolean, projection = false
 /** "The other 7 listed players add −9.6 pts together." for a seal that kept three drivers. */
 export function othersNote(side: AbsenceSide): string | null {
   if (!side.others) return null;
+  // Below the last printed digit they add nothing a reader could find in the sum.
+  if (side.others.points < 0.05) return null;
   const points = `−${side.others.points.toFixed(1)} pts`;
   const stored = "This seal stored points for its three largest absences only.";
   if (side.others.count === null) {

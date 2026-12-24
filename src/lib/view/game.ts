@@ -3,19 +3,41 @@
 // are read; the margin parts come from `marginBreakdown`; the Brier score is the
 // record's own formula for one game.
 
-import { referenceVersionsOf } from "@/lib/season/params-v2m-publish";
-import { sealKindOf, scoredSeal } from "@/lib/season/live-state";
+import { backToBackFromDates, scoredSeal, sealKindOf } from "@/lib/season/live-state";
+import { LIVE_MODEL_VERSION, REFERENCE_MODEL_VERSION } from "@/lib/season/params";
+import { V2M_MODEL_VERSION } from "@/lib/season/params-v2m";
+import { isV2mPublished } from "@/lib/season/params-v2m-publish";
+import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
 import type { LiveState, SealRow, SeasonGame } from "@/lib/season/types";
 import type { DayGame } from "@/lib/view/day";
 import { marginBreakdown, type MarginBreakdown } from "@/lib/view/margin";
 import { scheduleDates } from "@/lib/view/projection";
 import { gameBrier } from "@/lib/view/record";
-import { backToBackFromDates } from "@/lib/season/live-state";
+
+/** v2's first slate: its registered policy took effect in the night before it. */
+const V2_FIRST_ET_DATE = POLICY_REVISIONS[0].effectiveAt.slice(0, 10);
+
+/** The model whose number the site published on a slate: v1 for one day, v2, then v2m. */
+export function publishedVersionOn(etDate: string): string {
+  if (isV2mPublished(etDate)) return V2M_MODEL_VERSION;
+  return etDate >= V2_FIRST_ET_DATE ? LIVE_MODEL_VERSION : REFERENCE_MODEL_VERSION;
+}
+
+/**
+ * What a version was on a slate: the published model, one sealing beside it, or v2m on the
+ * slates it sealed in testing before it was published.
+ */
+export type VersionRole = "published" | "testing" | "reference";
+
+export function versionRoleOn(modelVersion: string, etDate: string): VersionRole {
+  if (modelVersion === publishedVersionOn(etDate)) return "published";
+  return modelVersion === V2M_MODEL_VERSION ? "testing" : "reference";
+}
 
 export type VersionSeals = {
   modelVersion: string;
-  /** The published model or the reference model beside it. */
-  role: "published" | "reference" | "other";
+  /** What the version was on the day of the game, not what it is today. */
+  role: VersionRole;
   morning: SealRow | null;
   /** The same morning seal issued again once a usable report arrived, if it had none. */
   reissued: SealRow | null;
@@ -28,7 +50,7 @@ export type VersionSeals = {
 
 export type VersionResult = {
   modelVersion: string;
-  role: VersionSeals["role"];
+  role: VersionRole;
   seal: SealRow;
   /** Probability this version gave the team that won. */
   winnerProbability: number;
@@ -91,21 +113,21 @@ export function buildGameDetail(input: {
   for (const row of game.sealRows) {
     byVersion.set(row.modelVersion, [...(byVersion.get(row.modelVersion) ?? []), row]);
   }
-  const role = (version: string): VersionSeals["role"] =>
-    version === state.modelVersion ? "published" : referenceVersionsOf(state).includes(version) ? "reference" : "other";
-  const order = { published: 0, reference: 1, other: 2 };
+  // The version behind the number the page shows comes first, then the one published that day.
+  const order = (version: VersionSeals) =>
+    version.modelVersion === game.forecast?.modelVersion ? 0 : version.role === "published" ? 1 : version.modelVersion === REFERENCE_MODEL_VERSION ? 3 : 2;
   const tipped = game.status === "in-progress" || game.status === "final";
   const versions: VersionSeals[] = [...byVersion.entries()]
     .map(([modelVersion, rows]) => ({
       modelVersion,
-      role: role(modelVersion),
+      role: versionRoleOn(modelVersion, game.etDate),
       morning: rows.find((row) => sealKindOf(row) === "morning") ?? null,
       reissued: rows.find((row) => sealKindOf(row) === "reissued") ?? null,
       final: rows.find((row) => sealKindOf(row) === "final") ?? null,
       scored: tipped ? scoredSeal(rows) : null,
       twoSeals: rows.some((row) => row.sealKind !== undefined),
     }))
-    .sort((a, b) => order[a.role] - order[b.role]);
+    .sort((a, b) => order(a) - order(b));
 
   let homeWon: boolean | null = null;
   const results: VersionResult[] = [];

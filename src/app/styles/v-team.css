@@ -1,0 +1,1062 @@
+/*
+ * v-team.css: one team, /teams/[abbr], as drawn in v13. Class prefix: .te-. Tokens from base.css,
+ * shared parts from v-parts.css; nothing here restyles a v- class.
+ */
+
+@layer components {
+  /* ---- Title: the name at the largest size that keeps it on one line -------------------- */
+
+  .te-title {
+    container-type: inline-size;
+    margin-top: 26px;
+  }
+
+  /* --em and --em-short: the full name's and the nickname's printed width, in em. */
+  .te-name-row {
+    align-items: center;
+    display: flex;
+    gap: 14px;
+  }
+
+  .te-logo {
+    --logo: 50px;
+    display: flex;
+    flex: none;
+  }
+
+  .te-logo img {
+    height: var(--logo);
+    width: var(--logo);
+  }
+
+  .te-title h1 {
+    font-size: min(30px, (100cqw - 64px) / var(--em-short));
+    font-weight: 800;
+    line-height: 1.05;
+    min-width: 0;
+  }
+
+  .te-title h1 > span {
+    white-space: nowrap;
+  }
+
+  .te-place {
+    color: var(--color-ink-2);
+    line-height: 1.45;
+    margin-top: 14px;
+  }
+
+  .te-place > span {
+    display: block;
+  }
+
+  .te-place b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .te-place a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .te-figures {
+    margin-top: 24px;
+  }
+
+  /* The likely range of wins stays on one line where three figures stand in a row. */
+  @media (max-width: 639px) {
+    .te-figures .v-figure:last-child {
+      grid-column: span 2;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .te-title {
+      margin-top: 40px;
+    }
+
+    .te-name-row {
+      gap: 20px;
+    }
+
+    .te-logo {
+      --logo: 56px;
+    }
+
+    .te-title h1 {
+      font-size: min(56px, (100cqw - 80px) / var(--em));
+      line-height: 1;
+      white-space: nowrap;
+    }
+
+    .te-place {
+      font-size: var(--fs-lead);
+    }
+
+    .te-figures {
+      margin-top: 36px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .te-title {
+      margin-top: 52px;
+    }
+
+    .te-title-in {
+      align-items: flex-end;
+      display: flex;
+      gap: 32px;
+      justify-content: space-between;
+    }
+
+    .te-name-row {
+      gap: 24px;
+    }
+
+    /* 320: the logo, its gap, the lines at the right and the room before them. */
+    .te-title h1 {
+      font-size: min(76px, (100cqw - 320px) / var(--em));
+    }
+
+    .te-place {
+      flex: none;
+      margin-top: 0;
+      padding-bottom: 3px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .te-figures {
+      margin-top: 46px;
+    }
+  }
+
+  /* ---- The chance, day by day: the chart is shared, this is the room around it ------------ */
+
+  .te-chance {
+    margin-top: 44px;
+  }
+
+  @media (max-width: 1023px) {
+    .te-chance .v-sh-note {
+      display: none;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .te-chance {
+      margin-top: 60px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .te-chance {
+      margin-top: 80px;
+    }
+  }
+
+  /* ---- 82 games --------------------------------------------------------------------------- */
+
+  .te-games {
+    margin-top: var(--sec);
+  }
+
+  /* On a phone the key stands on a line of its own. */
+  @media (max-width: 639px) {
+    .te-games .v-sh > .v-key {
+      flex: 1 0 100%;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .te-games {
+      margin-top: 80px;
+    }
+  }
+
+  /* --half: the room on each side of the line. --m: a bar's share of it. */
+  .te-season {
+    --half: 66px;
+    margin-top: 44px;
+  }
+
+  .te-bars {
+    height: calc(2 * var(--half) + 2px);
+    position: relative;
+  }
+
+  .te-cols {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    height: 100%;
+  }
+
+  .te-cols::after {
+    background: var(--color-ink);
+    content: "";
+    height: 1px;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: var(--half);
+  }
+
+  .te-cols > i {
+    --h: max(3px, var(--m) * (var(--half) - 2px));
+    background: var(--color-ink);
+    height: var(--h);
+    margin-top: calc(var(--half) - var(--h));
+    width: max(2px, 70%);
+  }
+
+  .te-cols > i[data-down] {
+    margin-top: calc(var(--half) + 1px);
+  }
+
+  .te-cols > i[data-is="lost"] {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+
+  .te-cols > i[data-is="projected"] {
+    background: var(--te-forecast);
+  }
+
+  /* A game without a number yet, such as a postponed one. */
+  .te-cols > i[data-is="open"] {
+    background: #c4c4c4;
+  }
+
+  .te-end {
+    --h: calc(var(--m) * (var(--half) - 2px));
+    --near: 58px;
+    font-size: 12px;
+    left: clamp(var(--near), var(--x), 100% - var(--near));
+    line-height: 16px;
+    pointer-events: none;
+    position: absolute;
+    top: calc(var(--half) - var(--h) - 23px);
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .te-end[data-down] {
+    top: calc(var(--half) + var(--h) + 4px);
+  }
+
+  .te-months {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    height: 20px;
+    line-height: 20px;
+    margin-top: 26px;
+    position: relative;
+  }
+
+  .te-months > span {
+    left: var(--x);
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 639px) {
+    .te-months > span[data-room="wide"] {
+      display: none;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .te-season {
+      --half: 96px;
+      margin-top: 48px;
+    }
+
+    .te-cols > i[data-is="lost"] {
+      box-shadow: inset 0 0 0 1.5px var(--color-ink);
+    }
+
+    .te-end {
+      --h: calc(var(--m-wide) * (var(--half) - 2px));
+      --near: 66px;
+      font-size: var(--fs-text);
+      line-height: 20px;
+      top: calc(var(--half) - var(--h) - 20px);
+    }
+
+    .te-end[data-down] {
+      top: calc(var(--half) + var(--h) + 7px);
+    }
+
+    .te-months {
+      margin-top: 28px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .te-season {
+      --half: 118px;
+      margin-top: 52px;
+    }
+  }
+
+  /* ---- Pointing at a chart of this page ------------------------------------------------------ */
+
+  .te-fade {
+    background: var(--color-page);
+    bottom: 0;
+    opacity: 0.65;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+  }
+
+  /* On a phone the tag stands at the column's left, over the labels, and may take two lines. */
+  @media (max-width: 639px) {
+    .te-tip {
+      left: 0 !important;
+      max-width: 100%;
+      transform: none !important;
+      white-space: normal;
+      width: max-content;
+    }
+
+    .te-bars .te-tip {
+      margin-bottom: 22px;
+    }
+
+    .te-plot .te-tip {
+      left: calc(-1 * var(--tick)) !important;
+      max-width: calc(100% + var(--tick));
+    }
+  }
+
+  @media (min-width: 640px) {
+    .te-bars .te-tip {
+      margin-bottom: 4px;
+    }
+  }
+
+  /* ---- Where they finish ------------------------------------------------------------------------ */
+
+  /* The bars stand on the bottom of a set height, so a flat year and a sure one take the same room. */
+  .te-seeds {
+    align-content: end;
+    display: grid;
+    min-height: 190px;
+  }
+
+  @media (min-width: 640px) {
+    .te-seeds {
+      margin-top: -5px;
+      min-height: 264px;
+    }
+  }
+
+  .te-brackets {
+    display: grid;
+    font-size: var(--fs-note);
+    gap: 3px;
+    grid-template-columns: 6fr 4fr 5fr;
+    margin-top: 10px;
+  }
+
+  .te-brackets > div {
+    border-top: 1px solid var(--color-ink);
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    padding-top: 8px;
+  }
+
+  .te-brackets dt {
+    color: var(--color-ink-2);
+  }
+
+  .te-brackets dd {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  @media (min-width: 640px) {
+    .te-brackets {
+      font-size: var(--fs-text);
+      gap: 5px;
+    }
+
+    .te-brackets > div {
+      align-items: baseline;
+      flex-direction: row-reverse;
+      gap: 5px;
+    }
+
+    .te-brackets dd {
+      font-size: var(--fs-figure);
+    }
+  }
+
+  /* ---- A game in a row ------------------------------------------------------------------------------ */
+
+  /* The rows follow the width of their list: half a page at 1024px is as narrow as a phone. */
+  .te-lines {
+    container-type: inline-size;
+  }
+
+  .te-line {
+    align-items: center;
+    display: grid;
+    grid-template-columns: 62px 26px minmax(0, 1fr) auto 92px;
+    min-height: 52px;
+  }
+
+  .te-line-team {
+    align-items: center;
+    display: flex;
+    gap: 11px;
+    min-width: 0;
+  }
+
+  .te-line-names {
+    line-height: 1.25;
+    min-width: 0;
+  }
+
+  .te-line-names > b {
+    display: block;
+    font-weight: 700;
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .te-line-names > b > span + span {
+    display: none;
+  }
+
+  .te-line-note {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: var(--fs-note);
+    font-weight: 400;
+    line-height: 1.3;
+  }
+
+  .te-line-text {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    padding-right: 14px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .te-line:is([data-is="won"], [data-is="live"]) .te-line-text {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .te-line-tile > .v-tile {
+    font-size: 17px;
+    padding: 0;
+    width: 100%;
+  }
+
+  .te-line-none {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    text-align: right;
+  }
+
+  @container (width < 460px) {
+    .te-line {
+      grid-template-columns: 52px 22px minmax(0, 1fr) auto 86px;
+      min-height: 48px;
+      padding-block: 5px;
+    }
+
+    .te-line > .v-gray {
+      font-size: var(--fs-note);
+    }
+
+    .te-line-team {
+      gap: 7px;
+    }
+
+    .te-line-team img {
+      height: 24px;
+      width: 24px;
+    }
+
+    /* The color chip that stands for a logo with logos switched off: 24px with its margin too. */
+    .te-line-team > span[aria-hidden] {
+      margin: 3px !important;
+    }
+
+    .te-line-text {
+      padding-right: 8px;
+    }
+
+    .te-line-text > .te-line-note {
+      margin-left: auto;
+      max-width: 84px;
+      white-space: normal;
+    }
+
+    /* "4th 10:57," over "120–118". */
+    .te-line[data-is="live"] .te-line-text > span {
+      display: block;
+    }
+
+    .te-line:is([data-is="won"], [data-is="live"]) .te-line-text,
+    .te-line-text > .te-line-note,
+    .te-line-none {
+      font-size: 12px;
+    }
+
+    .te-line-tile > .v-tile {
+      font-size: 15.5px;
+    }
+  }
+
+  /*
+   * On a phone the two longest names print their everyday short form, and in under 345px every
+   * name prints as its code; each is still read out in full.
+   */
+  @container (width < 460px) {
+    .te-line-names > b:has(.te-line-brief) > span:first-child {
+      clip-path: inset(50%);
+      position: absolute;
+    }
+
+    .te-line-names > b > .te-line-brief {
+      display: inline;
+    }
+  }
+
+  @container (width < 345px) {
+    .te-line {
+      grid-template-columns: 48px 20px minmax(0, 1fr) auto 80px;
+    }
+
+    .te-line-text {
+      font-size: 12px;
+    }
+
+    .te-line-names > b > span:first-child {
+      clip-path: inset(50%);
+      position: absolute;
+    }
+
+    .te-line-names > b > .te-line-brief {
+      display: none;
+    }
+
+    .te-line-names > b > .te-line-code {
+      display: inline;
+    }
+  }
+
+  @container (width < 310px) {
+    .te-line {
+      grid-template-columns: 46px 19px minmax(0, 1fr) auto 76px;
+    }
+
+    .te-line > .v-gray {
+      font-size: 12px;
+    }
+
+    .te-line-team {
+      gap: 5px;
+    }
+
+    .te-line-text {
+      padding-right: 6px;
+    }
+  }
+
+  .te-series {
+    border-top: 1px solid var(--color-line);
+    margin-top: 12px;
+  }
+
+  .te-series > li {
+    border-bottom: 1px solid var(--color-line);
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    padding: 11px 0;
+  }
+
+  .te-series b {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* ---- Who has played ---------------------------------------------------------------------------------- */
+
+  .te-name {
+    font-weight: 700;
+    position: relative;
+  }
+
+  /* A finger's room above and below the name. */
+  a.te-name::after {
+    content: "";
+    inset: -11px -6px;
+    position: absolute;
+  }
+
+  a.te-name:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 3px;
+  }
+
+  .te-position {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    padding-left: 7px;
+  }
+
+  .te-player {
+    align-items: baseline;
+    display: grid;
+    gap: 0 12px;
+    grid-template-columns: minmax(0, auto) minmax(min-content, 1fr) auto;
+    padding: 9px 0;
+  }
+
+  .te-player-head,
+  .te-average {
+    display: none;
+  }
+
+  .te-player-status {
+    color: var(--color-ink-2);
+    font-size: 14px;
+  }
+
+  .te-player-status[data-strong] {
+    color: var(--color-ink);
+  }
+
+  .te-player-status small {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+  }
+
+  .te-player-points {
+    font-weight: 700;
+    text-align: right;
+  }
+
+  /* --n: games. A mark is a fifth narrower than its cell. */
+  .te-marks {
+    --hollow: 1px;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(var(--n), minmax(0, 16px));
+    margin-top: 7px;
+  }
+
+  .te-marks > i {
+    background: var(--color-ink);
+    height: 11px;
+    width: 80%;
+  }
+
+  .te-marks > i.o {
+    background: none;
+    box-shadow: inset 0 0 0 var(--hollow) #b4b4b4;
+  }
+
+  .te-marks > i.x {
+    background: #b4b4b4;
+    height: 3px;
+    margin: auto auto auto calc(40% - 1.5px);
+    width: 3px;
+  }
+
+  .te-out-mark,
+  .te-unlisted-mark {
+    box-shadow: inset 0 0 0 1.5px #b4b4b4;
+    flex: none;
+    height: 12px;
+    width: 12px;
+  }
+
+  .te-unlisted-mark {
+    background: #b4b4b4;
+    box-shadow: none;
+    height: 3px;
+    width: 3px;
+  }
+
+  /* The note under the rows says what the dot is; on a phone the key has room for the two marks. */
+  @media (max-width: 639px) {
+    .v-key > li:has(> .te-unlisted-mark) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .te-player {
+      align-items: center;
+      gap: 0;
+      grid-template-columns: 188px 138px minmax(0, 1fr) repeat(4, 46px) 90px;
+      min-height: 38px;
+      padding: 0;
+    }
+
+    .te-player-head {
+      align-items: start;
+      border-bottom: 1px solid var(--color-ink);
+      color: var(--color-ink-2);
+      display: grid;
+      font-size: var(--fs-note);
+      margin: -4px 0 8px;
+      min-height: 32px;
+    }
+
+    .te-player-head > span:nth-child(n + 4) {
+      text-align: right;
+    }
+
+    .te-average {
+      display: block;
+      text-align: right;
+    }
+
+    /* A long name keeps clear of its status: it takes a second line first. */
+    .te-player-name:has(+ .te-player-status:not(:empty)) {
+      padding-right: 10px;
+    }
+
+    .te-player-status {
+      font-size: var(--fs-text);
+      padding-right: 8px;
+    }
+
+    .te-marks {
+      grid-column: auto;
+      grid-row: auto;
+      grid-template-columns: repeat(var(--n), minmax(0, 22px));
+      margin: 0 16px 0 0;
+    }
+
+    .te-marks > i {
+      height: 18px;
+    }
+
+    .te-marks > i.o {
+      box-shadow: inset 0 0 0 var(--hollow) #c4c4c4;
+    }
+
+    .te-marks > i.x {
+      height: 3px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .te-player {
+      grid-template-columns: 200px 146px minmax(0, 1fr) repeat(4, 58px) 104px;
+    }
+
+    .te-marks {
+      --hollow: 1.5px;
+      margin-right: 24px;
+    }
+  }
+
+  /* ---- After the drawn parts, quieter: absences ------------------------------------------------------------- */
+
+  .te-duo,
+  .te-half {
+    align-items: start;
+  }
+
+  .te-lead {
+    margin: -6px 0 10px;
+  }
+
+  .te-lead b {
+    font-weight: 700;
+  }
+
+  .te-injury,
+  .te-out {
+    align-items: baseline;
+    display: grid;
+    gap: 0 12px;
+    padding: 8px 0;
+  }
+
+  /* The longest word of a name keeps its room; a long status takes a second line first. */
+  .te-injury,
+  .te-out {
+    grid-template-columns: minmax(min-content, 1fr) minmax(0, auto) 44px;
+  }
+
+  @media (max-width: 639px) {
+    .te-injury > span:nth-child(2) {
+      text-align: right;
+    }
+
+    .te-out > .v-gray {
+      font-size: var(--fs-note);
+    }
+  }
+
+  .te-injury > .v-gray {
+    font-size: var(--fs-note);
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  :is(.te-injury, .te-out) > b {
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .te-injury-head,
+  .te-out-head {
+    border-bottom: 1px solid var(--color-ink);
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    margin-bottom: 6px;
+    padding: 0 0 8px;
+  }
+
+  .te-injury-head > span:nth-child(3) {
+    display: none;
+  }
+
+  :is(.te-injury-head, .te-out-head) > span:last-child {
+    text-align: right;
+  }
+
+  @media (min-width: 640px) {
+    .te-injury {
+      grid-template-columns: minmax(0, 190fr) minmax(0, 120fr) minmax(0, 260fr) 52px;
+    }
+
+    .te-injury > .v-gray {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    .te-injury-head > span:nth-child(3) {
+      display: block;
+    }
+  }
+
+  /* ---- Rating, title and wins over time ------------------------------------------------------------------------ */
+
+  .te-pair {
+    display: grid;
+    gap: 14px 32px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .te-pair dt,
+  .te-pair dd + dd {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 1.4;
+  }
+
+  .te-pair dd:not(dd + dd) {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .te-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin: 20px 0 14px;
+  }
+
+  .te-legend > span {
+    align-items: center;
+    display: inline-flex;
+    gap: 8px;
+  }
+
+  /* What a small chart shows and where it stands, as one sentence over it. */
+  .te-now {
+    margin: 24px 0 14px;
+  }
+
+  .v-sh + .te-now {
+    margin-top: 0;
+  }
+
+  .te-now b {
+    font-weight: 700;
+  }
+
+  .te-legend-line {
+    flex: none;
+    height: 3px;
+    width: 18px;
+  }
+
+  .te-legend-dot,
+  .te-dot {
+    border-radius: 50%;
+    flex: none;
+    height: 10px;
+    width: 10px;
+  }
+
+  .te-legend-dot,
+  .te-dot-open {
+    background: var(--color-page);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+
+  .te-plot {
+    --tick: 42px;
+    --tall: 110px;
+  }
+
+  .te-plot[data-tall] {
+    --tall: 200px;
+  }
+
+  .te-plot-in {
+    height: var(--tall);
+    margin-right: 6px;
+    padding-left: var(--tick);
+    position: relative;
+  }
+
+  .te-plot-area {
+    height: 100%;
+    position: relative;
+  }
+
+  .te-tick {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    left: 0;
+    line-height: 16px;
+    margin-top: -8px;
+    position: absolute;
+    text-align: right;
+    width: calc(var(--tick) - 10px);
+  }
+
+  .te-grid {
+    background: var(--color-line);
+    height: 1px;
+    left: 0;
+    position: absolute;
+    right: 0;
+  }
+
+  .te-draw {
+    overflow: visible;
+  }
+
+  .te-dot {
+    margin: -5px -5px 0 0;
+    position: absolute;
+    right: 0;
+  }
+
+  .te-plot-days {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    height: 20px;
+    line-height: 20px;
+    margin: 10px 6px 0 var(--tick);
+    position: relative;
+  }
+
+  .te-plot-days > span {
+    position: absolute;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 1024px) {
+    .te-plot[data-tall] {
+      --tall: 252px;
+    }
+  }
+
+  /* ---- Season figures ---------------------------------------------------------------------------------------------- */
+
+  .te-stats {
+    min-width: 860px;
+  }
+
+  .te-stats tbody :is(th, td) {
+    height: 38px;
+  }
+
+  .te-stats .v-sort {
+    min-width: 26px;
+  }
+
+  .te-stats .te-sorted {
+    font-weight: 700;
+  }
+
+  /* The names stay while the figures scroll under them. */
+  @media (max-width: 1023px) {
+    .te-stats :is(thead, tbody) th:first-child {
+      background: var(--color-page);
+      left: 0;
+      position: sticky;
+      z-index: 1;
+    }
+  }
+
+  /* ---- Every game --------------------------------------------------------------------------------------------------------- */
+
+  .te-schedule {
+    margin-top: -8px;
+  }
+
+  .te-schedule > details + details {
+    position: relative;
+  }
+
+  /* Under the words, as the heading's own rule is, not under the shade past them. */
+  .te-schedule > details + details::before {
+    background: var(--color-line);
+    content: "";
+    height: 1px;
+    left: var(--shade);
+    position: absolute;
+    right: var(--shade);
+    top: 0;
+  }
+
+  .te-month {
+    font-size: var(--fs-figure);
+    font-weight: 700;
+  }
+
+  @media (min-width: 1024px) {
+    .te-schedule .te-lines {
+      column-gap: 64px;
+      columns: 2;
+    }
+
+    .te-schedule .te-line {
+      break-inside: avoid;
+    }
+  }
+
+  :is(.te-end, .te-pair dd, .te-seeds, .te-brackets dd, .te-tick) {
+    font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}

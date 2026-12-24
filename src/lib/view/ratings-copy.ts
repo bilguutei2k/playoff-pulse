@@ -5,6 +5,7 @@
 
 import type { PastTeam, PastTeams } from "@/lib/elo/past-teams";
 import { ELO_AVERAGE, ELO_PER_POINT } from "@/lib/elo/scale";
+import type { RatingsSortKey } from "@/app/rankings/query";
 import type { SeasonPhase } from "@/lib/season/types";
 import { formatShortDay } from "@/lib/utils/dates";
 import type { PastTeamsView } from "@/lib/view/past-teams";
@@ -12,15 +13,14 @@ import type { RatingsRow, RatingsView, TeamCost } from "@/lib/view/ratings";
 import { formatEloChange } from "@/lib/view/rating-format";
 import { ordinal, teamDisplay } from "@/lib/view/teams";
 
+/** The section's name, for a screen reader and the page's outline: the picture prints "Full strength" and "Now". */
 export const RATINGS_TITLE = "Team ratings";
 
 export const RANKINGS_DESCRIPTION =
   "All 30 NBA teams ranked by the 548 rating, at full strength and with current injuries, with a classic Elo rating beside it and past champions to compare them with. Then the 548 Top 20 players, an editorial ranking.";
 
-export const RANKINGS_INTRO =
-  "All 30 teams in order of their 548 rating, updated as games finish, and past champions to compare them with. Then the 548 Top 20: the players you would most want for a playoff series.";
-
-export const RATINGS_INTRO = `How good each team is, on the Elo scale: ${ELO_AVERAGE} is an average team at full strength, and ${ELO_PER_POINT} points here is one point per game. It is the rating 548's forecasts start from, on a scale many readers already know.`;
+/** The standfirst; the page adds the links to what is below. */
+export const RANKINGS_INTRO = `Every team at full strength, and where the players now out leave it. ${ELO_AVERAGE} is average, ${ELO_PER_POINT} points is one point a game.`;
 
 export const LEGEND = {
   full: "Full strength",
@@ -30,11 +30,6 @@ export const LEGEND = {
   range: "Likely range",
 } as const;
 
-export const RATING_HINT = `The 548 rating at full strength: the model's estimate of the team with everyone available, updated as games finish. ${ELO_AVERAGE} is an average team and ${ELO_PER_POINT} points is one point per game. In grey, the same rating in points per game.`;
-
-export const NOW_HINT =
-  "The rating with current absences taken off, as the season odds count them; in grey, what they take off. A team's next game can count other absences once its NBA injury report is filed; its team page shows that game's number.";
-
 export const rangeLabel = (elo: number, band: number) => `likely range ${elo - band} to ${elo + band}`;
 
 /** What a team's marks on the chart say, for screen readers. */
@@ -42,21 +37,72 @@ export function stripLabel({ elo, band, eloNow }: Pick<RatingsRow, "elo" | "band
   return [`Rating ${elo}`, band === null ? null : rangeLabel(elo, band), eloNow === null ? null : `now ${eloNow}`].filter(Boolean).join(", ");
 }
 
-export function change7Hint(since: string | null): string {
-  return since ? `Change in the full-strength rating since ${formatShortDay(since)}.` : "Not available yet: it needs a rating published a week ago.";
-}
-
-export function seasonHint(since: string): string {
-  return `The full-strength rating as published each day since ${formatShortDay(since)}. Every line has the same scale, centered on the team's own range, so a steeper line is a bigger move. When the published model changed, the line carries that change too.`;
-}
-
-export const CLASSIC_HINT =
-  "FiveThirtyEight's NBA Elo formula, started from its 2014-15 ratings and continued by 548 with every final score since. It does not adjust for injuries or who played. In grey, its rank.";
-
 export const TITLE_HINT = "Chance of winning the championship";
+
+/** The head of the season line's column: "Since Oct 31". */
+export const seasonHead = (since: string) => `Since ${formatShortDay(since)}`;
+
+/** What each column is, on its heading for a mouse. The notes under the picture say it at length. */
+export function headTitle(key: RatingsSortKey, change7Since: string | null): string {
+  switch (key) {
+    case "rating":
+      return "The 548 rating at full strength";
+    case "team":
+      return "Sort by team name";
+    case "record":
+      return "Wins and losses";
+    case "now":
+      return "The rating with current absences taken off";
+    case "lost":
+      return "What current absences take off the rating";
+    case "change7":
+      return change7Since ? `Change in the rating at full strength since ${formatShortDay(change7Since)}` : "Not available yet: it needs a rating published a week ago";
+    case "classic":
+      return "FiveThirtyEight's Elo formula, continued by 548";
+    case "champion":
+      return TITLE_HINT;
+  }
+}
+
+/** The picture in words: the teams whose place changes the most between the two orders. */
+export function linesLabel(moves: ReadonlyArray<{ teamId: string; from: number; to: number }>): string {
+  const all = "Each team's place at full strength joined to its place now.";
+  if (moves.length === 0) return all;
+  const named = moves.map(({ teamId, from, to }) => `the ${teamDisplay(teamId).shortName}, ${ordinal(from)} to ${ordinal(to)}`);
+  return `${all} The longest ${moves.length === 1 ? "move is" : "moves are"} ${named.join("; ")}.`;
+}
+
+/** Under the picture: how close two teams can be, and what the numbers are not. */
+export function closeNote({ band, pairGap }: Pick<RatingsView, "band" | "pairGap">): string {
+  const estimate = "A rating is the model's estimate, not game odds.";
+  if (!band || pairGap === null) return estimate;
+  const width = band.low === band.high ? `${band.low}` : `${band.low} to ${band.high}`;
+  return `Teams within about ${pairGap} points of each other are not reliably ordered: one standard deviation is ${width} points. ${estimate}`;
+}
+
+/** The short word on Classic Elo beside its column; CLASSIC_NOTE and the credit are in the notes below. */
+export const CLASSIC_SHORT = "Classic Elo, FiveThirtyEight's formula continued by 548, moves only with final scores and is not a 548 forecast.";
 
 /** A note under the table: a bold lead-in, then the text. */
 export type RatingsNote = { lead: string; text: string };
+
+/** What the rating is. The page adds what recent champions averaged (championLine). */
+export const RATING_NOTE: RatingsNote = {
+  lead: "The 548 rating",
+  text: `is the model's estimate of how good a team is with everyone available, updated as games finish. It is on the Elo scale, which many readers already know: ${ELO_AVERAGE} is an average team at full strength, and ${ELO_PER_POINT} points is one point per game. It is the rating 548's forecasts start from.`,
+};
+
+/** The columns about time, and the title odds. Null parts are the ones today's data cannot fill. */
+export function seasonNote({ since, change7Since }: { since: string | null; change7Since: string | null }): RatingsNote | null {
+  const parts = [
+    since
+      ? `is the rating at full strength as published each day since ${formatShortDay(since)}. Every line has the same scale, centered on the team's own range, so a steeper line is a bigger move. When the published model changed, the line carries that change too.`
+      : null,
+    change7Since ? `${since ? "7 days" : ""} is the change since ${formatShortDay(change7Since)}.`.trimStart() : null,
+  ].filter((part) => part !== null);
+  if (parts.length === 0) return null;
+  return { lead: since ? "The season line" : "7 days", text: `${parts.join(" ")} Title is the chance of winning the championship.` };
+}
 
 /** The notes that apply to today's numbers; one whose numbers are missing is left out. */
 export function ratingsNotes(view: Pick<RatingsView, "band" | "pairGap" | "modeled" | "nowAverage" | "cost">): RatingsNote[] {
@@ -91,21 +137,10 @@ export const CLASSIC_NOTE: RatingsNote = {
   text: "moves only with final scores. It does not know who played, and it is not a 548 forecast: it is not sealed or scored here.",
 };
 
-/** What the small grey figures are. */
-export function greyKey({ modeled }: Pick<RatingsView, "modeled">): string {
-  return `In grey: the rating in points per game${modeled ? ", and what current absences take off" : ""}.`;
-}
-
-/** Under the table on phones, where the headings have no room for their hints. */
-export function phoneKey(view: Pick<RatingsView, "modeled" | "change7Since">): string {
-  const grey = greyKey(view);
-  return view.change7Since ? `${grey} 7 days is the change since ${formatShortDay(view.change7Since)}.` : grey;
-}
-
-/** Under the table below 1024 px: where to find the columns it leaves out. */
-export function narrowNote(view: Pick<RatingsView, "classicShown">): string {
-  const elsewhere = "Each team's page has its title odds and its rating over time.";
-  return view.classicShown ? `${elsewhere} Classic Elo shows on wider screens.` : elsewhere;
+/** Under the list on phones: what the small figures are. */
+export function phoneKey({ modeled, change7Since }: Pick<RatingsView, "modeled" | "change7Since">): string {
+  const small = `In gray: the rating in points per game${modeled ? ", and what current absences take off" : ""}.`;
+  return change7Since ? `${small} 7 days is the change since ${formatShortDay(change7Since)}.` : small;
 }
 
 export const PAST_TITLE = "Past teams";
@@ -114,7 +149,7 @@ export function pastIntro({ first }: Pick<PastTeamsView, "first">): string {
   return `Each season's champion and highest-rated team since ${first}, and a few famous teams from before, rated afterwards by 548's method at the end of their regular season. Today's highest- and lowest-rated teams are shaded.`;
 }
 
-/** Follows the ratings' own intro at the top of the page; the page links "past teams". */
+/** Follows RATING_NOTE; the page links "past teams". */
 export function championLine({ champions }: Pick<PastTeamsView, "champions">): string {
   return `The last ${champions.seasons} champions averaged ${champions.average} at the end of the regular season`;
 }

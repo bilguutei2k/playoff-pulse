@@ -1,7 +1,7 @@
 // One type family. Schibsted Grotesk sets everything, figures included (tabular
 // numerals through `font-variant-numeric`). The 548 mark is outlined paths, so it
-// needs no font. Archivo Black stays only for the share image's text, as a committed
-// OFL file (see fonts/ArchivoBlack-OFL.txt) that ImageResponse can load.
+// needs no font. The share image's text uses two fixed weights of the figures file below,
+// as TTF because ImageResponse reads no woff2 (brand-image.tsx).
 
 import { Schibsted_Grotesk } from "next/font/google";
 import localFont from "next/font/local";

@@ -1,1 +1,451 @@
-/* chrome.css: the masthead, nav, mobile menu, footer and freshness chip or notice. Owned by package F. */
+/*
+ * chrome.css: the masthead (.mast-*), the footer (.foot-*), the skip link, the freshness notice
+ * and the thin bar that shows a navigation under way. Search and the phone's menu are in
+ * search.css, the strips under the masthead in ticker.css. Owned by the foundation.
+ */
+
+@layer components {
+  .skip-link {
+    background: var(--color-ink);
+    clip-path: inset(50%);
+    color: var(--color-page);
+    font-weight: 700;
+    left: 12px;
+    line-height: 44px;
+    opacity: 0;
+    padding: 0 16px;
+    position: absolute;
+    top: 7px;
+    z-index: 50;
+  }
+
+  .skip-link:focus {
+    clip-path: none;
+    opacity: 1;
+  }
+
+  /* ---- The masthead ------------------------------------------------------------------ */
+
+  .mast {
+    background: var(--color-page);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .mast-in {
+    align-items: center;
+    display: flex;
+    height: 58px;
+  }
+
+  .mast-mark {
+    align-items: center;
+    display: inline-flex;
+    flex: none;
+    min-height: 44px;
+  }
+
+  .mast-mark svg {
+    height: 28px;
+    width: auto;
+  }
+
+  .mast-nav {
+    display: none;
+  }
+
+  .mast-end {
+    align-items: center;
+    display: flex;
+    gap: 14px;
+    margin-left: auto;
+    min-width: 0;
+  }
+
+  .mast-age {
+    color: var(--color-ink-2);
+    display: none;
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: right;
+  }
+
+  /* A warning shows at every width, in ink, with a square before it. */
+  .mast-age[data-warn] {
+    color: var(--color-ink);
+    display: block;
+    font-weight: 700;
+  }
+
+  .mast-age[data-warn]::before {
+    background: var(--color-ink);
+    content: "";
+    display: inline-block;
+    height: 7px;
+    margin-right: 7px;
+    vertical-align: 1px;
+    width: 7px;
+  }
+
+  /* Search, Menu and Close: a word with its drawing. */
+  .mast-btn {
+    align-items: center;
+    color: var(--color-ink);
+    cursor: pointer;
+    display: inline-flex;
+    flex: none;
+    font-size: 15px;
+    font-weight: 700;
+    gap: 9px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+
+  .mast-btn:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+
+  .mast-btn svg {
+    flex: none;
+  }
+
+  .mast-word-wide {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .mast-age {
+      display: block;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .mast-in {
+      height: 76px;
+    }
+
+    .mast-mark svg {
+      height: 36px;
+    }
+
+    .mast-nav {
+      display: block;
+      flex: none;
+      margin-left: 16px;
+    }
+
+    .mast-nav ul {
+      display: flex;
+    }
+
+    /* Eight pages on one line in 944px: the gaps close up, the words stay 15px. */
+    .mast-nav a {
+      display: block;
+      font-weight: 600;
+      line-height: 76px;
+      padding: 0 8px;
+      position: relative;
+      white-space: nowrap;
+    }
+
+    .mast-nav a::after {
+      background: var(--color-ink);
+      bottom: -1px;
+      content: "";
+      height: 4px;
+      left: 8px;
+      opacity: 0;
+      position: absolute;
+      right: 8px;
+    }
+
+    .mast-nav a:hover::after {
+      background: var(--color-line-strong);
+      opacity: 1;
+    }
+
+    .mast-nav a[aria-current]::after {
+      background: var(--color-ink);
+      opacity: 1;
+    }
+
+    .mast-word-wide {
+      display: inline;
+    }
+
+    .mast-word-narrow {
+      display: none;
+    }
+
+    .mast-end {
+      gap: 8px;
+    }
+
+    .mast-age {
+      white-space: nowrap;
+    }
+  }
+
+  /* A long warning ("Stored copy, 47 hr ago") takes the word's place: Search keeps its drawing. */
+  @media (min-width: 1024px) and (max-width: 1151px) {
+    .mast-end:has(.mast-age[data-warn]) .mast-word-wide {
+      clip-path: inset(50%);
+      height: 1px;
+      overflow: hidden;
+      position: absolute;
+      width: 1px;
+    }
+  }
+
+  @media (min-width: 1152px) {
+    .mast-nav {
+      margin-left: 24px;
+    }
+
+    .mast-nav a {
+      padding: 0 11px;
+    }
+
+    .mast-nav a::after {
+      left: 11px;
+      right: 11px;
+    }
+
+    .mast-end {
+      gap: 14px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .mast-nav {
+      margin-left: 39px;
+    }
+
+    .mast-nav a {
+      padding: 0 15px;
+    }
+
+    .mast-nav a::after {
+      left: 15px;
+      right: 15px;
+    }
+
+    .mast-end {
+      gap: 18px;
+    }
+  }
+
+  /* ---- The freshness notice (FreshnessGuard) ------------------------------------------ */
+
+  .fresh {
+    align-items: baseline;
+    border-bottom: 1px solid var(--color-ink);
+    border-top: 1px solid var(--color-ink);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: 15px;
+    gap: 0 14px;
+    line-height: 1.45;
+    margin-top: 18px;
+    padding: 12px 0 13px;
+  }
+
+  .fresh .v-link {
+    min-height: 0;
+  }
+
+  /* ---- The footer --------------------------------------------------------------------- */
+
+  .foot {
+    font-size: 15px;
+    margin-top: 72px;
+    padding-bottom: 36px;
+  }
+
+  .foot-in {
+    align-items: center;
+    display: grid;
+    gap: 18px 0;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .foot-in::before {
+    background: var(--color-ink);
+    content: "";
+    grid-column: 1 / -1;
+    height: 1px;
+  }
+
+  .foot-mark {
+    align-items: center;
+    display: inline-flex;
+    justify-self: start;
+    margin-block: -8px;
+    min-height: 44px;
+  }
+
+  .foot-pages {
+    display: grid;
+    font-weight: 600;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    line-height: 44px;
+  }
+
+  :is(.foot-pages, .foot-more, .foot-notes p) a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+
+  .foot-notes {
+    color: var(--color-ink-2);
+    display: grid;
+    font-size: 13px;
+    gap: 10px;
+    grid-column: 1 / -1;
+    line-height: 1.4;
+  }
+
+  .foot-notes b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .foot-notes p a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .foot-version {
+    white-space: nowrap;
+  }
+
+  /* Links in a wrapped row, 44px tall under a finger, close together under a pointer. */
+  .foot-more {
+    color: var(--color-ink);
+    column-gap: 22px;
+    display: flex;
+    flex-wrap: wrap;
+    line-height: 44px;
+  }
+
+  .foot-more > span {
+    color: var(--color-ink-2);
+  }
+
+  @media (min-width: 640px) {
+    .foot-pages {
+      column-gap: 30px;
+      display: flex;
+      flex-wrap: wrap;
+    }
+  }
+
+  /* Both rows of links on one line each, no word left alone under them. */
+  @media (min-width: 640px) and (max-width: 767px) {
+    .foot-pages {
+      column-gap: 15px;
+    }
+
+    .foot-more {
+      column-gap: 15px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .foot {
+      margin-top: 128px;
+      padding-bottom: 48px;
+    }
+
+    .foot-in {
+      gap: 22px 0;
+      grid-template-columns: 143px minmax(0, 1fr) auto;
+    }
+
+    .foot-pages {
+      column-gap: 26px;
+      grid-column: auto;
+      grid-row: auto;
+      line-height: 28px;
+    }
+
+    .foot-mark {
+      margin-block: 0;
+      min-height: 28px;
+    }
+
+    .foot-notes {
+      grid-column: 2 / -1;
+      max-width: 1040px;
+    }
+
+    .foot-more {
+      line-height: 24px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .foot-pages {
+      column-gap: 30px;
+    }
+  }
+}
+
+/* ---- NavProgress: a 3px ink bar over the window's top edge while a page loads ---------- */
+
+.nav-progress {
+  background: var(--color-ink);
+  height: 3px;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  top: 0;
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  z-index: 60;
+}
+
+.nav-progress[data-state="start"] {
+  opacity: 1;
+  transform: scaleX(0.08);
+}
+
+/* One long ease toward 90%: it keeps moving for a slow render without a timer. */
+.nav-progress[data-state="loading"] {
+  opacity: 1;
+  transform: scaleX(0.9);
+  transition: transform 9s cubic-bezier(0.08, 0.7, 0.2, 1);
+}
+
+.nav-progress[data-state="done"] {
+  opacity: 0;
+  transform: scaleX(1);
+  transition:
+    transform 180ms ease-out,
+    opacity 220ms ease 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No moving bar: a full-width line appears and fades. */
+  .nav-progress[data-state="start"],
+  .nav-progress[data-state="loading"] {
+    opacity: 0.85;
+    transform: scaleX(1);
+    transition: none;
+  }
+
+  .nav-progress[data-state="done"] {
+    opacity: 0;
+    transform: scaleX(1);
+    transition: opacity 200ms linear;
+  }
+}

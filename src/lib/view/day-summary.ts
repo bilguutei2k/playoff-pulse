@@ -4,13 +4,13 @@
 // mechanical (the miss is the upset with the highest Brier), never chosen by hand.
 // No new numbers: probabilities are the shown seals', Brier is the record's formula.
 //
-// Wins and expected wins count the same games: finals whose seal favored a side. A seal
-// that splits 50-50 in whole percents has no favorite; it is "even" and counts in
-// neither. Day pages only; /record keeps its own figures (lib/view/record-page.ts).
+// Wins and expected wins count the same games: finals whose seal favored a side, as the record
+// counts them (lib/view/record-page.ts). Only a seal of exactly one half has no favorite; it
+// is "even" and counts in neither.
 // Tests: tests/view-day-summary.test.ts.
 
 import { teamById } from "@/lib/season/teams";
-import { splitPercents } from "@/lib/view/card";
+import { favoriteIn, splitPercents } from "@/lib/view/card";
 import type { DayGame } from "@/lib/view/day";
 import { gameBrier } from "@/lib/view/record";
 import { gameHref, teamHref } from "@/lib/view/routes";
@@ -21,9 +21,9 @@ export type FinalRow = {
   homeWon: boolean;
   /** The shown seal's two sides, whole percents adding to 100; null without a seal. */
   percents: { home: number; away: number } | null;
-  /** The side the seal favored; null without a seal or on an even split. */
+  /** The side the seal favored; null without a seal or on an exactly even one. */
   favorite: { teamId: string; code: string; percent: number } | null;
-  /** A seal that split 50-50 in whole percents: no favorite. */
+  /** A seal of exactly one half: no favorite. */
   even: boolean;
   /** The favorite lost. Null without a seal or on an even split. */
   upset: boolean | null;
@@ -59,21 +59,18 @@ export function teamPlace(teamId: string): string {
 export function finalRow(game: DayGame): FinalRow | null {
   if (game.status !== "final" || game.homeScore === null || game.awayScore === null) return null;
   const homeWon = game.homeScore > game.awayScore;
-  const forecast = game.forecast?.source === "sealed" ? game.forecast : null;
+  const forecast = game.forecast?.source === "sealed" && !game.finalSealUnknown ? game.forecast : null;
   if (!forecast) return { game, homeWon, percents: null, favorite: null, even: false, upset: null, brier: null };
   const percents = splitPercents(forecast.homeWinProbability);
-  const even = percents.home === percents.away;
-  const favoriteHome = percents.home > percents.away;
-  const favoriteId = favoriteHome ? game.homeId : game.awayId;
+  const favorite = favoriteIn(forecast.homeWinProbability);
+  const favoriteId = favorite?.side === "home" ? game.homeId : game.awayId;
   return {
     game,
     homeWon,
     percents,
-    favorite: even
-      ? null
-      : { teamId: favoriteId, code: teamDisplay(favoriteId).code, percent: Math.max(percents.home, percents.away) },
-    even,
-    upset: even ? null : favoriteHome !== homeWon,
+    favorite: favorite && { teamId: favoriteId, code: teamDisplay(favoriteId).code, percent: favorite.percent },
+    even: favorite === null,
+    upset: favorite && (favorite.side === "home") !== homeWon,
     brier: gameBrier(forecast.homeWinProbability, homeWon),
   };
 }

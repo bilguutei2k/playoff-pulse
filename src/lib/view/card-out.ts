@@ -1,14 +1,13 @@
-// Who a game card names beside each side's "Out" figure: the one or two largest
-// absences from the shown number's own drivers (the seal's, or the projection's), then
-// how many more are listed. Picking and wording only: no new number, and the names are
-// the ones the game page lists for the same number. Like the card line /how-it-works
-// describes, only players listed out, doubtful or questionable (or counted out because
+// Who "Game by game" on a day page names beside each side's "Out" figure: the one or two
+// largest absences from the shown number's own drivers (the seal's, or the projection's),
+// then how many more are listed. Picking and wording only: no new number, and the names are
+// the ones the game page lists for the same number. As /how-it-works describes it, only players listed out, doubtful or questionable (or counted out because
 // they missed the last game) are named or counted; probable and available never are.
 // Tests: tests/view-card-out.test.ts.
 
 import type { StatusCode } from "@/lib/season/availability";
 import { surname } from "@/lib/utils/injuries";
-import type { AbsencePlayer, AbsenceSide, AbsenceSides } from "@/lib/view/injuries";
+import type { AbsencePlayer, AbsenceSide } from "@/lib/view/injuries";
 import { teamDisplay } from "@/lib/view/teams";
 
 /** At most this many names a side. */
@@ -92,35 +91,4 @@ export function cardOutSide(side: AbsenceSide): CardOutSide | null {
     };
   });
   return { teamId: side.teamId, code: teamDisplay(side.teamId).code, names, more: listed.length - named.length };
-}
-
-/** Both sides' names keyed by team code, for the card's "Out" row; empty without the injury term. */
-export function cardOutNames(sides: AbsenceSides | null): Record<string, CardOutSide> {
-  const result: Record<string, CardOutSide> = {};
-  if (!sides) return result;
-  for (const side of [sides.away, sides.home]) {
-    const named = cardOutSide(side);
-    if (named) result[named.code] = named;
-  }
-  return result;
-}
-
-/**
- * What the key above the cards needs: whether any card prints an "Out" figure, and
- * which status letters the named players carry, in the key's order.
- */
-export function cardOutKey(games: ReadonlyArray<{ absences: AbsenceSides | null }>): {
-  any: boolean;
-  statuses: CardOutStatus[];
-} {
-  let any = false;
-  const seen = new Set<CardOutStatus>();
-  for (const game of games) {
-    if (!game.absences) continue;
-    for (const side of [game.absences.away, game.absences.home]) {
-      if (side.points >= SHOWN_POINTS) any = true;
-      for (const name of cardOutSide(side)?.names ?? []) if (name.status) seen.add(name.status);
-    }
-  }
-  return { any, statuses: (["Q", "D"] as const).filter((status) => seen.has(status)) };
 }

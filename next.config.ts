@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Several dev servers can run from one checkout when each names its own build folder (`.next-*`).
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Every page renders at request time (`await connection()` in src/app/layout.tsx), so no
   // page has a build-time copy or a regeneration window. This bound now governs only an
   // accidental ISR route, which `verify:rendering` (scripts/verify/rendering.ts) fails in CI:
@@ -27,7 +29,7 @@ const nextConfig: NextConfig = {
     return [
       // The live forecast moved to the homepage in the November 2026 redesign.
       { source: "/live", destination: "/", permanent: true },
-      { source: "/live/methodology", destination: "/how-it-works", permanent: true },
+      { source: "/live/methodology", destination: "/how-it-works/method", permanent: true },
       // The 2026 retrospective narrative moved from "/" to "/retrospective".
       { source: "/case-study", destination: "/retrospective", permanent: true },
       // The team ratings became the first section of the rankings page on 2026-12-21.

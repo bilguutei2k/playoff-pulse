@@ -1,8 +1,11 @@
 // Picks team colors that stay visible on a given background and distinct from the
 // other team in the same mark. Display only: colors never carry meaning alone,
-// because logos and abbreviations always sit beside every colored mark.
+// because names or abbreviations always sit beside every colored mark.
+//
+// One team on its own wears its first color (`teamDisplayColor`); two teams in a game wear
+// the pair `teamPairColors` picks; many teams in one line chart take `distinctTeamColors`.
 
-import { teamById } from "@/lib/season/teams";
+import { teamById, teamIndex, type LeagueTeam } from "@/lib/season/teams";
 
 /** WCAG contrast a non-text mark needs against its background. */
 export const MIN_MARK_CONTRAST = 3;
@@ -119,26 +122,104 @@ export function teamDisplayColor(teamId: string, background: string): string {
 }
 
 /**
- * Colors for the two sides of one bar. Each team starts from its display color; if
- * the two are too close to tell apart (see `tooClose`), the second team switches to its alternate,
- * then the first team does, then one side falls back to a neutral. Among equally
- * small changes, changing the second team is preferred.
+ * The least OKLab distance, x100, between a game color and what lies behind it: white paper
+ * or the gray of an empty bar. A game color fills a large area with its number printed beside
+ * it, so a gold that is only 2:1 on white may be worn there; it may not carry a thin line or
+ * a small mark (`teamDisplayColor` keeps those at 3:1).
  */
-export function teamPairColors(
-  firstId: string,
-  secondId: string,
-  background: string,
-): [string, string] {
-  const surface = normalizeHex(background);
-  const first = candidates(firstId, surface);
-  const second = candidates(secondId, surface);
-  const pairs: Array<{ colors: [string, string]; cost: number; firstStep: number }> = [];
-  first.forEach((a, i) =>
-    second.forEach((b, j) => pairs.push({ colors: [a, b], cost: i + j, firstStep: i })),
+export const MIN_FILL_DISTANCE = 20;
+/** The gray of an empty bar and of time not yet played. */
+export const TRACK_COLOR = "#ececec";
+
+/**
+ * The least distance between a game's two colors as readers with red-green color blindness
+ * see them (OKLab x100, the worse of protanopia and deuteranopia). About one man in twelve.
+ */
+export const MIN_COLOR_VISION_DISTANCE = 8;
+
+// Machado, Oliveira and Fernandes (2009), full severity, on linear RGB.
+const PROTANOPIA = [
+  [0.152286, 1.052583, -0.204868],
+  [0.114503, 0.786281, 0.099216],
+  [-0.003882, -0.048116, 1.051998],
+];
+const DEUTERANOPIA = [
+  [0.367322, 0.860646, -0.227968],
+  [0.280085, 0.672501, 0.047413],
+  [-0.01182, 0.04294, 0.968881],
+];
+
+function seenWith(matrix: number[][], hex: string): string {
+  const [r, g, b] = channels(hex).map(toLinear);
+  const seen = matrix.map((row) => fromLinear(row[0] * r + row[1] * g + row[2] * b));
+  return `#${seen.map((channel) => Math.round(channel * 255).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** How far apart two colors look with red-green color blindness: the worse of its two kinds. */
+export function colorVisionDistance(a: string, b: string): number {
+  return Math.min(
+    ...[PROTANOPIA, DEUTERANOPIA].map((matrix) => colorDistance(seenWith(matrix, a), seenWith(matrix, b))),
   );
-  pairs.sort((x, y) => x.cost - y.cost || x.firstStep - y.firstStep);
-  const found = pairs.find(({ colors: [a, b] }) => !tooClose(a, b));
-  return (found ?? pairs[0]).colors;
+}
+
+/** Two blues, or two reds, look closer than they measure: their distance counts for less. */
+function apartness(a: string, b: string): number {
+  const [, a1, b1] = toOklab(a);
+  const [, a2, b2] = toOklab(b);
+  const turn = (Math.abs(Math.atan2(b1, a1) - Math.atan2(b2, a2)) * 180) / Math.PI;
+  const sameHue = Math.min(Math.hypot(a1, b1), Math.hypot(a2, b2)) > 0.03 && Math.min(turn, 360 - turn) < 30;
+  return colorDistance(a, b) * (sameHue ? 0.65 : 1);
+}
+
+type PairChoice = { colors: [string, string]; clear: boolean; cost: number; distance: number };
+
+function pairChoices(first: LeagueTeam, second: LeagueTeam): PairChoice[] {
+  const worn = (team: LeagueTeam) =>
+    [
+      { hex: normalizeHex(team.color), cost: 0 },
+      { hex: normalizeHex(team.alternateColor), cost: team.alternateCost },
+    ] as const;
+  return worn(first).flatMap((a) =>
+    worn(second).map((b) => {
+      const vision = colorVisionDistance(a.hex, b.hex);
+      return {
+        colors: [a.hex, b.hex] as [string, string],
+        clear: !tooClose(a.hex, b.hex) && vision >= MIN_COLOR_VISION_DISTANCE,
+        // What each second color costs its team, plus what a close pair costs the reader.
+        cost: a.cost + b.cost + 4 * Math.max(0, 20 - apartness(a.hex, b.hex)) + Math.max(0, 14 - vision),
+        distance: colorDistance(a.hex, b.hex),
+      };
+    }),
+  );
+}
+
+const PAIRS = new Map<string, [string, string]>();
+
+/**
+ * The colors two teams wear in a game, in the order given: each its first color where the two
+ * cannot be confused, otherwise whichever second color costs least (v13's rule, with two more
+ * conditions: never two near-blacks, and always apart for readers with red-green color
+ * blindness). The same two teams wear the same colors whoever is at home. Every pair in the
+ * league is checked in tests/season-team-colors.test.ts.
+ */
+export function teamPairColors(firstId: string, secondId: string): [string, string] {
+  const key = `${firstId}:${secondId}`;
+  const known = PAIRS.get(key);
+  if (known) return [...known];
+  // Chosen once per pair, in one fixed order, so a swap of sides never repaints a team.
+  const swap = teamIndex(firstId) > teamIndex(secondId);
+  const [one, two] = swap ? [teamById(secondId), teamById(firstId)] : [teamById(firstId), teamById(secondId)];
+  const [best] = pairChoices(one, two).sort(
+    (x, y) => Number(y.clear) - Number(x.clear) || x.cost - y.cost || y.distance - x.distance,
+  );
+  const colors: [string, string] = swap ? [best.colors[1], best.colors[0]] : best.colors;
+  PAIRS.set(key, colors);
+  return [...colors];
+}
+
+/** Ink or white, whichever reads better on a color. */
+export function inkOn(hex: string): "#111111" | "#ffffff" {
+  return contrastRatio(hex, "#111111") > contrastRatio(hex, "#ffffff") ? "#111111" : "#ffffff";
 }
 
 function fromLinear(channel: number): number {

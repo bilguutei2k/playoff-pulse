@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ELO_AVERAGE, ELO_PER_POINT, eloRounded, meanPairSd, relativeSds, toElo } from "@/lib/elo/scale";
-import { formatElo, formatEloChange, formatRatingInline } from "@/lib/view/rating-format";
+import { formatElo, formatEloChange } from "@/lib/view/rating-format";
 
 /** The published state of 2026-12-21, cut to the fields the ratings page reads. */
 const state = JSON.parse(readFileSync(new URL("./fixtures/ratings-state-2026-12-21.json", import.meta.url), "utf8")) as {
@@ -85,11 +85,8 @@ describe("the likely range", () => {
 });
 
 describe("rating format", () => {
-  it("prints the Elo-scale number, then points per game", () => {
-    expect(formatElo(7.486)).toBe("1665");
-    expect(formatRatingInline(7.486)).toBe("1665 (+7.5)");
-    expect(formatRatingInline(-9.559)).toBe("1290 (−9.6)");
-    expect(formatRatingInline(0)).toBe("1500 (0.0)");
+  it("prints a whole number on the Elo scale", () => {
+    expect([7.486, -9.559, 0].map(formatElo)).toEqual(["1665", "1290", "1500"]);
   });
 
   it("signs a change with a true minus, and prints no sign on zero", () => {

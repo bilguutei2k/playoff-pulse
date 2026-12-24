@@ -17,6 +17,7 @@ import type {
   GameStatus,
   InjuryRow,
   LiveState,
+  LiveStatus,
   MarketReference,
   PlayoffRound,
   ScoreboardRow,
@@ -78,6 +79,8 @@ export type SlateGameView = {
   neutral: boolean;
   status: GameStatus;
   statusDetail: string;
+  /** Period and clock of a game under way, as `statusDetail` words them; null otherwise. */
+  live?: LiveStatus | null;
   homeScore: number | null;
   awayScore: number | null;
   seriesSummary: string | null;
@@ -316,6 +319,7 @@ function gameView(
     neutral: game.neutral,
     status: game.status,
     statusDetail: row.statusDetail,
+    live: game.status === "in-progress" ? row.live : null,
     homeScore: game.homeScore,
     awayScore: game.awayScore,
     seriesSummary: row.seriesSummary,

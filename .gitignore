@@ -1,5 +1,6 @@
 node_modules
 .next
+.next-*
 .vercel
 .pnpm-store
 data/historical/raw/

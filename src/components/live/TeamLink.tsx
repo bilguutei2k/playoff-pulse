@@ -10,6 +10,8 @@
  *   <TeamLink teamId={id} link={false} />            same look, no link (inside another link)
  *   <TeamLink teamId={id} raised />                  above a card's absolute inset-0 game link
  *   <TeamLink teamId={id} form="auto" pair={otherId} />   a game's two names change form together
+ *   <TeamLink teamId={id} strong logo={28} />        v13's row: logo, 11px, bold "Knicks" on one line
+ *   <TeamLink teamId={id} strong logo={28} side="right" />   the same mirrored: "Knicks", then the logo
  *
  * Forms: "full" (New York Knicks), "short" (Knicks), "code" (NYK). "full" and "short"
  * may wrap between words; add whitespace-nowrap only where the slot always fits.
@@ -155,6 +157,8 @@ export function TeamLink({
   logo,
   link = true,
   raised = false,
+  strong = false,
+  side = "left",
   pair,
   className = "",
 }: {
@@ -168,6 +172,10 @@ export function TeamLink({
   link?: boolean;
   /** Lift above a sibling whole-card link. */
   raised?: boolean;
+  /** v13's weight and spacing in rows and tables: bold, 11px from the logo, never wrapped. */
+  strong?: boolean;
+  /** Which side the logo is on; "right" for a column aligned right. */
+  side?: "left" | "right";
   /** form="auto" only: the other team of a pair shown together; both switch form at the same widths. */
   pair?: string;
   className?: string;
@@ -195,7 +203,9 @@ export function TeamLink({
       {plainFull ? null : <span className="sr-only">{team.name}</span>}
     </>
   );
-  const classes = `tl ${raised ? "tl-raised" : ""} ${className}`;
+  const classes = ["tl", strong && "tl-strong", side === "right" && "tl-right", raised && "tl-raised", className]
+    .filter(Boolean)
+    .join(" ");
   const title = plainFull ? undefined : team.name;
   if (!link) {
     return (

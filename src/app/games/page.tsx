@@ -5,7 +5,7 @@ import { loadDayView, todayEtDate } from "@/lib/live-data/day-loader";
 export const metadata: Metadata = {
   title: "NBA games today",
   description:
-    "Win probabilities for every NBA game today, with the market for reference and live in-game estimates. Sealed before tip, scored in public; missed seals count.",
+    "Win probabilities for every NBA game today, with live in-game estimates and the season odds that moved. Sealed before tip, scored in public; missed seals count.",
   alternates: { canonical: "/games" },
 };
 

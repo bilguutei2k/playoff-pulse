@@ -1,12 +1,13 @@
-// The ratings table's state kept in the URL through useQueryState, on the pattern of
+// The ratings' state kept in the URL through useQueryState, on the pattern of
 // src/app/odds/query.ts: the conference filter and the sort, the rows they show, and each
-// team's place in the sorted column. Parsing
-// is forgiving (an unknown value falls back to its default) and serializing omits defaults,
-// so the plain route stays "/rankings". Display only. Tests: tests/ratings-query.test.ts.
+// team's place in the sorted column. Parsing is forgiving (an unknown value falls back to its
+// default) and serializing omits defaults, so the plain route stays "/rankings". The page reads
+// the same query on the server, so a shared link arrives in its order. Display only. Tests:
+// tests/ratings-query.test.ts.
 
 import type { RatingsRow } from "@/lib/view/ratings";
 
-export type RatingsSortKey = "rating" | "team" | "record" | "now" | "change7" | "classic" | "champion";
+export type RatingsSortKey = "rating" | "team" | "record" | "now" | "lost" | "change7" | "classic" | "champion";
 /** A column teams can be ranked by: every one but their name. */
 export type RatingsRankKey = Exclude<RatingsSortKey, "team">;
 export type RatingsFilter = "League" | "East" | "West";
@@ -23,6 +24,7 @@ export const SORT_SLUGS: Record<RatingsSortKey, string> = {
   team: "team",
   record: "record",
   now: "now",
+  lost: "lost",
   change7: "week",
   classic: "classic",
   champion: "title",
@@ -60,7 +62,10 @@ export function serializeRatingsQuery({ view, sort }: RatingsQuery): string {
 
 const winShare = ({ wins, losses }: RatingsRow) => (wins + losses === 0 ? 0.5 : wins / (wins + losses));
 
-/** What a column sorts and ranks by, higher first; null when the row has no number to show. */
+/**
+ * What a column sorts and ranks by, higher first; null when the row has no number to show.
+ * `lost` is how many points a team is missing, so the team that has lost the most is first.
+ */
 function columnValue(row: RatingsRow, key: RatingsRankKey): number | null {
   switch (key) {
     case "rating":
@@ -70,6 +75,9 @@ function columnValue(row: RatingsRow, key: RatingsRankKey): number | null {
       return winShare(row) + row.wins / 1e6;
     case "now":
       return row.pointsNow;
+    case "lost":
+      // By the printed charge; the unrounded one parts two teams that print the same.
+      return row.cost === null || row.pointsNow === null ? null : -row.cost + (row.points - row.pointsNow) / 1e6;
     case "change7":
       return row.change7;
     case "classic":
@@ -116,4 +124,23 @@ export function queryRatings(rows: readonly RatingsRow[], { view, sort }: Rating
       const order = typeof x === "string" ? x.localeCompare(String(y)) : x - Number(y);
       return (sort.descending ? -order : order) || b.points - a.points;
     });
+}
+
+/** The two lists of teams side by side, and whether they are two orders with lines to cross. */
+export type RatingsOrders = {
+  left: RatingsRow[];
+  right: RatingsRow[];
+  /**
+   * True under the sort by rating: the left list goes by the rating at full strength, the right
+   * one by the rating now. Any other sort puts both lists in its order, row beside row.
+   */
+  apart: boolean;
+};
+
+export function ratingsOrders(rows: readonly RatingsRow[], query: RatingsQuery): RatingsOrders {
+  const left = queryRatings(rows, query);
+  if (rankKey(rows, query.sort.key) !== "rating" || query.sort.key === "team") return { left, right: left, apart: false };
+  // A column that is missing today leaves the rows in rating order, best first, whatever the direction.
+  const descending = query.sort.key === "rating" ? query.sort.descending : true;
+  return { left, right: queryRatings(rows, { view: query.view, sort: { key: "now", descending } }), apart: true };
 }

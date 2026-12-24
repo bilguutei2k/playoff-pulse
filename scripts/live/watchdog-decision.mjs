@@ -91,6 +91,7 @@ export const PROBE_ROUTES = Object.freeze([
   "/injuries",
   "/record",
   "/how-it-works",
+  "/how-it-works/method",
   "/top-20",
   "/about",
   "/retrospective",

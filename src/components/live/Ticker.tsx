@@ -1,84 +1,51 @@
-import { SiteLink } from "@/components/layout/SiteLink";
 import { AutoRefresh } from "@/components/live/AutoRefresh";
-import { TeamLink } from "@/components/live/TeamLink";
-import { Tile } from "@/components/live/Tile";
+import { ScoreStrip } from "@/components/ui/ScoreStrip";
 import { loadDayView, todayEtDate } from "@/lib/live-data/day-loader";
-import { getLiveState } from "@/lib/live-data/published";
-import { bracketView, shortStatus, type BracketSide } from "@/lib/view/bracket";
-import { liveFirst } from "@/lib/view/day";
-import { pacificZone } from "@/lib/utils/dates";
-import { gameHref } from "@/lib/view/routes";
-import { teamLines } from "@/lib/view/teams";
+import { getSeasonGames } from "@/lib/live-data/published";
+import type { DayView } from "@/lib/view/day";
+import { scoreStrip } from "@/lib/view/score-strip";
+import { todayWord } from "@/lib/view/week-strip";
 
-const SHOWN = 8;
-/** Items past the fourth fold away as the screen narrows; below 768 px the strip hides. */
-const VISIBILITY = ["flex", "flex", "flex", "flex", "hidden lg:flex", "hidden lg:flex", "hidden xl:flex", "hidden xl:flex"];
-
-function Row({ side }: { side: BracketSide }) {
-  return (
-    <span className={`flex items-center justify-between gap-1.5 text-[13px] ${side.dim ? "text-ink-2" : ""}`}>
-      <TeamLink teamId={side.teamId} form="code" logo={14} raised className="min-h-5" />
-      <b className="num font-bold">{side.score ?? ""}</b>
-    </span>
-  );
-}
+/** The time of this response, for what to call today. */
+const renderTime = () => new Date().toISOString();
 
 /**
- * Today's games in a strip under the masthead on the inner pages: status, both teams
- * with their scores, and 548's tile. Each team is a link to its page; the status line
- * is the cell's game link, and its cover makes the rest of the cell (scores, tile)
- * open the game too, with the team links raised above it. While a game is live the
- * page re-renders every minute so the scores move (a page that also mounts its own
- * AutoRefresh would refresh twice; the day and game pages show no ticker).
- * The day pages have the days row instead, and the front page lists the games itself.
+ * The score strip under the masthead. Today's games on most pages; when today has none, the
+ * next game day's, with its date. A page about one game passes its day and the game, and the
+ * strip shows that day with the game marked, on phones too:
+ *
+ *   <Ticker />
+ *   <Ticker view={view} current={game.id} phone />
+ *
+ * Mounting it on a page that already loaded the day costs nothing more when it passes `view`.
+ * While a game is live the page re-renders every minute so the scores move; pass
+ * `refresh={false}` on a page that mounts its own <AutoRefresh />, or it would refresh twice.
  */
-export async function Ticker() {
+export async function Ticker({
+  view: given,
+  current = null,
+  phone = false,
+  refresh = true,
+}: {
+  view?: DayView;
+  current?: string | null;
+  phone?: boolean;
+  refresh?: boolean;
+} = {}) {
   const today = todayEtDate();
-  const [view, liveState] = await Promise.all([loadDayView(today), getLiveState()]);
-  if (view.games.length === 0) return null;
-  const lines = teamLines(liveState);
-  const games = liveFirst(view.games, "latest first").slice(0, SHOWN);
-  const anyLive = view.games.some((game) => game.status === "in-progress");
+  const view = given ?? (await loadDayView(today));
+  const word = todayWord(renderTime(), today);
+  let strip = scoreStrip({ etDate: view.etDate, today, word, games: view.games, current });
+  if (!strip && !given) {
+    const ahead = (await getSeasonGames()).filter((game) => game.etDate > today && game.status === "scheduled");
+    const next = ahead.reduce<string | null>((first, game) => (first === null || game.etDate < first ? game.etDate : first), null);
+    if (next) strip = scoreStrip({ etDate: next, today, word, games: ahead.filter((game) => game.etDate === next), current });
+  }
+  if (!strip) return null;
   return (
-    <nav aria-label="Today's games" className="hidden border-b border-line md:block">
-      <div className="pp-container flex items-start gap-[30px] py-3">
-        <ul className="flex min-w-0 flex-1 items-start gap-[30px] overflow-hidden">
-          {games.map((game, index) => {
-            const card = bracketView({ game, lines, modelVersion: view.modelVersion });
-            const { tile } = card;
-            const short = shortStatus(game, card.status);
-            // Every cell says its own zone: "7:30 PM PST".
-            const status = game.status === "scheduled" ? { ...short, lead: `${short.lead} ${pacificZone(game.tipUtc)}` } : short;
-            return (
-              <li key={game.id} className={`relative w-[104px] flex-none flex-col gap-[3px] ${VISIBILITY[index]}`}>
-                <SiteLink
-                  href={gameHref(game.id)}
-                  className="text-[13px] leading-5 after:absolute after:inset-0 hover:underline hover:underline-offset-4"
-                  aria-label={`${card.away.shortName} at ${card.home.shortName}, ${status.lead}${status.detail ? ` ${status.detail}` : ""}: game details`}
-                >
-                  <b className="font-bold">{status.lead}</b>
-                  {status.detail ? <span className="text-ink-2"> {status.detail}</span> : null}
-                </SiteLink>
-                <Row side={card.away} />
-                <Row side={card.home} />
-                <span className="mt-1">
-                  {tile.kind === "none" ? (
-                    <span className="flex h-[22px] items-center text-[12.5px] text-ink-2">{tile.text}</span>
-                  ) : (
-                    <Tile kind={tile.kind} size="xs" className="w-full">
-                      {tile.code} {tile.percent}%
-                    </Tile>
-                  )}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <SiteLink href="/games" className="inline-flex min-h-11 shrink-0 items-center self-center text-[13px] font-bold hover:underline hover:underline-offset-4">
-          All {view.games.length} games
-        </SiteLink>
-      </div>
-      {anyLive ? <AutoRefresh live /> : null}
-    </nav>
+    <>
+      <ScoreStrip strip={strip} phone={phone} />
+      {refresh && strip.live ? <AutoRefresh live /> : null}
+    </>
   );
 }

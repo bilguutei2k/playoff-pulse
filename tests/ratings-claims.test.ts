@@ -16,7 +16,9 @@ const FRONT_PARTS = path.join("src", "components", "live", "FrontPage.tsx");
 const ABOUT = path.join("src", "app", "about", "page.tsx");
 const COPY = path.join("src", "lib", "view", "ratings-copy.ts");
 const CREDIT = path.join("src", "components", "live", "ClassicEloCredit.tsx");
-const HOW_IT_WORKS = path.join("src", "app", "how-it-works", "page.tsx");
+const HOW_IT_WORKS = path.join("src", "app", "how-it-works", "method", "page.tsx");
+const HOW_SHORT = path.join("src", "app", "how-it-works", "page.tsx");
+const HOW_COPY = path.join("src", "lib", "view", "how-page.ts");
 
 /** Text as a reader gets it: no comments or wrappers that only keep words on one line, entities decoded, line breaks and indents as one space. */
 function readable(text: string): string {
@@ -38,7 +40,7 @@ function sourceFiles(directory: string): string[] {
   });
 }
 
-/** The How it works section about the ratings, and nothing else of that page. */
+/** The full method's section about the ratings, and nothing else of that page. */
 function howItWorksSection(): string {
   const page = readFileSync(HOW_IT_WORKS, "utf8");
   const start = page.indexOf('<Section id="ratings">');
@@ -47,7 +49,7 @@ function howItWorksSection(): string {
 }
 
 const sources = [
-  ...[...sourceFiles(PAGE_DIR), FRONT_PAGE, FRONT_COPY, FRONT_PARTS, ABOUT, COPY, CREDIT, ...["RatingsTable", "RatingStrip", "RatingSparkline", "PastTeams"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
+  ...[...sourceFiles(PAGE_DIR), FRONT_PAGE, FRONT_COPY, FRONT_PARTS, ABOUT, HOW_SHORT, HOW_COPY, COPY, CREDIT, ...["RatingsTable", "RatingDots", "RatingRanges", "PastTeams"].map((name) => path.join("src", "components", "live", `${name}.tsx`))].map(
     (file) => ({ file, text: readable(readFileSync(file, "utf8")) }),
   ),
   { file: `${HOW_IT_WORKS} (ratings)`, text: readable(howItWorksSection()) },
@@ -115,27 +117,36 @@ describe("ratings copy follows the claims ledger", () => {
     // The sentences reach the page, not only the module.
     const page = sources.find(({ file }) => file === path.join(PAGE_DIR, "page.tsx"))!.text;
     expect(page).toContain("ratingsNotes(");
-    expect(page).toContain("{RATINGS_INTRO}");
+    expect(page).toContain("{closeNote(view)}");
+    expect(page).toContain("{RATING_NOTE.text}");
+    expect(page).toContain("seasonNote({ since: view.spark?.since ?? null, change7Since: view.change7Since })");
   });
 
   it("keeps the short form of them on the front page and on About", () => {
     const text = (name: string) => sources.find(({ file }) => file === name)!.text;
     for (const phrase of [
-      "The 548 rating is the model's estimate, not a measurement, and full strength is a hypothetical for every team.",
-      "a team's next game can count others, and the team's page shows that number",
-      "The Elo scale is for display only: game odds are not computed from it.",
+      "A rating is the model's estimate, not a measurement, and full strength is a hypothetical.",
+      "Now takes off current absences; a team's next game can count others.",
+      "The scale is for reading: game odds are not computed from it.",
       "are not reliably ordered",
       "The published model changed on",
+      "No skill is claimed for title odds.",
+      "The sum is in points a game.",
     ]) {
       expect(text(FRONT_COPY), phrase).toContain(phrase);
     }
     // The sentences reach the page, not only the module.
-    expect(text(FRONT_PARTS)).toContain("{note.text}");
-    expect(text(FRONT_PARTS)).toContain("{movesNote(");
+    for (const use of ["{frontNote(view, generatedAt)}", "{movesNote(", "{titleNote(", "{copy.units}"]) expect(text(FRONT_PARTS), use).toContain(use);
     expect(text(FRONT_PAGE)).toContain("<FrontRatings view={ratings}");
     for (const phrase of ["the model's estimate of how good it is at full strength, which is a hypothetical for every team", "The Elo scale is for display only, and game odds are not computed from it.", "are not reliably ordered"]) {
       expect(text(ABOUT), phrase).toContain(phrase);
     }
+  });
+
+  it("says beside the sum of How it works that it is in points, and on what scale the ratings are", () => {
+    const text = (name: string) => sources.find(({ file }) => file === name)!.text;
+    expect(text(HOW_COPY)).toContain("The sum is in points; ${ELO_PER_POINT} rating points make one.");
+    expect(text(HOW_SHORT)).toContain("{sumNote(day.etDate)}");
   });
 
   it("keeps the required disclosures beside the past teams", () => {

@@ -278,7 +278,7 @@ describe("played mode", () => {
     ["g1", GAME],
   );
 
-  it("lists starters then bench by minutes, ties by name, with this game's figures", () => {
+  it("lists starters then bench by minutes, ties by points and then name, with this game's figures", () => {
     const squads = buildSquads({
       game: game("final"),
       index: indexOf([entry("start2", IND, 2.5)]),
@@ -286,10 +286,19 @@ describe("played mode", () => {
       homeFile: file,
     });
     const side = playedOf(squads.home);
-    expect(side.played.map((row) => row.athleteId)).toEqual(["start2", "start1", "bench2", "bench1"]);
+    expect(side.played.map((row) => row.athleteId)).toEqual(["start2", "start1", "bench1", "bench2"]);
     expect(side.played[0]).toMatchObject({ minutes: 36, points: 20, starter: true, score: 2.5 });
-    expect(side.played[3]).toMatchObject({ minutes: 22, points: 9, starter: false, score: null });
+    expect(side.played[2]).toMatchObject({ minutes: 22, points: 9, starter: false, score: null });
     expect(squads.figures).toBe("game");
+    const level = teamFile(IND, [player("z", "Zed", [line(GAME, 20, 5)]), player("a", "Al", [line(GAME, 20, 5)])], [GAME]);
+    const tied = playedOf(buildSquads({ game: game("final"), index: null, awayFile: null, homeFile: level }).home);
+    expect(tied.played.map((row) => row.athleteId)).toEqual(["a", "z"]);
+  });
+
+  it("adds both kinds of rebounds, and carries assists", () => {
+    const log = { ...line(GAME, 30, 10), offensiveRebounds: 3, defensiveRebounds: 8, assists: 7 } as PlayerLogEntry;
+    const side = playedOf(buildSquads({ game: game("final"), index: null, awayFile: null, homeFile: teamFile(IND, [player("a", "Al", [log])], [GAME]) }).home);
+    expect(side.played[0]).toMatchObject({ rebounds: 11, assists: 7 });
   });
 
   it("separates did-not-play rows and handles a null reason", () => {

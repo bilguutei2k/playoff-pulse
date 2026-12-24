@@ -1,24 +1,50 @@
 /**
- * SortHeader: one sortable column heading (DS-10). Renders the <th> with aria-sort,
- * a button that sorts, and the arrow after the label (a 12px slot that is always
- * reserved, so headings do not shift when the sort changes). Use it inside a client
- * component that owns the sort state; it holds none itself.
+ * SortHeader: one sortable column heading. Renders the <th> with aria-sort and a button that
+ * sorts; the chosen column is ink and bold, with a triangle on the rule under the head that
+ * points down for largest first. Use it inside a client component that owns the sort state; it
+ * holds none itself.
  *
  *   <SortHeader
  *     label="Proj."
  *     active={sort.key === "proj"}
  *     descending={sort.descending}
  *     onSort={() => sortBy("proj")}
- *     align="right"                        // numeric column: right-aligned, tabular
+ *     align="right"                         // numbers; the default "left" is for names
  *     title="Projected regular-season wins" // optional: mouse tooltip on the button
  *     hint="Projected wins at the end of the regular season."  // optional "?" Hint
- *     className="sticky top-[var(--mast)] z-10 bg-panel"
  *   />
  *
- * In a .tb table it takes the table's head style. aria-sort is "ascending",
- * "descending" or "none" on every sortable column.
+ * Made for a .v-table (v-parts.css), where the triangle lands on the rule. aria-sort is
+ * "ascending", "descending" or "none" on every sortable column. SortButton is the button
+ * alone, for rows that are not a table: say the order in words beside it.
  */
 import { Hint } from "@/components/live/Hint";
+
+export function SortButton({
+  label,
+  active,
+  descending,
+  onSort,
+  title,
+}: {
+  label: React.ReactNode;
+  active: boolean;
+  descending: boolean;
+  onSort: () => void;
+  title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onSort}
+      title={title}
+      className="v-sort"
+      data-active={active ? (descending ? "down" : "up") : undefined}
+    >
+      {label}
+    </button>
+  );
+}
 
 export function SortHeader({
   label,
@@ -45,19 +71,9 @@ export function SortHeader({
 }) {
   const sort = active ? (descending ? "descending" : "ascending") : "none";
   return (
-    <th scope="col" aria-sort={sort} className={`${align === "right" ? "nm" : ""} ${className}`}>
+    <th scope="col" aria-sort={sort} className={`${align === "right" ? "nm" : "v-left"} ${className}`}>
       <span className={`sort-head ${align === "right" ? "justify-end" : ""}`}>
-        <button
-          type="button"
-          onClick={onSort}
-          title={title}
-          className={`sort-btn ${active ? "is-active" : ""}`}
-        >
-          {label}
-          <svg aria-hidden viewBox="0 0 10 10" className={`sort-arrow ${descending || !active ? "" : "is-up"}`}>
-            <path d="M1 3h8L5 8z" fill="currentColor" />
-          </svg>
-        </button>
+        <SortButton label={label} active={active} descending={descending} onSort={onSort} title={title} />
         {hint ? (
           <Hint label={hintLabel ?? (typeof label === "string" ? label : "This column")}>{hint}</Hint>
         ) : null}

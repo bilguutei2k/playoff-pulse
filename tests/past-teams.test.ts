@@ -41,7 +41,7 @@ describe("the past teams' data file", () => {
     const gap = (a: number, b: number) => Math.abs(toElo(a) - toElo(b));
     const most = Math.max(...job.teams.map(({ rating }, index) => gap(rating, PAST_TEAMS.teams[index].rating)));
     expect(most).toBeLessThan(17);
-    expect(read("src", "app", "how-it-works", "page.tsx").replace(/\s+/g, " ")).toContain(`move these numbers by up to ${Math.round(most)} points`);
+    expect(read("src", "app", "how-it-works", "method", "page.tsx").replace(/\s+/g, " ")).toContain(`move these numbers by up to ${Math.round(most)} points`);
     for (const key of ["highest", "champion", "playoffs", "missed"] as const) expect(gap(job.averages[key], PAST_TEAMS.averages[key]), key).toBeLessThan(2);
   }, 60_000);
 

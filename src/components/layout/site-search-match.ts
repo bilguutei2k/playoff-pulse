@@ -1,13 +1,13 @@
-// Matching and ranking for the masthead's quick finder (SiteSearch.tsx). Pure, no React;
-// tests in tests/site-search.test.ts. Display only: no forecast data passes through here.
+// Matching and ranking for the masthead's finder (SiteSearch.tsx). Pure, no React; tests in
+// tests/site-search.test.ts. Display only: no forecast data passes through here.
 //
 // Text is folded before comparing: accents dropped ("Jokić" matches "jokic"), case
 // ignored, periods and apostrophes removed ("pj" matches "P.J.", "deaaron" matches
 // "De'Aaron"), and any other punctuation read as a space ("gilgeous alexander" matches
-// "Gilgeous-Alexander"). A match is ranked by where it falls:
+// "Gilgeous-Alexander"). A match is ranked by where it falls, its tier:
 //   0 the whole text, 1 its start, 2 the start of a later word, 3 inside a word (two or
 //   more characters typed), 4 every typed word starts some word of the text, in any order.
-// Teams are always listed before players; within a group, better tiers first.
+// `find` puts teams, games, players and pages in one list by tier, in that order within a tier.
 
 import { SEASON_TEAMS } from "@/lib/season/teams";
 import { teamDisplay, teamHref } from "@/lib/view/teams";
@@ -23,78 +23,43 @@ function foldChar(ch: string): string {
   return /^[a-z0-9]+$/.test(base) ? base : " ";
 }
 
-export type Folded = {
-  /** Folded text: lower-case a-z, 0-9 and single spaces, trimmed. */
-  text: string;
-  /** For each character of `text`, the index of the original character it came from. */
-  from: number[];
-};
-
-/** Folds text for matching, keeping where each folded character came from (for highlights). */
-export function foldWithMap(source: string): Folded {
-  let text = "";
-  const from: number[] = [];
-  let index = 0;
-  for (const ch of source) {
-    for (const out of foldChar(ch)) {
-      if (out === " " && (text === "" || text.endsWith(" "))) continue;
-      text += out;
-      from.push(index);
-    }
-    index += ch.length;
-  }
-  if (text.endsWith(" ")) {
-    text = text.slice(0, -1);
-    from.pop();
-  }
-  return { text, from };
-}
-
-/** Folds text for matching (see the file comment). */
+/** Folds text for matching (see the file comment): lower-case a-z, 0-9 and single spaces, trimmed. */
 export function fold(source: string): string {
-  return foldWithMap(source).text;
+  return [...source].map(foldChar).join("").replace(/ +/g, " ").trim();
 }
 
-export type Hit = {
-  tier: number;
-  /** The matched span in the original text, or null when the match has no single span. */
-  span: [number, number] | null;
-};
-
-/** How `query` (already folded, non-empty) matches `target`, or null when it does not. */
-export function matchFolded(target: Folded, query: string, source: string): Hit | null {
-  const text = target.text;
+/** The tier at which `query` (already folded, non-empty) matches `text` (folded), or null when it does not. */
+export function matchTier(text: string, query: string): number | null {
   if (!query || !text) return null;
-  const toSpan = (start: number): [number, number] => {
-    const end = start + query.length - 1;
-    const last = target.from[end];
-    // End after the whole original character (a folded "ss" from "ß" is one character).
-    const next = target.from.findIndex((value, i) => i > end && value > last);
-    return [target.from[start], next === -1 ? source.length : target.from[next]];
-  };
-  if (text === query) return { tier: 0, span: [0, source.length] };
-  if (text.startsWith(query)) return { tier: 1, span: toSpan(0) };
-  const word = text.indexOf(` ${query}`);
-  if (word !== -1) return { tier: 2, span: toSpan(word + 1) };
-  if (query.length >= 2) {
-    const inner = text.indexOf(query);
-    if (inner !== -1) return { tier: 3, span: toSpan(inner) };
-  }
+  if (text === query) return 0;
+  if (text.startsWith(query)) return 1;
+  if (text.includes(` ${query}`)) return 2;
+  if (query.length >= 2 && text.includes(query)) return 3;
   const tokens = query.split(" ");
   if (tokens.length > 1) {
     const words = text.split(" ");
-    if (tokens.every((token) => words.some((w) => w.startsWith(token)))) return { tier: 4, span: null };
+    if (tokens.every((token) => words.some((word) => word.startsWith(token)))) return 4;
   }
   return null;
+}
+
+function bestTier(texts: readonly string[], query: string): number | null {
+  let best: number | null = null;
+  for (const text of texts) {
+    const tier = matchTier(text, query);
+    if (tier !== null && (best === null || tier < best)) best = tier;
+  }
+  return best;
 }
 
 // ---------------------------------------------------------------------------------------
 
 export type SearchTeam = {
   id: string;
-  /** "Oklahoma City Thunder", shown and highlighted. */
+  /** "Oklahoma City Thunder". */
   name: string;
-  /** "OKC", shown beside the name. */
+  /** "Thunder". */
+  shortName: string;
   code: string;
   href: string;
   /** Other strings that find the team: city, nickname, ESPN slug, common short names. */
@@ -107,13 +72,28 @@ export type SearchPlayer = {
   name: string;
   /** ESPN team ID of his latest stored game. */
   team: string;
+  /** Points a game this season; null before his first. */
+  points: number | null;
 };
 
-export type TeamResult = { team: SearchTeam; tier: number; nameSpan: [number, number] | null; codeHit: boolean };
-export type PlayerResult = { player: SearchPlayer; tier: number; span: [number, number] | null };
+/** A game of today's slate, or of the next game day when today's is over or empty. */
+export type SearchGame = {
+  id: string;
+  awayId: string;
+  homeId: string;
+  tipUtc: string;
+  etDate: string;
+  state: "live" | "next" | "final";
+  awayScore: number | null;
+  homeScore: number | null;
+  /** ESPN's clock for a live game: "4:12 - 3rd", "Halftime". */
+  detail: string;
+};
 
-export type PreparedTeam = { team: SearchTeam; name: Folded; code: string; keys: string[] };
-export type PreparedPlayer = { player: SearchPlayer; name: Folded; order: number };
+export type SearchPage = { name: string; href: string; keys?: string[] };
+
+export type PreparedTeam = { team: SearchTeam; keys: string[]; code: string };
+export type PreparedPlayer = { player: SearchPlayer; name: string };
 
 /** Familiar names a city, nickname or tricode does not cover, by ESPN team ID. */
 export const TEAM_ALIASES: Record<string, string[]> = {
@@ -134,6 +114,7 @@ export function searchTeamList(): SearchTeam[] {
     return {
       id: team.id,
       name: team.name,
+      shortName: team.shortName,
       code: team.code,
       href: teamHref(team.id),
       keys: [team.slug, team.place, team.shortName, ...(TEAM_ALIASES[team.id] ?? [])],
@@ -144,62 +125,134 @@ export function searchTeamList(): SearchTeam[] {
 export function prepareTeams(teams: readonly SearchTeam[]): PreparedTeam[] {
   return teams.map((team) => ({
     team,
-    name: foldWithMap(team.name),
+    keys: [team.name, team.code, ...team.keys].map(fold).filter(Boolean),
     code: fold(team.code),
-    keys: [team.code, ...team.keys].map(fold).filter(Boolean),
   }));
 }
 
-/** Players keep the order they arrive in as the tie-break (the index route sends the most-used first). */
+/** Players keep the order they arrive in as the tie-break (the index route sends the best scorers first). */
 export function preparePlayers(players: readonly SearchPlayer[]): PreparedPlayer[] {
-  return players.map((player, order) => ({ player, name: foldWithMap(player.name), order }));
+  return players.map((player) => ({ player, name: fold(player.name) }));
 }
 
-function bestKeyTier(keys: readonly string[], query: string): number | null {
-  let best: number | null = null;
-  for (const key of keys) {
-    const hit = matchFolded({ text: key, from: [...key].map((_, i) => i) }, query, key);
-    if (hit && (best === null || hit.tier < best)) best = hit.tier;
-  }
-  return best;
-}
+export type TeamResult = { team: SearchTeam; tier: number };
+export type PlayerResult = { player: SearchPlayer; tier: number };
 
-export function searchTeams(prepared: readonly PreparedTeam[], rawQuery: string, limit = 6): TeamResult[] {
+/** Every team that matches, best first. */
+export function searchTeams(prepared: readonly PreparedTeam[], rawQuery: string): TeamResult[] {
   const query = fold(rawQuery);
   if (!query) return [];
   const results: TeamResult[] = [];
-  for (const entry of prepared) {
-    const nameHit = matchFolded(entry.name, query, entry.team.name);
-    const codeHit = entry.code === query;
-    const keyTier = bestKeyTier(entry.keys, query);
-    const tiers = [nameHit?.tier, codeHit ? 0 : undefined, keyTier ?? undefined].filter(
-      (tier): tier is number => tier !== undefined,
-    );
-    if (!tiers.length) continue;
-    results.push({ team: entry.team, tier: Math.min(...tiers), nameSpan: nameHit?.span ?? null, codeHit });
+  for (const { team, keys } of prepared) {
+    const tier = bestTier(keys, query);
+    if (tier !== null) results.push({ team, tier });
   }
-  results.sort((a, b) => a.tier - b.tier || a.team.name.localeCompare(b.team.name));
-  return results.slice(0, limit);
+  return results.sort((a, b) => a.tier - b.tier || a.team.name.localeCompare(b.team.name));
 }
 
-export function searchPlayers(
-  prepared: readonly PreparedPlayer[],
-  rawQuery: string,
-  limit = 8,
-): { results: PlayerResult[]; total: number } {
+/** Every player who matches, best first, then in the index's order. */
+export function searchPlayers(prepared: readonly PreparedPlayer[], rawQuery: string): PlayerResult[] {
   const query = fold(rawQuery);
-  if (!query) return { results: [], total: 0 };
-  const hits: Array<PlayerResult & { order: number }> = [];
-  for (const entry of prepared) {
-    const hit = matchFolded(entry.name, query, entry.player.name);
-    if (hit) hits.push({ player: entry.player, tier: hit.tier, span: hit.span, order: entry.order });
+  if (!query) return [];
+  const results: PlayerResult[] = [];
+  for (const { player, name } of prepared) {
+    const tier = matchTier(name, query);
+    if (tier !== null) results.push({ player, tier });
   }
-  hits.sort((a, b) => a.tier - b.tier || a.order - b.order);
-  return { results: hits.slice(0, limit).map(({ player, tier, span }) => ({ player, tier, span })), total: hits.length };
+  return results.sort((a, b) => a.tier - b.tier);
 }
 
-/** Splits text around a highlighted span, for rendering a <mark>. */
-export function splitSpan(text: string, span: [number, number] | null): [string, string, string] {
-  if (!span) return [text, "", ""];
-  return [text.slice(0, span[0]), text.slice(span[0], span[1]), text.slice(span[1])];
+const JOINERS = new Set(["at", "vs", "v", "versus", "and"]);
+
+/** Games named by both teams, in either order: "lakers celtics", "den at lal". */
+export function searchGames(games: readonly SearchGame[], teams: readonly PreparedTeam[], rawQuery: string): SearchGame[] {
+  const words = fold(rawQuery).split(" ").filter((word) => word && !JOINERS.has(word));
+  if (words.length < 2) return [];
+  const byId = new Map(teams.map((entry) => [entry.team.id, entry]));
+  const names = (teamId: string, word: string) => {
+    const tier = bestTier(byId.get(teamId)?.keys ?? [], word);
+    return tier !== null && tier <= 2;
+  };
+  return games.filter((game) => {
+    const away = words.map((word) => names(game.awayId, word));
+    const home = words.map((word) => names(game.homeId, word));
+    return words.every((_, i) => away[i] || home[i]) && away.some(Boolean) && home.some(Boolean);
+  });
+}
+
+// ---------------------------------------------------------------------------------------
+
+export type FoundRow =
+  | { kind: "team"; key: string; href: string; team: SearchTeam }
+  | { kind: "game"; key: string; href: string; game: SearchGame }
+  | { kind: "player"; key: string; href: string; player: SearchPlayer }
+  | { kind: "page"; key: string; href: string; page: SearchPage };
+
+export type FindInput = {
+  teams: readonly PreparedTeam[];
+  players: readonly PreparedPlayer[];
+  games: readonly SearchGame[];
+  pages: readonly SearchPage[];
+  gameHref: (id: string) => string;
+  playerHref: (id: string) => string;
+};
+
+/** How many of a lone matching team's best scorers follow it. */
+const MATES = 4;
+
+/** What an empty finder offers: every live game, then the next three to tip. */
+export function idleRows({ games, gameHref }: Pick<FindInput, "games" | "gameHref">): FoundRow[] {
+  const byTip = [...games].sort((a, b) => Date.parse(a.tipUtc) - Date.parse(b.tipUtc));
+  return [...byTip.filter((game) => game.state === "live"), ...byTip.filter((game) => game.state === "next").slice(0, 3)].map(
+    (game) => ({ kind: "game", key: `g${game.id}`, href: gameHref(game.id), game }),
+  );
+}
+
+/**
+ * One list for what was typed: teams, with their games when at most three teams are meant;
+ * players, and a lone team's best scorers; the site's own pages. `playerTotal` counts every
+ * player whose name matches, for the link to the rest of them.
+ */
+export function find(input: FindInput, rawQuery: string, limit = 8): { rows: FoundRow[]; playerTotal: number } {
+  const query = fold(rawQuery);
+  if (!query) return { rows: [], playerTotal: 0 };
+  const ranked: Array<{ tier: number; order: number; row: FoundRow }> = [];
+
+  const teams = searchTeams(input.teams, rawQuery);
+  teams.forEach(({ team, tier }) => ranked.push({ tier, order: 0, row: { kind: "team", key: `t${team.id}`, href: team.href, team } }));
+
+  // "la" also sits inside "Dallas" and "Cleveland": only the teams a word of whose name starts
+  // with it are meant, unless none does.
+  const starts = teams.filter(({ tier }) => tier < 3);
+  const meant = starts.length > 0 ? starts : teams;
+  const teamIds = new Set(meant.map(({ team }) => team.id));
+  const games =
+    meant.length > 0 && meant.length < 4
+      ? input.games.filter((game) => teamIds.has(game.awayId) || teamIds.has(game.homeId))
+      : meant.length === 0
+        ? searchGames(input.games, input.teams, rawQuery)
+        : [];
+  games.forEach((game) => ranked.push({ tier: 1.5, order: 1, row: { kind: "game", key: `g${game.id}`, href: input.gameHref(game.id), game } }));
+
+  const player = (entry: SearchPlayer): FoundRow => ({ kind: "player", key: `p${entry.id}`, href: input.playerHref(entry.id), player: entry });
+  const players = searchPlayers(input.players, rawQuery);
+  players.forEach(({ player: entry, tier }) => ranked.push({ tier, order: 2, row: player(entry) }));
+  if (meant.length === 1) {
+    const named = new Set(players.map((hit) => hit.player.id));
+    input.players
+      .map((entry) => entry.player)
+      .filter((entry) => entry.team === meant[0].team.id && entry.points !== null && !named.has(entry.id))
+      .sort((a, b) => b.points! - a.points!)
+      .slice(0, MATES)
+      .forEach((entry) => ranked.push({ tier: 5, order: 2, row: player(entry) }));
+  }
+
+  for (const page of input.pages) {
+    const tier = bestTier([page.name, ...(page.keys ?? [])].map(fold), query);
+    if (tier !== null && tier < 3) ranked.push({ tier, order: 3, row: { kind: "page", key: page.href, href: page.href, page } });
+  }
+
+  // Array.prototype.sort is stable, so each group keeps its own order within a tier.
+  const rows = ranked.sort((a, b) => a.tier - b.tier || a.order - b.order).map(({ row }) => row);
+  return { rows: rows.slice(0, limit), playerTotal: players.length };
 }

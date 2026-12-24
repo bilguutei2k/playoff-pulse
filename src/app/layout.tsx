@@ -3,11 +3,11 @@ import { connection } from "next/server";
 import { Fragment } from "react";
 import "./globals.css";
 import { figures, schibsted } from "@/app/fonts";
-import { BackToTop } from "@/components/layout/BackToTop";
 import { Header } from "@/components/layout/Header";
 import { HydrationGate } from "@/components/layout/HydrationGate";
 import { NavProgress } from "@/components/layout/NavProgress";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SkipLink } from "@/components/layout/SkipLink";
 import { FreshnessGuard } from "@/components/live/FreshnessGuard";
 import { getDelivery, getLiveState } from "@/lib/live-data/published";
 import { SITE_DESCRIPTION, SITE_TAGLINE } from "@/lib/view/front-copy";
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#111111",
+  themeColor: "#ffffff",
 };
 
 export default async function RootLayout({
@@ -60,12 +60,7 @@ export default async function RootLayout({
         {/* Everything in <body> sits under the gate: see HydrationGate for the hydration failure it prevents. */}
         <HydrationGate>
           <NavProgress />
-          <a
-            href="#main"
-            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:bg-panel focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:outline focus:outline-2 focus:outline-ink"
-          >
-            Skip to content
-          </a>
+          <SkipLink />
           <Header />
           <div id="main" className="flex-1">
             {/*
@@ -82,7 +77,6 @@ export default async function RootLayout({
             </Fragment>
           </div>
           <SiteFooter />
-          <BackToTop />
         </HydrationGate>
       </body>
     </html>

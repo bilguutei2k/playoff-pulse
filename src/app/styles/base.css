@@ -1,30 +1,32 @@
 /*
- * base.css: theme tokens (Tailwind @theme), font stacks and the base layer.
+ * base.css: theme tokens (Tailwind @theme), page measures, font stacks and the base layer.
  * Frozen after the foundation stage; ask the lead for changes.
  */
 
 /*
- * 548 design tokens, v8. Ink, one grey and one line on white; team colors appear
- * only in chips and bars, and text stays ink. Light theme only; every color is a
- * variable so a dark theme can be added by redefining this block under a selector.
+ * 548 design tokens, v13. Ink, one gray and one rule on white; team colors appear
+ * only in chart lines and bars, and text stays ink or gray. Light theme only.
  *
- * Contrast on white, WCAG 2.1: ink 18.9, ink-2 / ink-3 (#666666) 5.7, market 5.7.
+ * Contrast on white, WCAG 2.1: ink 18.9, ink-2 / ink-3 / market (#636363) 6.0;
+ *   on wash (#f5f5f5) the gray is 5.5.
  *   ink-4 (#9a9a9a) is 2.8: decoration only, never text.
- *   line (#dcdcdc) is a track and a rule, never a mark that carries a value.
- * "pulse" was the orange accent; v8 has none, so it now resolves to ink and the
- * names stay for the archive pages and the focus ring.
+ *   line (#d9d9d9) is a rule and track (#ececec) an unfilled bar or a chart grid line,
+ *   never a mark that carries a value.
+ * "pulse" was the orange accent of an early version; it resolves to ink, and the names
+ * stay for the archive pages (which pin the older grays in archive.css).
  */
 @theme {
   --color-page: #ffffff;
   --color-panel: #ffffff;
-  --color-wash: #f4f4f4;
-  --color-wash-2: #ebebeb;
-  --color-line: #dcdcdc;
-  --color-line-strong: #b8b8b8;
+  --color-wash: #f5f5f5;
+  --color-wash-2: #ececec;
+  --color-track: #ececec;
+  --color-line: #d9d9d9;
+  --color-line-strong: #b4b4b4;
 
   --color-ink: #111111;
-  --color-ink-2: #666666;
-  --color-ink-3: #666666;
+  --color-ink-2: #636363;
+  --color-ink-3: #636363;
   --color-ink-4: #9a9a9a;
   --color-masthead: #111111;
   --color-masthead-2: #bdbdbd;
@@ -32,9 +34,9 @@
   --color-pulse: #111111;
   --color-pulse-ink: #111111;
   --color-pulse-ring: #111111;
-  --color-pulse-wash: #f4f4f4;
+  --color-pulse-wash: #f5f5f5;
 
-  --color-market: #666666;
+  --color-market: #636363;
   --color-teal: #111111;
   --color-good: #0b6e55;
   --color-bad: #b42318;
@@ -66,11 +68,9 @@
   --radius-4xl: 0px;
 
   /*
-   * Type scale. Utilities: text-12 ... text-56 (font size only; line height stays
-   * with the element or a leading-* class). Use for h1, h2, section headings and
-   * tables: h1 is text-32 sm:text-46 (the day page adds lg:text-56), a section h2
-   * is text-21, a table body text-14, its head text-13. Other one-off sizes stay
-   * until their owner moves them.
+   * Fixed type steps, as utilities: text-12 ... text-56 (font size only). Pages not yet
+   * rebuilt for v13 and the archive use them. A v13 page takes its sizes from the --fs-*
+   * variables and the v- classes below (v-parts.css), which follow the window.
    */
   --text-12: 12px;
   --text-13: 13px;
@@ -98,29 +98,84 @@
 }
 
 /*
- * Roles for charts (SVG attributes or style: fill="var(--chart-axis)"). Team
- * colors still come from lib/view/teams (teamColor, pairColors).
+ * Page measures, v13. One table for the whole site; nothing else decides a gutter, a
+ * section gap or a title size.
  *
- * --mast is the sticky masthead's height (Header.tsx: h-14, lg:h-[68px]; keep them
- * equal). Anything sticky below the masthead uses top: var(--mast), for example
- * the Tailwind class top-[var(--mast)].
+ *            < 640    640 to 1023    1024 to 1279    1280 and up
+ *   gutter      18             32              40             64
+ *   --sec       64             84             104            104   gap between sections
+ *   title       40             56              64             80
+ *   section     22             24              26             26
+ *
+ * --edge  the distance from an element's edge to the content column, for text inside a
+ *         field that runs to the window's edges: use it as padding, margin, left or right
+ *         of an element as wide as the window (its % is that element's containing block).
+ *         Such a field is a sibling of .pp-container, never a child of it.
+ * --mast  how much of the window's top a sticky masthead covers. The v13 masthead scrolls
+ *         away, so it is 0; sticky table heads use top: 0. Kept for the pages that read it.
  */
 :root {
-  --mast: 56px;
-  --chart-ink: var(--color-ink);
-  --chart-axis: var(--color-ink);
-  --chart-text: var(--color-ink-2);
-  --chart-grid: var(--color-grid);
-  --chart-track: var(--color-line);
-  --chart-mid: var(--color-ink-mid);
-  --chart-surface: var(--color-page);
-  --chart-focus: var(--color-ink);
+  --mast: 0px;
+  --content: 1312px;
+  --gutter: 18px;
+  --shade: 18px; /* how far a shaded row runs past its words: to the glass on a phone */
+  --edge: max(var(--gutter), calc(50% - var(--content) / 2));
+  --sec: 64px;
+
+  --fs-title: 40px;
+  --fs-section: 22px;
+  --fs-figure: 18px;
+  --fs-lead: 16px;
+  --fs-text: 15px;
+  --fs-note: 13px;
+
+  /* A losing side's name and score in a big matchup: 4.7 on white where they are small, 3.4 where they are at least 34px bold. */
+  --color-lost: #737373;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --gutter: 32px;
+    --shade: 16px;
+    --sec: 84px;
+    --fs-title: 56px;
+    --fs-section: 24px;
+    --fs-lead: 18px;
+  }
 }
 
 @media (min-width: 1024px) {
   :root {
-    --mast: 68px;
+    --gutter: 40px;
+    --sec: 104px;
+    --fs-title: 64px;
+    --fs-section: 26px;
+    --color-lost: #8c8c8c;
   }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 64px;
+    --fs-title: 80px;
+  }
+}
+
+/*
+ * Roles for charts (SVG attributes or style: fill="var(--chart-axis)"). Team
+ * colors still come from lib/view/teams (teamColor, pairColors).
+ */
+:root {
+  --chart-ink: var(--color-ink);
+  --chart-axis: var(--color-ink);
+  --chart-text: var(--color-ink-2);
+  --chart-grid: var(--color-track);
+  --chart-track: var(--color-track);
+  --chart-mid: var(--color-ink-mid);
+  --chart-surface: var(--color-page);
+  --chart-focus: var(--color-ink);
 }
 
 @theme inline {
@@ -138,8 +193,8 @@
 
   html {
     scroll-behavior: smooth;
-    /* In-page anchors land below the sticky masthead, not under it. */
-    scroll-padding-top: calc(var(--mast) + 8px);
+    /* An in-page anchor lands a little below the window's top edge. */
+    scroll-padding-top: 16px;
     -webkit-text-size-adjust: 100%;
   }
 
@@ -152,27 +207,14 @@
     -webkit-font-smoothing: antialiased;
   }
 
-  /*
-   * The focus ring: ink on light surfaces, white inside the black masthead (DS-1,
-   * Header.tsx carries data-masthead). A light surface inside the masthead (a
-   * dialog, a sheet) gets the ink ring back with data-surface="light", or
-   * automatically when it is a <dialog>.
-   */
+  /* The focus ring: 2px of ink, 3px off the control. Every surface is white. */
   :focus-visible {
-    outline: 2px solid var(--focus-ring, var(--color-pulse-ring));
-    outline-offset: 2px;
-  }
-
-  [data-masthead] {
-    --focus-ring: var(--color-focus-on-dark);
-  }
-
-  [data-masthead] :is(dialog, [data-surface="light"]) {
-    --focus-ring: var(--color-pulse-ring);
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
   }
 
   ::selection {
-    background: #dcdcdc;
+    background: var(--color-line);
     color: var(--color-ink);
   }
 }

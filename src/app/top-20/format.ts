@@ -1,6 +1,7 @@
 // Display formatting for the 548 Top 20 page. Formatting only: every figure arrives computed
 // in data/rankings/{month}/page.json.
 
+import { PILLAR_KEYS, type Card, type PillarKey } from "@/lib/rankings/page-data";
 import { ordinal } from "@/lib/view/teams";
 
 export { ordinal };
@@ -31,4 +32,13 @@ export function poolPlace(rank: number | null, size: number): string {
 /** A term of the score's arithmetic: "+ 25.87 Impact", "− 0.23 Production". */
 export function term(value: number, label: string): string {
   return `${value < 0 ? "−" : "+"} ${Math.abs(value).toFixed(2)} ${label}`;
+}
+
+/** The four pillars in grays, darkest first, wherever a bar stacks them. Never a team's color: they are parts of one score. */
+export const PILLAR_SHADES: Record<PillarKey, string> = { impact: "#111111", production: "#6f6f6f", winning: "#a8a8a8", eyeTest: "#d2d2d2" };
+
+/** "50 + 23.76 + 3.76 + 10.37 + 10.12 = 98.01": the published score, to the hundredth. */
+export function scoreSum({ arithmetic: { base, pillars, score } }: Pick<Card, "arithmetic">): string {
+  const parts = PILLAR_KEYS.map((key) => `${pillars[key] < 0 ? "−" : "+"} ${Math.abs(pillars[key]).toFixed(2)}`);
+  return `${base} ${parts.join(" ")} = ${score.toFixed(2)}`;
 }

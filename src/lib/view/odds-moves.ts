@@ -18,6 +18,7 @@
 
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
 import type { SeasonGame } from "@/lib/season/types";
+import { teamDisplay } from "@/lib/view/teams";
 
 /** Moves smaller than one percentage point are not shown. */
 export const MOVE_MIN_POINTS = 1;
@@ -110,4 +111,11 @@ export function oddsMoves(history: OddsHistoryFile | null, games: readonly Seaso
   const falls = pick(-1);
   if (rises.length === 0 && falls.length === 0) return null;
   return { from, to, kind: waiting ? "day" : "since", rises, falls };
+}
+
+/** "beat the Celtics 113–106", "lost to the Heat 128–122": the winner's points first. */
+export function moveResult(game: MoveGame | null): string {
+  if (!game) return "no game finished";
+  const [high, low] = [Math.max(game.teamScore, game.opponentScore), Math.min(game.teamScore, game.opponentScore)];
+  return `${game.won ? "beat" : "lost to"} the ${teamDisplay(game.opponentId).shortName} ${high}–${low}`;
 }

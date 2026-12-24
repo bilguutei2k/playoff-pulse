@@ -1,0 +1,1315 @@
+/*
+ * v-record.css: /record, as drawn in v13. Class prefix: .re-. Tokens from base.css,
+ * shared parts from v-parts.css; nothing here restyles a v- class outside a .re- parent.
+ *
+ * The wall and the games' rows follow their own width, not the window's, so they hold in any
+ * column. Measures in the wall are the drawing's times --u, which is 1px at its 1312.
+ */
+
+@layer components {
+  /* ---- The four figures ---------------------------------------------------------------- */
+
+  /* At 320px the last tab goes to a second line and starts it where the first line starts. */
+  @media (max-width: 359px) {
+    .re-page .v-title-aside .v-tab:last-child {
+      text-align: left;
+    }
+  }
+
+  .re-figs {
+    margin-top: 28px;
+  }
+
+  .re-figs .v-figs {
+    gap: 20px 0;
+    grid-template-columns: minmax(0, 200fr) minmax(0, 154fr);
+  }
+
+  .re-figs .v-figure-value {
+    font-size: min(36px, 9.4vw);
+  }
+
+  .re-figs .v-figure-note {
+    text-wrap: balance;
+  }
+
+  .re-figs .v-figure-note > a {
+    padding-block: 12px;
+    text-decoration: underline;
+    text-decoration-color: var(--color-line-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .re-figs .v-figure-note > a:hover {
+    color: var(--color-ink);
+    text-decoration-color: currentColor;
+  }
+
+  @media (min-width: 640px) {
+    .re-figs {
+      margin-top: 32px;
+    }
+
+    .re-figs .v-figs {
+      grid-template-columns: 4fr 2fr 2fr 2fr;
+    }
+
+    .re-figs .v-figure-value {
+      font-size: min(68px, 5.2vw);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .re-figs {
+      margin-top: 46px;
+    }
+
+    .re-figs .v-figure-note {
+      padding-right: 18px;
+    }
+  }
+
+  /* ---- The wall of tiles ---------------------------------------------------------------- */
+
+  .re-wall-sec {
+    margin-top: 44px;
+  }
+
+  .re-wall-sec .v-sh {
+    margin-bottom: 10px;
+  }
+
+  .re-wall-sec .v-sh-note {
+    display: none;
+  }
+
+  .re-wall-sec .v-sh > .v-key {
+    flex: 1 0 100%;
+  }
+
+  .re-wall-sec .v-sh > .v-tabs + .v-key {
+    margin-top: 12px;
+  }
+
+  .re-swatch.re-t-lost {
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+
+  .re-swatch.re-t-wait {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--color-ink-mid);
+  }
+
+  .re-swatch.re-t-even {
+    background: var(--color-line);
+  }
+
+  .re-swatch.re-t-missed {
+    align-items: center;
+    background: none;
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+    display: inline-flex;
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 800;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .re-swatch.re-t-missed::after {
+    color: var(--color-ink);
+    content: "×";
+  }
+
+  /* For the keyboard: hundreds of tiles are a long way to walk. */
+  .re-skip {
+    background: var(--color-page);
+    font-weight: 700;
+    left: var(--gutter);
+    padding: 6px 10px;
+    position: absolute;
+    transform: translateY(-4px);
+    z-index: 5;
+  }
+
+  .re-skip:not(:focus) {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    padding: 0;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .re-tip-area {
+    container-type: inline-size;
+    position: relative;
+  }
+
+  /* One tile: the favorite's sealed chance. Solid, it won. */
+  .re-t {
+    align-items: center;
+    background: var(--color-ink);
+    color: var(--color-page);
+    display: flex;
+    font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    height: 36px;
+    justify-content: center;
+    line-height: 1;
+    position: relative;
+  }
+
+  .re-t-lost,
+  .re-t-missed {
+    background: var(--color-page);
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+    color: var(--color-ink);
+  }
+
+  .re-t-even {
+    background: var(--color-line);
+    color: var(--color-ink);
+  }
+
+  /* No result yet: lighter than a loss in its line, its color and its box, and still 6 to 1. */
+  .re-t-wait {
+    background: var(--color-page);
+    box-shadow: inset 0 0 0 1px var(--color-ink-mid);
+    color: var(--color-ink-2);
+  }
+
+  /* A seal that must say something of itself: a corner turned down. The key and the tile's words say what. */
+  .re-t-flag::before {
+    background: var(--color-page);
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+    content: "";
+    height: var(--fold, 10px);
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: var(--fold, 10px);
+  }
+
+  .re-t-flag:is(.re-t-lost, .re-t-even, .re-t-wait)::before {
+    background: var(--color-ink);
+  }
+
+  /* One pixel out on a solid tile, or its edge shows as a hair where it ends between two pixels. */
+  .re-t-flag:not(.re-t-lost, .re-t-even, .re-t-wait)::before {
+    height: calc(var(--fold, 10px) + 1px);
+    right: -1px;
+    top: -1px;
+    width: calc(var(--fold, 10px) + 1px);
+  }
+
+  .re-swatch.re-t-flag {
+    position: relative;
+  }
+
+  .re-swatch.re-t-flag::before {
+    --fold: 8px;
+  }
+
+  .re-t:hover,
+  .re-t:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    z-index: 2;
+  }
+
+  .re-tip {
+    background: var(--color-ink);
+    color: var(--color-page);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    max-width: min(460px, 100%);
+    padding: 5px 10px;
+    pointer-events: none;
+    position: absolute;
+    width: max-content;
+    z-index: 4;
+  }
+
+  /* Below 1024px a day is a row: its count and date, then its tiles, six to a line on a phone. */
+  .re-col {
+    display: grid;
+    gap: 0 6px;
+    grid-template-columns: 62px minmax(0, 1fr);
+    padding: 8px 0;
+  }
+
+  .re-foot {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 17px;
+  }
+
+  .re-foot > b {
+    color: var(--color-ink);
+    display: block;
+    font-size: 15px;
+    font-weight: 800;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  .re-foot > span:not(.sr-only),
+  .re-foot > em {
+    display: block;
+    font-style: normal;
+  }
+
+  .re-foot > span {
+    white-space: nowrap;
+  }
+
+  .re-weekday {
+    display: none;
+  }
+
+  .re-tiles {
+    display: grid;
+    gap: 5px;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .re-wall-chance .re-col {
+    grid-template-columns: 104px minmax(0, 1fr);
+  }
+
+  .re-wall-chance .re-tiles {
+    align-content: start;
+    gap: 2px;
+    grid-template-columns: repeat(auto-fill, minmax(24px, 1fr));
+  }
+
+  /* 24px from one tile's middle to the next, both ways, so a finger can hit the one it means. */
+  .re-wall-chance .re-t {
+    --fold: 7px;
+    font-size: 12px;
+    height: 22px;
+  }
+
+  .re-wall-chance .re-t-lost {
+    box-shadow: inset 0 0 0 1.5px var(--color-ink);
+  }
+
+  .re-mark {
+    display: none;
+  }
+
+  /* A tile a finger can hit alone, where it is small: nothing overlaps its neighbour's. */
+  .re-nav {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+    justify-content: space-between;
+    margin-top: 14px;
+  }
+
+  .re-months {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    order: 1;
+  }
+
+  .re-months > a {
+    color: var(--color-ink-2);
+    padding: 10px 2px;
+  }
+
+  .re-months > a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .re-months > a[aria-current] {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  @media (min-width: 640px) {
+    .re-wall-sec {
+      margin-top: 60px;
+    }
+
+    .re-col {
+      gap: 0 16px;
+      grid-template-columns: 92px minmax(0, 1fr);
+    }
+
+    .re-weekday {
+      display: inline;
+    }
+
+    .re-months {
+      flex: none;
+      order: 0;
+    }
+
+    .re-tiles {
+      grid-template-columns: repeat(auto-fill, 54px);
+    }
+
+    .re-wall-chance .re-tiles {
+      gap: 3px;
+      grid-template-columns: repeat(auto-fill, 26px);
+    }
+
+    .re-wall-chance .re-t {
+      font-size: 13px;
+      height: 21px;
+    }
+  }
+
+  /* From 1024px, as drawn: ten columns on one line, the wins at the foot. */
+  @media (min-width: 1024px) {
+    .re-wall-sec {
+      margin-top: 72px;
+    }
+
+    .re-wall-sec .v-sh {
+      border-top: 0;
+      margin-bottom: 30px;
+      padding-top: 0;
+    }
+
+    .re-wall-sec .v-sh > .v-key {
+      flex: 0 1 auto;
+    }
+
+    .re-wall-sec .v-sh > .v-tabs {
+      margin-right: 24px;
+    }
+
+    .re-wall-sec .v-sh > .v-tabs + .v-key {
+      margin-top: 0;
+    }
+
+    .re-wall {
+      --u: min(1px, 100cqw / 1312);
+      --tile-w: calc(54 * var(--u));
+      --tile-h: calc(43 * var(--u));
+      --gap: calc(5 * var(--u));
+      --gap-y: var(--gap);
+      --type: calc(26 * var(--u));
+      --pitch: calc(var(--tile-h) + var(--gap-y));
+      --box: calc(var(--rows) * var(--pitch));
+      display: grid;
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+      position: relative;
+    }
+
+    /* On a narrow window the gaps stop shrinking: 12px from a tile's middle to the next tile. */
+    .re-wall-chance {
+      --tile-w: calc(26 * var(--u));
+      --tile-h: calc(21 * var(--u));
+      --gap: max(3 * var(--u), 12.2px - var(--tile-w) / 2);
+      --gap-y: max(3 * var(--u), 12.2px - var(--tile-h) / 2);
+      --type: max(10px, 13 * var(--u));
+    }
+
+    /* Late in the season: five across, so the tallest column stays on a screen. */
+    .re-wall-fine {
+      --tile-w: calc(20.2 * var(--u));
+      --tile-h: calc(17 * var(--u));
+      --gap: calc(3 * var(--u));
+      --type: max(9px, 11 * var(--u));
+    }
+
+    /* The line they stand on runs the whole width, however few days there are. */
+    .re-wall::after {
+      background: var(--color-ink);
+      content: "";
+      height: 1px;
+      left: 0;
+      position: absolute;
+      right: 0;
+      top: var(--box);
+    }
+
+    .re-col,
+    .re-wall-chance .re-col {
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      position: relative;
+    }
+
+    .re-tiles,
+    .re-wall-chance .re-tiles {
+      align-content: flex-start;
+      display: flex;
+      flex-wrap: wrap-reverse;
+      gap: var(--gap-y) var(--gap);
+      height: var(--box);
+      order: -1;
+      padding-bottom: var(--gap-y);
+      width: calc(var(--across) * (var(--tile-w) + var(--gap)) - var(--gap) + 0.1px);
+    }
+
+    .re-t,
+    .re-wall-chance .re-t {
+      flex: none;
+      font-size: var(--type);
+      height: var(--tile-h);
+      width: var(--tile-w);
+    }
+
+    .re-wall-chance .re-t-lost {
+      box-shadow: inset 0 0 0 2px var(--color-ink);
+    }
+
+    .re-wall-fine .re-t-lost {
+      box-shadow: inset 0 0 0 1.5px var(--color-ink);
+    }
+
+    .re-foot {
+      line-height: 18px;
+      padding: 13px 6px 0 0;
+    }
+
+    .re-foot > b {
+      font-size: 17px;
+      line-height: 22px;
+    }
+
+    /* Where a column's solid tiles should end: a short mark on either side of it. */
+    .re-mark {
+      --at: calc(var(--box) - var(--full) * var(--pitch) - var(--gap-y) / 2 - 2px);
+      display: block;
+      height: 4px;
+      left: calc(-8 * var(--u));
+      position: absolute;
+      top: var(--at);
+      width: calc(var(--across) * (var(--tile-w) + var(--gap)) - var(--gap) + 16 * var(--u));
+    }
+
+    .re-mark::before,
+    .re-mark::after {
+      background: var(--color-ink);
+      content: "";
+      height: 4px;
+      position: absolute;
+      width: calc(5.5 * var(--u));
+    }
+
+    .re-mark::after {
+      right: 0;
+    }
+  }
+
+  /* What the marks are, on its own line until it fits beside the heading. */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .re-wall-sec .v-sh-note:has(.re-marks-note) {
+      display: block;
+      flex: 1 0 100%;
+      order: 1;
+    }
+
+    .re-wall-sec .v-sh > .v-tabs {
+      margin-left: auto;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .re-wall-sec .v-sh-note {
+      display: inline;
+    }
+  }
+
+  /* ---- The way to 500 games ---------------------------------------------------------------- */
+
+  .re-progress {
+    background: var(--color-track);
+    height: 20px;
+    position: relative;
+  }
+
+  .re-progress > i {
+    background: var(--color-ink);
+    inset: 0 auto 0 0;
+    position: absolute;
+    transition: width 0.4s var(--ease);
+  }
+
+  .re-progress > u {
+    background: var(--color-ink);
+    bottom: -8px;
+    box-shadow: 0 0 0 1px var(--color-page);
+    margin-left: -1px;
+    position: absolute;
+    top: 0;
+    width: 2px;
+  }
+
+  .re-marks {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 18px;
+    margin-top: 12px;
+    min-height: 44px;
+    position: relative;
+  }
+
+  .re-marks > li:first-child {
+    max-width: 36%;
+    position: absolute;
+    top: 0;
+  }
+
+  .re-marks > li:last-child {
+    margin-left: auto;
+    max-width: 48%;
+    text-align: right;
+  }
+
+  .re-marks b {
+    color: var(--color-ink);
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    line-height: 22px;
+  }
+
+  .re-marks a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  @media (min-width: 1024px) {
+    .re-marks {
+      min-height: 40px;
+    }
+  }
+
+  /* ---- Games in rows: the biggest misses, and every scored seal ------------------------------ */
+
+  .re-games {
+    container-type: inline-size;
+  }
+
+  .re-game {
+    align-content: center;
+    align-items: center;
+    display: grid;
+    grid-template-areas:
+      "away tile brier"
+      "home tile brier"
+      "flag flag flag";
+    grid-template-columns: minmax(0, 1fr) 100px 46px;
+    grid-template-rows: 24px 24px auto;
+    min-height: 68px;
+    padding-block: 10px;
+  }
+
+  .re-g-day,
+  .re-g-bar {
+    display: none;
+  }
+
+  .re-g-away,
+  .re-g-home {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .re-g-away {
+    grid-area: away;
+  }
+
+  .re-g-home {
+    grid-area: home;
+  }
+
+  .re-game .tl-strong {
+    --tl-gap: 8px;
+  }
+
+  .re-game .tl-logo {
+    align-items: center;
+    height: 24px;
+    justify-content: center;
+    width: 24px;
+  }
+
+  .re-game .tl-logo > img {
+    height: 24px;
+    width: 24px;
+  }
+
+  :is(.re-g-away, .re-g-home) > .v-num {
+    font-weight: 700;
+  }
+
+  :is(.re-g-away, .re-g-home)[data-lost] :is(.v-num, .tl) {
+    color: var(--color-ink-2);
+    font-weight: 400;
+  }
+
+  .re-g-tile {
+    grid-area: tile;
+    justify-self: end;
+  }
+
+  .re-g-tile .v-tile {
+    font-size: 15.5px;
+    padding: 0;
+    width: 84px;
+  }
+
+  .re-g-brier {
+    font-size: 14px;
+    grid-area: brier;
+    text-align: right;
+  }
+
+  .re-g-flag {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    grid-area: flag;
+    line-height: 18px;
+    padding-top: 2px;
+  }
+
+  /* At 320px the longest name, a logo and a score need what the tile can spare. */
+  @container (width < 320px) {
+    .re-game {
+      grid-template-columns: minmax(0, 1fr) 82px 42px;
+    }
+
+    .re-game .tl-strong {
+      --tl-gap: 6px;
+    }
+
+    .re-game .tl-logo,
+    .re-game .tl-logo > img {
+      width: 20px;
+    }
+
+    .re-g-tile .v-tile {
+      font-size: 14px;
+      width: 74px;
+    }
+
+    .re-g-brier {
+      font-size: 13px;
+    }
+  }
+
+  /* On one line as soon as both names, the tile and the figure fit; the bar and the date when there is room. */
+  @container (width >= 548px) {
+    .re-game {
+      grid-template-areas:
+        "away . home . tile brier"
+        "flag flag flag flag flag flag";
+      grid-template-columns: 182px minmax(12px, 20px) 182px minmax(12px, 22px) 92px minmax(50px, 1fr);
+      grid-template-rows: 30px auto;
+      min-height: 48px;
+      padding-block: 9px;
+    }
+
+    .re-game .tl-logo,
+    .re-game .tl-logo > img {
+      height: 30px;
+      width: 30px;
+    }
+
+    .re-g-tile .v-tile {
+      font-size: 17px;
+      height: 30px;
+      width: 92px;
+    }
+
+    .re-g-brier {
+      font-size: 15px;
+    }
+  }
+
+  @container (width >= 610px) {
+    .re-list .re-game {
+      grid-template-areas:
+        "away . home . tile bar brier"
+        "flag flag flag flag flag flag flag";
+      grid-template-columns: 182px minmax(12px, 20px) 182px minmax(12px, 22px) 92px minmax(0, 1fr) 50px;
+    }
+
+    .re-list .re-g-bar {
+      display: block;
+      grid-area: bar;
+      margin-left: 16px;
+    }
+  }
+
+  @container (width >= 646px) {
+    .re-misses .re-game {
+      grid-template-areas:
+        "day away . home . tile brier"
+        "flag flag flag flag flag flag flag";
+      grid-template-columns: 96px 182px minmax(12px, 20px) 182px minmax(12px, 22px) 92px minmax(50px, 1fr);
+    }
+
+    .re-misses .re-g-day {
+      color: var(--color-ink-2);
+      display: block;
+      grid-area: day;
+      white-space: nowrap;
+    }
+  }
+
+  @container (width >= 720px) {
+    .re-misses .re-game {
+      grid-template-areas:
+        "day away . home . tile bar brier"
+        "flag flag flag flag flag flag flag flag";
+      grid-template-columns: 96px 182px 20px 182px 22px 92px minmax(0, 1fr) 50px;
+    }
+
+    .re-misses .re-g-bar {
+      display: block;
+      grid-area: bar;
+      margin-left: 16px;
+    }
+  }
+
+  /* The phone's drawing holds five, and the link to every seal under them. */
+  .re-narrow-link {
+    margin-top: 18px;
+  }
+
+  .re-wide-link {
+    display: none;
+  }
+
+  @media (max-width: 639px) {
+    .re-misses .re-game:nth-child(n + 6) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .re-narrow-link {
+      display: none;
+    }
+
+    .re-wide-link {
+      display: block;
+    }
+  }
+
+  /* ---- The versions side by side ---------------------------------------------------------------- */
+
+  .re-versions {
+    table-layout: fixed;
+  }
+
+  .re-versions th:first-child {
+    width: 34%;
+  }
+
+  .re-versions :is(tbody th, td) {
+    font-size: 14px;
+  }
+
+  .re-versions thead th {
+    font-size: 12px;
+    height: 52px;
+    padding-bottom: 16px;
+    text-wrap: balance;
+    vertical-align: top;
+    white-space: normal;
+  }
+
+  .re-versions thead b {
+    color: var(--color-ink);
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .re-versions thead th:not(:first-child) {
+    padding-left: 0;
+  }
+
+  .re-versions tbody:first-of-type::before {
+    display: none;
+  }
+
+  .re-after-duo {
+    margin-top: 26px;
+  }
+
+  .re-after-duo > .v-note {
+    margin-top: 0;
+  }
+
+  @media (min-width: 1180px) {
+    .re-versions th:first-child {
+      width: 40%;
+    }
+  }
+
+  @media (min-width: 1024px) {
+
+    .re-versions :is(tbody th, td) {
+      font-size: 15px;
+    }
+
+    .re-versions thead th {
+      font-size: 13px;
+    }
+
+    .re-after-duo {
+      margin-top: 32px;
+    }
+  }
+
+  /* ---- Calibration and the market ------------------------------------------------------------------ */
+
+  .re-cal-box {
+    container-type: inline-size;
+  }
+
+  .re-cal {
+    display: grid;
+    gap: 28px 40px;
+  }
+
+  /* The numbers along two sides stand in the padding, so the square is square in every browser. */
+  .re-cal-plot {
+    max-width: 456px;
+    padding: 6px 14px 30px 42px;
+  }
+
+  .re-cal-plot > div {
+    aspect-ratio: 1;
+    position: relative;
+  }
+
+  .re-cal-plot svg {
+    display: block;
+    height: 100%;
+    overflow: visible;
+    width: 100%;
+  }
+
+  .re-cal-plot :is(path, rect) {
+    vector-effect: non-scaling-stroke;
+  }
+
+  .re-cal-grid {
+    stroke: var(--color-track);
+  }
+
+  .re-cal-line {
+    stroke: var(--color-ink);
+    stroke-dasharray: 6 5;
+    stroke-width: 1.5px;
+  }
+
+  .re-cal-plot rect {
+    fill: var(--color-ink);
+  }
+
+  .re-cal-plot rect.re-cal-thin {
+    fill: var(--color-page);
+    stroke: var(--color-ink);
+    stroke-width: 2px;
+  }
+
+  .re-cal-plot span {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 18px;
+    position: absolute;
+  }
+
+  .re-cal-y {
+    right: calc(100% + 8px);
+    transform: translateY(-50%);
+  }
+
+  .re-cal-x {
+    top: calc(100% + 8px);
+    transform: translateX(-50%);
+  }
+
+  /* Before it opens: the square alone, small. */
+  .re-cal-soon .re-cal-plot {
+    max-width: 256px;
+  }
+
+  .re-cal-text {
+    max-width: 440px;
+  }
+
+  .re-cal-text > p + p {
+    color: var(--color-ink-2);
+    margin-top: 10px;
+  }
+
+  .re-cal-text .v-note {
+    font-size: var(--fs-text);
+    line-height: 1.45;
+  }
+
+  .re-cal-table :is(th, td) {
+    height: 34px;
+  }
+
+  .re-market-lead {
+    color: var(--color-ink-2);
+  }
+
+  .re-market {
+    display: grid;
+    gap: 22px;
+    margin-top: 12px;
+  }
+
+  .re-market-row {
+    align-items: center;
+    display: grid;
+    gap: 0 16px;
+    grid-template-columns: 108px minmax(0, 1fr) 128px;
+  }
+
+  .re-market-row > :last-child {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .re-market dl {
+    display: flex;
+    gap: 40px;
+    margin: 6px 0 6px;
+  }
+
+  .re-market dl > div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .re-market dt {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    order: 2;
+  }
+
+  .re-market dd {
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  /* Side by side by the section's own width: it is half a page on a desktop. */
+  @container (width >= 480px) {
+    .re-cal-soon {
+      grid-template-columns: 256px minmax(0, 1fr);
+    }
+  }
+
+  @container (width >= 540px) {
+    .re-cal:not(.re-cal-soon) {
+      align-items: start;
+      gap: 28px;
+      grid-template-columns: minmax(0, 1fr) 260px;
+    }
+  }
+
+  @container (width >= 720px) {
+    .re-cal:not(.re-cal-soon) {
+      gap: 32px;
+      grid-template-columns: 408px minmax(0, 1fr);
+    }
+  }
+
+  /* ---- What the drawing leaves out: rows that open ------------------------------------------------------ */
+
+  .re-lead {
+    color: var(--color-ink-2);
+    max-width: 900px;
+    text-wrap: pretty;
+  }
+
+  .re-rows {
+    margin-top: 16px;
+  }
+
+  .re-row-name {
+    flex: 1 1 0;
+    font-size: var(--fs-text);
+    font-weight: 700;
+    line-height: 1.35;
+    padding: 9px 0;
+    text-wrap: pretty;
+  }
+
+  .re-row-note {
+    color: var(--color-ink-2);
+    max-width: 50%;
+    text-align: right;
+    text-wrap: balance;
+  }
+
+  .re-rows .v-open > summary > .v-plus {
+    margin-left: 0;
+  }
+
+  .re-row-text {
+    color: var(--color-ink-2);
+    max-width: 900px;
+    text-wrap: pretty;
+  }
+
+  /* Rows inside an opened row shade one step darker than it. */
+  .re-rows .v-go {
+    --v-go: 10px;
+  }
+
+  .re-rows .v-go::before {
+    background: var(--color-track);
+  }
+
+  .re-rows .re-g-bar > .v-bar {
+    background: var(--color-line);
+  }
+
+  .re-list {
+    margin-top: 8px;
+  }
+
+  .re-list > section {
+    break-inside: avoid;
+    padding-bottom: 8px;
+    padding-top: 22px;
+  }
+
+  .re-list h3 {
+    display: flex;
+    flex-wrap: wrap;
+    font-weight: 800;
+    gap: 0 12px;
+    justify-content: space-between;
+    padding-bottom: 6px;
+  }
+
+  .re-list h3 > span {
+    font-weight: 400;
+  }
+
+  @media (min-width: 1280px) {
+    .re-list {
+      column-gap: 48px;
+      columns: 2;
+    }
+  }
+
+  .re-missed li > a {
+    display: flex;
+    gap: 12px;
+    padding: 10px 0;
+  }
+
+  .re-missed-block {
+    margin-top: 28px;
+  }
+
+  .re-missed-block > h3 {
+    font-weight: 700;
+  }
+
+  .re-missed-block > p {
+    color: var(--color-ink-2);
+    margin-top: 2px;
+    text-wrap: pretty;
+  }
+
+  /* Measures: the name, what it means under it, and one value a version. */
+  :is(.re-measures, .re-revisions) thead th {
+    background: none;
+    height: auto;
+    padding-top: 4px;
+    white-space: normal;
+  }
+
+  :is(.re-measures, .re-revisions) thead b {
+    color: var(--color-ink);
+    display: block;
+    font-size: 15px;
+  }
+
+  :is(.re-measures, .re-revisions) :is(tbody th, td) {
+    padding-block: 8px;
+    vertical-align: top;
+    white-space: normal;
+  }
+
+  :is(.re-measures, .re-revisions) tbody th {
+    font-weight: 700;
+    text-wrap: pretty;
+  }
+
+  :is(.re-measures, .re-revisions) tbody th > span {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  .re-measures {
+    table-layout: fixed;
+  }
+
+  .re-measures th:first-child {
+    width: 34%;
+  }
+
+  .re-measures td {
+    text-wrap: balance;
+  }
+
+  .re-revisions {
+    min-width: 500px;
+  }
+
+  .re-revisions th:first-child {
+    width: 190px;
+  }
+
+  .re-revisions :is(td, th).v-left:not(:first-child) {
+    padding-left: 20px;
+  }
+
+  @media (min-width: 640px) {
+    .re-revisions {
+      min-width: 700px;
+    }
+
+    .re-revisions th:first-child {
+      max-width: 420px;
+      width: 46%;
+    }
+
+    .re-revisions :is(td, th).v-left:not(:first-child) {
+      padding-left: 24px;
+      white-space: nowrap;
+    }
+  }
+
+  /* On a phone the meaning runs on under the values, short of the last one, which can take two lines. */
+  @media (max-width: 639px) {
+    .re-measures thead th {
+      font-size: 12px;
+    }
+
+    .re-measures tbody th > span {
+      width: 224%;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .re-measures th:first-child {
+      width: 40%;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .re-measures {
+      max-width: 1040px;
+    }
+  }
+
+  /* A model in testing, opened. */
+  .re-testing,
+  .re-stage {
+    display: grid;
+    gap: 12px;
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+
+  .re-testing-figs {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 4px 0;
+    max-width: 440px;
+  }
+
+  .re-testing-figs > div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .re-testing-figs dt {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    order: 2;
+  }
+
+  .re-testing-figs dd {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+
+  .re-same {
+    max-width: 440px;
+  }
+
+  .re-same thead th {
+    background: none;
+  }
+
+  .re-same :is(tbody th, td) {
+    height: 34px;
+  }
+
+  .re-stage > p:not(:first-child) {
+    color: var(--color-ink-2);
+  }
+
+  .re-stage b {
+    color: var(--color-ink);
+  }
+
+  .re-ledger {
+    display: grid;
+    gap: 32px 48px;
+  }
+
+  .re-ledger p {
+    color: var(--color-ink-2);
+    margin-top: 8px;
+    max-width: 640px;
+    overflow-wrap: break-word;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 1024px) {
+    .re-ledger {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .re-progress > i {
+      transition: none;
+    }
+  }
+}
