@@ -3,7 +3,7 @@ import type { LiveReport } from "@/lib/season/live-reports";
 import { providerName } from "@/lib/season/market";
 import type { AbsenceDriver } from "@/lib/season/types";
 import { displayName, nameKey } from "@/lib/utils/injuries";
-import { absenceSides, cardInjuryLine, cardInjuryLines, filingNote, othersNote } from "@/lib/view/injuries";
+import { absenceSides, filingNote, othersNote } from "@/lib/view/injuries";
 
 const IND = "11";
 const ATL = "1";
@@ -114,7 +114,6 @@ describe("lists for a seal that kept three drivers", () => {
     const home = absenceSides({ forecast: reissued, homeId: IND, awayId: ATL, report: early })!.home;
     expect(home.filing).toBe("unfiled-nobody");
     expect(home.players).toEqual([]);
-    expect(cardInjuryLine(home)).toBe("IND: report not filed, nobody counted");
     expect(filingNote(home, false)).toBe(
       "IND had not filed that day's report when this was sealed. Seals written before the rule changed in November 2026 counted nobody for a team that had not filed.",
     );
@@ -122,7 +121,6 @@ describe("lists for a seal that kept three drivers", () => {
 
   it("are null for a number without the injury term", () => {
     expect(absenceSides({ forecast: { ...oldFinal, absencePoints: null }, homeId: IND, awayId: ATL, report })).toBeNull();
-    expect(cardInjuryLines(null)).toBeNull();
   });
 });
 
@@ -160,47 +158,5 @@ describe("lists for a complete seal", () => {
       "IND had not filed today's report when this was sealed, so this counts players who missed its last game.",
     );
     expect(sides.away.others).toBeNull();
-  });
-});
-
-describe("card injury line", () => {
-  it("names the top three by points, then how many more", () => {
-    const home = absenceSides({ forecast: oldFinal, homeId: IND, awayId: ATL, report })!.home;
-    expect(cardInjuryLine(home)).toBe("IND −12.2: Haliburton, Siakam, Nembhard out +7 more");
-  });
-
-  it("names only out, doubtful and questionable players, each with its word when they differ", () => {
-    const forecast = {
-      absencePoints: { home: 4.2, away: 0.4 },
-      drivers: {
-        home: [
-          driver("Tyrese Haliburton", "Q", 1.4),
-          driver("Ben Smith", "A", 1.2),
-          driver("Pascal Siakam", "O", 1.1),
-          driver("Obi Toppin", "P", 0.3),
-          driver("Ivica Zubac", "D", 0.2),
-          driver("Aaron Nesmith", "O", 0.1),
-        ],
-        away: [driver("Jalen Johnson", "O", 0.4)],
-      },
-      driversComplete: true,
-      unfiled: { home: false, away: false },
-    };
-    const lines = cardInjuryLines(absenceSides({ forecast, homeId: IND, awayId: ATL, report: null }));
-    // ATL's 0.4 points stay off the card; the game page lists them.
-    expect(lines).toEqual(["IND −4.2: Haliburton questionable, Siakam out, Zubac doubtful +1 more"]);
-    expect(lines!.join(" ")).not.toMatch(/Smith|Toppin|available|probable/);
-  });
-
-  it("says when a side's report was not filed", () => {
-    const forecast = {
-      absencePoints: { home: 5.0, away: 0 },
-      drivers: { home: [driver("Tyrese Haliburton", null, 2.7), driver("Pascal Siakam", null, 2.3)], away: [] },
-      driversComplete: true,
-      unfiled: { home: true, away: false },
-    };
-    expect(cardInjuryLines(absenceSides({ forecast, homeId: IND, awayId: ATL, report: null }))).toEqual([
-      "IND −5.0 (report not filed): Haliburton, Siakam missed last game",
-    ]);
   });
 });

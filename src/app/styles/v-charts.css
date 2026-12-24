@@ -1,0 +1,1236 @@
+/*
+ * v-charts.css: the charts of src/components/charts. Their geometry is worked out on the
+ * server (src/lib/view/charts); this file stretches it and picks, by the chart's own width,
+ * the one layout of labels that belongs to it. Nothing here waits for a script.
+ *
+ * The rule in all of them: ink is what happened, color is the forecast, and the more of a
+ * team's color, the better its chance.
+ */
+
+@layer components {
+  /* ---- What every chart shares --------------------------------------------------------- */
+
+  /*
+   * A chart measures itself, not the window, so the same part works across a page or in a
+   * column. --v-edge is how far its words stay from its sides: the page's content column for
+   * one that runs to the window's edges (`v-chart-page`), nothing for one in a column. A word
+   * tied to a moment may leave that column on a very wide window, up to --v-gutter.
+   */
+  .v-chart {
+    --v-edge: 0px;
+    --v-gutter: 0px;
+    container-type: inline-size;
+    position: relative;
+  }
+
+  .v-chart-page {
+    --v-edge: var(--edge, 64px);
+    --v-gutter: var(--gutter, 64px);
+  }
+
+  /*
+   * One layer of labels a band of widths. A layer shows from its first width up to the next
+   * one's; the numbers are `STEPS` in lib/view/charts/place.ts. Marked important because a
+   * layer that does not belong to the width must go, whatever display its own class sets.
+   */
+  @container (width < 375px) {
+    .v-from-375 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 480px) {
+    .v-from-480 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 640px) {
+    .v-from-640 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 680px) {
+    .v-from-680 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 1024px) {
+    .v-from-1024 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 1280px) {
+    .v-from-1280 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 1340px) {
+    .v-from-1340 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 1600px) {
+    .v-from-1600 {
+      display: none !important;
+    }
+  }
+
+  @container (width < 1930px) {
+    .v-from-1930 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 375px) {
+    .v-below-375 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 480px) {
+    .v-below-480 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 640px) {
+    .v-below-640 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 680px) {
+    .v-below-680 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 1024px) {
+    .v-below-1024 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 1280px) {
+    .v-below-1280 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 1340px) {
+    .v-below-1340 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 1600px) {
+    .v-below-1600 {
+      display: none !important;
+    }
+  }
+
+  @container (width >= 1930px) {
+    .v-below-1930 {
+      display: none !important;
+    }
+  }
+
+  /* A height that changes with the band: `bandVars` writes one value a step, this picks it. */
+  .v-bands {
+    --h: var(--h-0);
+    --r: var(--r-0);
+    --t: var(--t-0);
+  }
+
+  @container (width >= 375px) {
+    .v-bands {
+      --h: var(--h-375);
+      --r: var(--r-375);
+      --t: var(--t-375);
+    }
+  }
+
+  @container (width >= 480px) {
+    .v-bands {
+      --h: var(--h-480);
+      --r: var(--r-480);
+      --t: var(--t-480);
+    }
+  }
+
+  @container (width >= 640px) {
+    .v-bands {
+      --h: var(--h-640);
+      --r: var(--r-640);
+      --t: var(--t-640);
+    }
+  }
+
+  @container (width >= 680px) {
+    .v-bands {
+      --h: var(--h-680);
+      --r: var(--r-680);
+      --t: var(--t-680);
+    }
+  }
+
+  @container (width >= 1024px) {
+    .v-bands {
+      --h: var(--h-1024);
+      --r: var(--r-1024);
+      --t: var(--t-1024);
+    }
+  }
+
+  @container (width >= 1280px) {
+    .v-bands {
+      --h: var(--h-1280);
+      --r: var(--r-1280);
+      --t: var(--t-1280);
+    }
+  }
+
+  @container (width >= 1340px) {
+    .v-bands {
+      --h: var(--h-1340);
+      --r: var(--r-1340);
+      --t: var(--t-1340);
+    }
+  }
+
+  @container (width >= 1600px) {
+    .v-bands {
+      --h: var(--h-1600);
+      --r: var(--r-1600);
+      --t: var(--t-1600);
+    }
+  }
+
+  @container (width >= 1930px) {
+    .v-bands {
+      --h: var(--h-1930);
+      --r: var(--r-1930);
+      --t: var(--t-1930);
+    }
+  }
+
+  /* A drawing stretched to its box; its strokes keep their weight. */
+  .v-draw {
+    display: block;
+    height: 100%;
+    inset: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  .v-draw :is(path, line) {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* A word or a mark on a chart. */
+  .v-word,
+  .v-mark {
+    pointer-events: none;
+    position: absolute;
+  }
+
+  .v-word {
+    white-space: nowrap;
+  }
+
+  .v-word-gray {
+    color: var(--color-ink-2);
+  }
+
+  /* ---- Pointing at a chart -------------------------------------------------------------- */
+
+  /*
+   * The whole chart is the target: a mouse moves over it, a finger drags along it (and still
+   * scrolls the page up and down), and the arrow keys work a slider only they can reach.
+   */
+  .v-point {
+    cursor: crosshair;
+    inset: 0;
+    position: absolute;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
+    z-index: 1;
+  }
+
+  .v-point-range {
+    appearance: none;
+    height: 1px;
+    left: 0;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    width: 1px;
+  }
+
+  .v-point:has(.v-point-range:focus-visible) {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  .v-point-line {
+    background: var(--color-ink);
+    margin-left: -1px;
+    pointer-events: none;
+    position: absolute;
+    width: 2px;
+  }
+
+  .v-point-line-white {
+    background: #ffffff;
+  }
+
+  .v-point-dot {
+    background: #ffffff;
+    border: 3px solid var(--color-ink);
+    border-radius: 50%;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+    pointer-events: none;
+    position: absolute;
+    width: 14px;
+  }
+
+  .v-point-tip {
+    background: var(--color-ink);
+    bottom: 100%;
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 18px;
+    margin-bottom: 6px;
+    padding: 5px 10px;
+    pointer-events: none;
+    position: absolute;
+    white-space: nowrap;
+    z-index: 4;
+  }
+
+  /*
+   * Inside a GameMomentProvider: `v-at-rest` shows while nobody points at the chart below,
+   * `v-while-pointing` only while somebody does.
+   */
+  [data-pointing] .v-at-rest,
+  [data-moment]:not([data-pointing]) .v-while-pointing {
+    display: none;
+  }
+
+  /* ---- The chance field and the margin under it ------------------------------------------- */
+
+  .v-flow-field {
+    background: var(--color-track);
+    height: var(--h);
+    position: relative;
+  }
+
+  .v-flow-up {
+    font-size: 15px;
+    line-height: 20px;
+    margin-bottom: 5px;
+    bottom: 100%;
+  }
+
+  .v-chart:has(.v-point-tip) .v-flow-up {
+    visibility: hidden;
+  }
+
+  .v-flow-now {
+    background: var(--color-ink);
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    height: 16px;
+    margin: -8px 0 0 -8px;
+    pointer-events: none;
+    position: absolute;
+    width: 16px;
+  }
+
+  /* Points a period. --r is room for a second line when the link beside them has none. */
+  .v-flow-periods {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    height: calc(19px + var(--r, 0px));
+    line-height: 19px;
+    margin-top: 8px;
+    position: relative;
+  }
+
+  .v-flow-periods b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .v-flow-action {
+    line-height: 19px;
+    position: absolute;
+    right: var(--v-edge);
+    top: calc(var(--h) + 8px + var(--r));
+    z-index: 3;
+  }
+
+  /* Pointing covers the field, the periods and the margin; its line skips the period row. */
+  .v-flow-over {
+    inset: 0;
+    position: absolute;
+  }
+
+  .v-flow-through {
+    bottom: 0;
+    top: calc(var(--h) + 35px);
+  }
+
+  .v-flow-line {
+    stroke-width: 3px;
+  }
+
+  .v-flow-step {
+    stroke-width: 2px;
+  }
+
+  @container (width >= 640px) {
+    .v-flow-now {
+      border-width: 4px;
+      height: 20px;
+      margin: -10px 0 0 -10px;
+      width: 20px;
+    }
+
+    .v-flow-periods {
+      font-size: 15px;
+      height: calc(22px + var(--r, 0px));
+      line-height: 22px;
+      margin-top: 10px;
+    }
+
+    .v-flow-action {
+      line-height: 22px;
+      top: calc(var(--h) + 10px + var(--r));
+    }
+
+    .v-flow-through {
+      top: calc(var(--h) + 44px);
+    }
+
+    .v-flow-line {
+      stroke-width: 4px;
+    }
+
+    .v-flow-step {
+      stroke-width: 3px;
+    }
+  }
+
+  .v-flow-margin {
+    height: calc(var(--h) + 2 * var(--r));
+    margin-top: 8px;
+    position: relative;
+  }
+
+  @container (width >= 640px) {
+    .v-flow-margin {
+      margin-top: 12px;
+    }
+  }
+
+  .v-flow-curve {
+    height: var(--h);
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: var(--r);
+  }
+
+  .v-flow-curve .v-draw {
+    overflow: visible;
+  }
+
+  .v-flow-level {
+    background: var(--color-ink);
+    height: 1px;
+    left: 0;
+    position: absolute;
+    right: 0;
+  }
+
+  /* The game draws itself once, left to right. */
+  .v-wipe {
+    animation: v-wipe 0.9s cubic-bezier(0.3, 0.1, 0.2, 1);
+  }
+
+  @keyframes v-wipe {
+    from {
+      clip-path: inset(-60px 100% -60px 0);
+    }
+
+    to {
+      clip-path: inset(-60px -20px -60px 0);
+    }
+  }
+
+  /* A game in a list: the same field or hill with no words, as tall and wide as its box. */
+  .v-thumb {
+    display: block;
+    height: 100%;
+    overflow: hidden;
+    width: 100%;
+  }
+
+  .v-thumb :is(path, line) {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /*
+   * A chance line that runs along the field's edge would paint white half inside it: specks in
+   * the color, on a white page. So the drawing stands 2px past its box above and below, where
+   * the line leaves the field and the color stays whole.
+   */
+  .v-thumb-line > svg {
+    display: block;
+    height: calc(100% + 4px);
+    margin-top: -2px;
+    width: 100%;
+  }
+
+  /* ---- The hill ---------------------------------------------------------------------------- */
+
+  .v-hill {
+    height: calc(var(--h) + var(--r) + 26px);
+    position: relative;
+  }
+
+  .v-hill-bracketed {
+    height: calc(var(--h) + var(--r) + 70px);
+  }
+
+  .v-hill-box {
+    border-bottom: 1px solid var(--color-ink);
+    height: calc(var(--h) + 1px);
+    left: 0;
+    overflow: hidden;
+    position: absolute;
+    right: 0;
+    top: var(--r);
+  }
+
+  .v-bell-even {
+    stroke-width: 3px;
+  }
+
+  .v-hill-under {
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: calc(var(--h) + var(--r) + 1px);
+  }
+
+  .v-hill-tick {
+    background: var(--color-ink);
+    height: 7px;
+    margin-left: -0.5px;
+    position: absolute;
+    top: 0;
+    width: 1px;
+  }
+
+  .v-hill-tick-word {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 18px;
+    position: absolute;
+    top: 8px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .v-hill-expected {
+    background: var(--color-page);
+    font-weight: 800;
+    text-align: center;
+  }
+
+  .v-hill-landed {
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1.5px #ffffff;
+    height: calc(var(--h) + var(--r));
+    margin-left: -2px;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    width: 4px;
+  }
+
+  .v-hill-name {
+    font-weight: 700;
+  }
+
+  .v-hill-name b {
+    font-size: 28px;
+    font-weight: 800;
+    margin-right: 9px;
+  }
+
+  /* Two of three games: a bracket under the scale. */
+  .v-hill-bracket {
+    border: solid var(--color-ink);
+    border-width: 0 1.5px 1.5px;
+    height: 9px;
+    position: absolute;
+    top: 33px;
+  }
+
+  .v-hill-bracket-word {
+    font-size: 13px;
+    line-height: 20px;
+    top: 47px;
+  }
+
+  .v-hill-ends {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 32px;
+    padding-inline: var(--v-edge);
+  }
+
+  .v-hill-ends span + span {
+    text-align: right;
+  }
+
+  .v-hill-ends b {
+    display: block;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.05;
+  }
+
+  @container (width >= 640px) {
+    .v-hill {
+      height: calc(var(--h) + var(--r) + 32px);
+    }
+
+    .v-hill-bracketed {
+      height: calc(var(--h) + var(--r) + 74px);
+    }
+
+    .v-hill-box .v-bell-even {
+      stroke-width: 4px;
+    }
+
+    .v-hill-tick-word {
+      top: 10px;
+    }
+
+    .v-hill-bracket {
+      top: 40px;
+    }
+
+    .v-hill-bracket-word {
+      font-size: 15px;
+      top: 54px;
+    }
+
+    .v-hill-ends {
+      display: none;
+    }
+  }
+
+  .v-hill-ends sup {
+    font-size: 0.6em;
+    margin-left: 0.05em;
+    position: static;
+    vertical-align: 0.46em;
+  }
+
+  /* The steps that stand on the hill of the calculation page, on its scale. */
+  .v-steps-row {
+    height: 58px;
+    position: relative;
+  }
+
+  .v-steps-row > i {
+    position: absolute;
+  }
+
+  .v-steps-even {
+    background: var(--color-line);
+    bottom: 0;
+    left: 50%;
+    top: 25px;
+    width: 1px;
+  }
+
+  .v-steps-bar {
+    height: 14px;
+    top: 30px;
+  }
+
+  .v-steps-joint {
+    background: var(--color-ink);
+    display: none;
+    height: 52px;
+    margin-left: -0.5px;
+    top: 14px;
+    width: 1px;
+  }
+
+  .v-steps-row:last-child .v-steps-joint {
+    height: 36px;
+  }
+
+  .v-steps-label {
+    left: var(--v-edge);
+    position: absolute;
+    right: var(--v-edge);
+    top: 0;
+  }
+
+  /* The even line stops behind a value that lies across it. */
+  .v-steps-value {
+    background: var(--color-page);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 20px;
+    top: 27px;
+  }
+
+  .v-steps-zero {
+    color: var(--color-ink-2);
+    font-weight: 400;
+  }
+
+  @container (width >= 640px) {
+    .v-steps-row {
+      height: 52px;
+    }
+
+    .v-steps-even {
+      top: 0;
+    }
+
+    .v-steps-bar {
+      height: 24px;
+      top: 14px;
+    }
+
+    .v-steps-joint {
+      display: block;
+    }
+
+    /* A home team 30 points behind has its bars reach this far left; the words stay whole. */
+    .v-steps-label {
+      background: var(--color-page);
+      right: auto;
+    }
+
+    .v-steps-value {
+      top: 16px;
+    }
+  }
+
+  /* On the calculation page a changed step slides the hill instead of redrawing it. */
+  .v-slide :is(.v-bell, .v-hill-expected, .v-hill-bracket, .v-hill-bracket-word, .v-steps-bar, .v-steps-joint, .v-steps-value) {
+    transition:
+      transform 0.45s var(--ease),
+      left 0.45s var(--ease),
+      width 0.45s var(--ease);
+  }
+
+  /* ---- Why ----------------------------------------------------------------------------------- */
+
+  .v-why-layer {
+    font-size: 15px;
+    line-height: 20px;
+    position: relative;
+  }
+
+  .v-why-layer > * {
+    position: absolute;
+  }
+
+  .v-why-even {
+    background: var(--color-line);
+    left: 50%;
+    width: 1px;
+  }
+
+  .v-why-step {
+    left: 0;
+    white-space: nowrap;
+  }
+
+  .v-why-step small {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    margin-left: 8px;
+  }
+
+  /* Words cross the even line: they stand on white. */
+  .v-why-step > span,
+  .v-why-value,
+  .v-why-total,
+  .v-why-landed {
+    background: var(--color-page);
+    box-shadow:
+      3px 0 var(--color-page),
+      -3px 0 var(--color-page);
+  }
+
+  .v-why-value {
+    font-weight: 700;
+  }
+
+  .v-why-value-right {
+    left: auto;
+    position: absolute;
+    right: 0;
+    white-space: nowrap;
+  }
+
+  .v-why-value-on {
+    background: none;
+    box-shadow: none;
+  }
+
+  .v-why-value-zero {
+    color: var(--color-ink-2);
+    font-weight: 400;
+  }
+
+  .v-why-joint {
+    background: var(--color-ink);
+    margin-left: -0.5px;
+    width: 1px;
+  }
+
+  .v-why-hill {
+    border-bottom: 1px solid var(--color-ink);
+    left: 0;
+    overflow: hidden;
+    right: 0;
+  }
+
+  .v-why-total {
+    font-weight: 700;
+    line-height: 22px;
+    text-align: center;
+  }
+
+  .v-why-landed {
+    line-height: 22px;
+  }
+
+  .v-why-landed-line {
+    background: var(--color-ink);
+    box-shadow: 0 0 0 1.5px #ffffff;
+    margin-left: -2px;
+    width: 4px;
+  }
+
+  .v-why-tick {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 18px;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  .v-why-market-mark {
+    border: 6px solid transparent;
+    border-bottom: 8px solid #8c8c8c;
+    border-top: 0;
+    height: 0;
+    margin-left: -6px;
+    width: 0;
+  }
+
+  .v-why-market {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    line-height: 18px;
+  }
+
+  /* ---- The title race ------------------------------------------------------------------------ */
+
+  /* --rib-right is what the end labels take; `RIGHT` in lib/view/charts/ribbon.ts has the same numbers. */
+  .v-rib {
+    --rib-left: 0px;
+    --rib-right: 150px;
+  }
+
+  .v-rib-plot {
+    height: var(--h);
+    position: relative;
+  }
+
+  .v-rib-page {
+    --rib-left: max(44px, var(--v-edge));
+    --rib-right: calc(var(--v-edge) + 118px);
+  }
+
+  @container (width >= 480px) {
+    .v-rib {
+      --rib-right: 208px;
+    }
+
+    .v-rib-page {
+      --rib-right: calc(var(--v-edge) + 118px);
+    }
+  }
+
+  @container (width >= 640px) {
+    .v-rib-page {
+      --rib-right: calc(var(--v-edge) + 236px);
+    }
+  }
+
+  /*
+   * The color, from the window's edge in the page version; the days begin at --rib-left. It is
+   * clipped rather than narrower: --edge holds a percentage, which is only the page's in a box
+   * as wide as the page.
+   */
+  .v-rib-color {
+    clip-path: inset(0 var(--rib-right) 0 0);
+    inset: 0;
+    position: absolute;
+  }
+
+  .v-rib-days {
+    bottom: 0;
+    left: var(--rib-left);
+    position: absolute;
+    right: var(--rib-right);
+    top: 0;
+  }
+
+  .v-rib-color .v-draw {
+    overflow: visible;
+  }
+
+  .v-rib-start {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 20px;
+    margin-top: -10px;
+    right: calc(100% - var(--rib-left) + 12px);
+    text-align: right;
+  }
+
+  .v-rib-leaders {
+    height: 100%;
+    left: calc(100% - var(--rib-right));
+    overflow: visible;
+    position: absolute;
+    top: 0;
+  }
+
+  .v-rib-label {
+    align-items: center;
+    display: flex;
+    font-size: 14px;
+    font-weight: 700;
+    gap: 7px;
+    height: 30px;
+    justify-content: space-between;
+    left: calc(100% - var(--rib-right) + 24px);
+    margin-top: -15px;
+    position: absolute;
+    right: var(--v-edge);
+    top: var(--t);
+    white-space: nowrap;
+  }
+
+  .v-rib-page .v-rib-label {
+    left: calc(100% - var(--rib-right) + 16px);
+  }
+
+  .v-rib-label > span {
+    align-items: center;
+    display: flex;
+    line-height: 30px;
+  }
+
+  .v-rib-label b {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .v-rib-rest {
+    font-weight: 400;
+  }
+
+  .v-rib-rest > :first-child {
+    color: var(--color-ink-2);
+  }
+
+  /* Under the names where there is room, not under the logos. */
+  @container (width >= 480px) {
+    .v-rib-rest > :first-child {
+      padding-left: 32px;
+    }
+
+    .v-rib-page .v-rib-rest > :first-child {
+      padding-left: 0;
+    }
+  }
+
+  @container (width >= 640px) {
+    .v-rib-page .v-rib-rest > :first-child {
+      padding-left: 36px;
+    }
+  }
+
+  @container (width >= 480px) {
+    .v-rib-label {
+      font-size: 15px;
+      gap: 10px;
+    }
+
+    .v-rib-label b {
+      font-size: 18px;
+    }
+  }
+
+  @container (width >= 640px) {
+    .v-rib-page .v-rib-label {
+      left: calc(100% - var(--rib-right) + 30px);
+    }
+
+    .v-rib-start {
+      font-size: 15px;
+    }
+  }
+
+  .v-days {
+    color: var(--color-ink-2);
+    font-size: 13px;
+    height: 18px;
+    line-height: 18px;
+    margin-top: 9px;
+    position: relative;
+  }
+
+  .v-days-in {
+    --v-edge: 0px;
+    height: 100%;
+    left: var(--rib-left, 0px);
+    position: absolute;
+    right: var(--rib-right, 0px);
+  }
+
+  /* ---- One chance over time -------------------------------------------------------------------- */
+
+  .v-area {
+    height: var(--h);
+    position: relative;
+  }
+
+  .v-area-color {
+    inset: 0;
+    overflow: hidden;
+    position: absolute;
+  }
+
+  .v-area-in {
+    bottom: 0;
+    left: var(--v-edge);
+    position: absolute;
+    right: var(--v-edge);
+    top: 0;
+  }
+
+  /* Inside the content column a label's own edge is the column's. */
+  .v-area-in > * {
+    --v-edge: 0px;
+  }
+
+  .v-area-color .v-draw {
+    overflow: visible;
+  }
+
+  .v-area-line {
+    stroke-width: 5px;
+  }
+
+  @container (width >= 640px) {
+    .v-area-line {
+      stroke-width: 7px;
+    }
+  }
+
+  .v-area-half {
+    background: #ffffff;
+    height: 1px;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 50%;
+  }
+
+  /* ---- Small ones ---------------------------------------------------------------------------------- */
+
+  /* --z the middle line, --a and --b a bar's start and length, all in shares of the room between two labels. */
+  .v-move {
+    --room: 36px;
+    display: block;
+    height: 100%;
+    min-height: 40px;
+    position: relative;
+  }
+
+  .v-move::before,
+  .v-move i {
+    content: "";
+    left: calc(var(--room) + var(--x) * (100% - 2 * var(--room)));
+    position: absolute;
+  }
+
+  .v-move::before {
+    --x: var(--z);
+    background: var(--color-ink);
+    bottom: 0;
+    top: 0;
+    width: 1px;
+  }
+
+  .v-move i {
+    --x: var(--a);
+    height: 22px;
+    margin-top: -11px;
+    top: 50%;
+    width: max(1px, calc(var(--b) * (100% - 2 * var(--room))));
+  }
+
+  .v-move em {
+    font-style: normal;
+    line-height: 20px;
+    margin-top: -10px;
+    position: absolute;
+    top: 50%;
+  }
+
+  .v-move-up em {
+    left: calc(var(--room) + (var(--a) + var(--b)) * (100% - 2 * var(--room)) + 8px);
+  }
+
+  .v-move-down em {
+    right: calc(100% - var(--room) - var(--a) * (100% - 2 * var(--room)) + 8px);
+  }
+
+  .v-seeds {
+    display: grid;
+    gap: 2px;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    height: 100%;
+    min-height: 46px;
+  }
+
+  .v-seeds > span {
+    border-bottom: 1px solid var(--color-line);
+    position: relative;
+  }
+
+  .v-seeds i {
+    bottom: 0;
+    height: calc(var(--b) * (100% - 18px));
+    left: 0;
+    min-height: 1.5px;
+    position: absolute;
+    right: 0;
+  }
+
+  .v-seeds em {
+    bottom: calc(var(--b) * (100% - 18px) + 3px);
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 700;
+    left: 50%;
+    line-height: 14px;
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  /* The team page's: a number over each bar and the seed under it. */
+  .v-seeds-big {
+    align-items: end;
+    display: grid;
+    gap: 3px;
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+  }
+
+  .v-seeds-big > span {
+    font-size: 12px;
+    line-height: 18px;
+    text-align: center;
+  }
+
+  .v-seeds-big b {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .v-seeds-big i {
+    display: block;
+    height: calc(var(--b) * 130px);
+    margin-bottom: 7px;
+  }
+
+  @media (min-width: 640px) {
+    .v-seeds-big {
+      gap: 5px;
+    }
+
+    .v-seeds-big > span {
+      font-size: 15px;
+    }
+
+    .v-seeds-big i {
+      height: calc(var(--b) * 190px);
+    }
+  }
+
+  .v-spark {
+    display: block;
+    height: 100%;
+    overflow: visible;
+    width: 100%;
+  }
+
+  .v-spark path {
+    vector-effect: non-scaling-stroke;
+  }
+
+  /* Figures that change under a pointer or stand in a column keep one width a digit. */
+  .v-flow-periods b,
+  .v-point-tip,
+  .v-rib-label b,
+  .v-rib-start,
+  .v-move em,
+  .v-seeds em,
+  .v-seeds-big b {
+    font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v-wipe {
+    animation: none;
+  }
+
+  .v-slide :is(.v-bell, .v-hill-expected, .v-hill-bracket, .v-hill-bracket-word, .v-steps-bar, .v-steps-joint, .v-steps-value) {
+    transition: none;
+  }
+}

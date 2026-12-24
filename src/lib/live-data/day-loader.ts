@@ -72,14 +72,14 @@ export async function loadDayView(etDate: string): Promise<DayView> {
   });
 }
 
-/** How many earlier game days the home page tries for its last-results line. */
+/** How many earlier game days today's page tries for its last-results line. */
 const LAST_DAY_TRIES = 3;
 
 /**
  * The most recent game day before `before` whose sealed finals give the day sentence,
  * with that sentence (`daySummary`), or null. Stored data only: the published state,
  * the games store and the date's seal file, without ESPN, the reports or the season
- * ledger, so the home page pays one day file read for it (rarely more, when that day
+ * ledger, so today's page pays one day file read for it (rarely more, when that day
  * had no scored final).
  */
 export async function loadLastResults(

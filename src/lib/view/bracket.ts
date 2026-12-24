@@ -1,11 +1,11 @@
-// The v8 game card ("bracket card") as plain data: each team's line, the tile at the
-// end of the bracket, the status row and the context row. Formatting and bookkeeping
+// A game as plain data for a bracket and its tile: each team's side, the tile, the status
+// and what a reader must know about the number. Formatting and bookkeeping
 // only: every probability is a seal's, the provisional number, a projection or the
 // in-game estimate, already computed upstream; whole percents come from
 // `splitPercents`, so a game's two sides always add to 100.
 
 import { formatClockPt, formatWeekday } from "@/lib/utils/dates";
-import { forecastBadge, splitPercents } from "@/lib/view/card";
+import { favoriteIn, splitPercents } from "@/lib/view/card";
 import type { DayGame } from "@/lib/view/day";
 import { formatRecord, teamDisplay, type TeamLine } from "@/lib/view/teams";
 
@@ -21,10 +21,6 @@ export type BracketSide = {
   score: number | null;
   /** The team's whole-percent chance in the shown number: the length of its line. */
   percent: number | null;
-  /** Grey tick: the market's chance for this team, beside sealed pregame numbers only. */
-  marketPercent: number | null;
-  /** Black tick: the pregame seal's chance for this team, on a live estimate. */
-  pregamePercent: number | null;
   /** The loser of a final, or the side behind in a live game. */
   dim: boolean;
 };
@@ -34,17 +30,10 @@ export type BracketTile =
   | { kind: "none"; text: string };
 
 export type BracketView = {
-  status: { lead: string; detail: string | null; right: string | null; title: string | null };
+  status: { lead: string; detail: string | null; right: string | null };
   away: BracketSide;
   home: BracketSide;
   tile: BracketTile;
-  /** The bracket is dashed for numbers that are never scored. */
-  dashed: boolean;
-  /** Each side's expected absence points, largest gap first, and sides that had not filed. */
-  out: Array<{ code: string; points: number }>;
-  unfiled: string[];
-  /** The market for the tile's team; "none" when a sealed pregame number has no line yet. */
-  market: { code: string; percent: number } | "none" | null;
   /** On a live estimate: the pregame seal for the tile's team. */
   pregame: { code: string; percent: number } | null;
   notes: string[];
@@ -72,8 +61,7 @@ function sealWord(game: DayGame, modelVersion: string): string {
   return "sealed";
 }
 
-function statusRow(game: DayGame, modelVersion: string, future: boolean): BracketView["status"] {
-  const badge = forecastBadge(game, modelVersion);
+function statusRow(game: DayGame, future: boolean): BracketView["status"] {
   const clock = cardClock(game.tipUtc);
   const forecast = game.forecast;
   const sealedAt = forecast?.source === "sealed" && forecast.issuedAt ? cardClock(forecast.issuedAt) : null;
@@ -86,20 +74,19 @@ function statusRow(game: DayGame, modelVersion: string, future: boolean): Bracke
     else if (forecast.sealKind === "reissued") right = `Reissued ${sealedAt}`;
     else right = sealedAt ? `Sealed ${sealedAt}` : "Sealed";
   }
-  const title = badge?.detail ?? null;
   switch (game.status) {
     case "in-progress":
-      return { lead: "Live", detail: game.statusDetail ? cardLiveClock(game.statusDetail) : null, right, title };
+      return { lead: "Live", detail: game.statusDetail ? cardLiveClock(game.statusDetail) : null, right };
     case "final": {
       const overtime = /OT/i.test(game.statusDetail) ? game.statusDetail.replace(/^Final\s*\/?\s*/i, "") : null;
-      return { lead: "Final", detail: overtime ? `${overtime} · ${clock}` : clock, right, title };
+      return { lead: "Final", detail: overtime ? `${overtime} · ${clock}` : clock, right };
     }
     case "postponed":
-      return { lead: "Postponed", detail: `was ${clock}`, right, title };
+      return { lead: "Postponed", detail: `was ${clock}`, right };
     case "canceled":
-      return { lead: "Canceled", detail: `was ${clock}`, right, title };
+      return { lead: "Canceled", detail: `was ${clock}`, right };
     default:
-      return { lead: future ? `${formatWeekday(game.etDate)} ${clock}` : clock, detail: game.extras?.broadcast ?? null, right, title };
+      return { lead: future ? `${formatWeekday(game.etDate)} ${clock}` : clock, detail: game.extras?.broadcast ?? null, right };
   }
 }
 
@@ -118,10 +105,6 @@ export function bracketView(input: {
   const pregame = game.forecast?.homeWinProbability ?? game.projection?.homeWinProbability ?? null;
   const shown = live ? game.inGameHomeProbability : pregame;
   const percents = shown !== null ? splitPercents(shown) : null;
-  const sealed = game.forecast?.source === "sealed";
-  // The market sits beside sealed pregame numbers only: never beside a projection, a
-  // provisional number or a live estimate.
-  const market = game.market && sealed && !live ? splitPercents(game.market.homeWinProbability) : null;
   const pre = live && pregame !== null ? splitPercents(pregame) : null;
   const scores = tipped && game.homeScore !== null && game.awayScore !== null;
   const homeAhead = scores ? Math.sign(game.homeScore! - game.awayScore!) : 0;
@@ -139,8 +122,6 @@ export function bracketView(input: {
       record: line && line.wins + line.losses > 0 ? formatRecord(line.wins, line.losses) : line ? "0–0" : null,
       score: scores ? (key === "home" ? game.homeScore : game.awayScore) : null,
       percent: percents ? percents[key] : null,
-      marketPercent: market ? market[key] : null,
-      pregamePercent: pre ? pre[key] : null,
       dim,
     };
   };
@@ -148,27 +129,18 @@ export function bracketView(input: {
   const home = side("home");
 
   // The tile names the side 548 favors in the shown number.
-  const pick = percents ? (percents.home >= percents.away ? home : away) : null;
+  const favorite = shown !== null ? favoriteIn(shown) : null;
+  const pick = percents ? (favorite?.side === "away" ? away : home) : null;
+  const code = favorite === null ? "Even" : (pick?.code ?? "");
   let tile: BracketTile;
   if (game.missed) tile = { kind: "none", text: "No seal" };
   else if (game.beforeRecord) tile = { kind: "none", text: "Not in the record" };
   else if (!percents || !pick) tile = { kind: "none", text: "No number yet" };
-  else if (live) tile = { kind: "live", percent: pick.percent!, code: pick.code, label: "live estimate" };
-  else if (game.projection) tile = { kind: "dash", percent: pick.percent!, code: pick.code, label: "projection" };
+  else if (live) tile = { kind: "live", percent: pick.percent!, code, label: "live estimate" };
+  else if (game.projection) tile = { kind: "dash", percent: pick.percent!, code, label: "projection" };
   else if (game.forecast?.source === "provisional")
-    tile = { kind: "dash", percent: pick.percent!, code: pick.code, label: "provisional" };
-  else tile = { kind: "sealed", percent: pick.percent!, code: pick.code, label: sealWord(game, modelVersion) };
-
-  const out: BracketView["out"] = [];
-  const unfiled: string[] = [];
-  if (game.absences) {
-    for (const key of ["away", "home"] as const) {
-      const absence = game.absences[key];
-      const code = teamDisplay(absence.teamId).code;
-      if (absence.points >= 0.05) out.push({ code, points: absence.points });
-      if (absence.filing !== "filed" && absence.points < 0.05) unfiled.push(code);
-    }
-  }
+    tile = { kind: "dash", percent: pick.percent!, code, label: "provisional" };
+  else tile = { kind: "sealed", percent: pick.percent!, code, label: sealWord(game, modelVersion) };
 
   const notes: string[] = [];
   if (game.missed) notes.push("Counted as missed. Never backfilled.");
@@ -192,15 +164,10 @@ export function bracketView(input: {
   }
 
   return {
-    status: statusRow(game, modelVersion, future),
+    status: statusRow(game, future),
     away,
     home,
     tile,
-    dashed: tile.kind === "dash",
-    out,
-    unfiled,
-    market:
-      market && pick ? { code: pick.code, percent: pick === home ? market.home : market.away } : sealed && !live && !tipped && !game.market ? "none" : null,
     pregame: pre && pick ? { code: pick.code, percent: pick === home ? pre.home : pre.away } : null,
     notes,
   };

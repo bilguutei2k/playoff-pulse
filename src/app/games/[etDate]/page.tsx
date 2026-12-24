@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   if (!(await validDate(etDate))) return { title: "Day not found" };
   return {
     title: `NBA games, ${formatLongDay(etDate)}`,
-    description: `Every NBA game on ${formatLongDay(etDate)} with 548's win probabilities and the market reference.`,
+    description: `Every NBA game on ${formatLongDay(etDate)} with 548's win probabilities and, once it is played, how they did.`,
     alternates: { canonical: `/games/${etDate}` },
   };
 }
@@ -31,5 +31,5 @@ export default async function GamesDayPage({ params }: Params) {
   const { etDate } = await params;
   if (!(await validDate(etDate))) notFound();
   const view = await loadDayView(etDate);
-  return <DayPage view={view} home={false} />;
+  return <DayPage view={view} />;
 }

@@ -2,7 +2,7 @@
 // the public record. No fetch and no file access, so every rule can be tested with
 // a frozen clock and replayed over past seasons.
 
-import { addDays, etDateOf, etHourOf } from "@/lib/season/dates";
+import { addDays, etDateOf, etHourOf, SLATE_ROLL_HOUR, slateDateAt } from "@/lib/season/dates";
 import { clampProbability } from "@/lib/season/math";
 import { REFERENCE_MODEL_VERSION } from "@/lib/season/params";
 import { POLICY_MODEL_VERSION, POLICY_REVISIONS, sealPolicyRevision } from "@/lib/season/policy-revisions";
@@ -28,8 +28,8 @@ import type {
   SeasonGame,
 } from "@/lib/season/types";
 
-/** Slates roll at 06:00 ET, so a late West Coast game stays on its own day. */
-const SLATE_ROLL_HOUR = 6;
+export { slateDateAt };
+
 const SEAL_FALLBACK_MS = 6 * 3_600_000;
 /** A final seal is written by the first run inside this many milliseconds before tip. */
 export const FINAL_SEAL_WINDOW_MS = 60 * 60_000;
@@ -42,11 +42,6 @@ const SMALL_SAMPLE_GAMES = 500;
  * so without this a healthy job would look stale every evening.
  */
 export const STATE_REFRESH_HOURS = 2;
-
-export function slateDateAt(now: string | number | Date): string {
-  const time = new Date(now).getTime();
-  return etDateOf(time - SLATE_ROLL_HOUR * 3_600_000);
-}
 
 function isUnresolved(game: SeasonGame): boolean {
   return game.status === "scheduled" || game.status === "in-progress";

@@ -1,5 +1,5 @@
-// One ET date as the day pages show it: the slate view the home page has always
-// used (sealed numbers, misses, the market reference), fed from ESPN when it answers
+// One ET date as the day pages and the front page show it: the slate view (sealed
+// numbers, misses, the market reference), fed from ESPN when it answers
 // and from the games store when it does not, with every seal in the ledger rather
 // than only the published window. Future dates carry projections instead of the
 // provisional number, which exists only for today's late-running job.
@@ -44,6 +44,12 @@ export type DayGame = SlateGameView & {
   marketLine: MarketReference | null;
   /** Every seal row for this game, all versions, in ledger order. */
   sealRows: SealRow[];
+  /**
+   * The game tipped after these data were written, and they hold no final seal for it: whether one
+   * was made is not known here (`knownSeals`, day-wall.ts). Never said to be missing, and the game
+   * is not counted for or against a favorite, since the scored number may be another.
+   */
+  finalSealUnknown?: true;
   /** Everyone behind each side's absence term in the shown number; null without the injury term. */
   absences: AbsenceSides | null;
 };
@@ -53,6 +59,21 @@ export type DayView = Omit<SlateView, "games"> & {
   todayEtDate: string;
   games: DayGame[];
 };
+
+const LIST_ORDER: Record<DayGame["status"], number> = { "in-progress": 0, scheduled: 1, final: 2, postponed: 3, canceled: 3 };
+
+/**
+ * A day's games as a list shows them: live first, then the next to tip, then the finals, in tip
+ * order as on the day's page. A list cut short takes the latest finals first.
+ */
+export function liveFirst(games: readonly DayGame[], finals: "tip order" | "latest first" = "tip order"): DayGame[] {
+  return [...games].sort((a, b) => {
+    const rank = LIST_ORDER[a.status] - LIST_ORDER[b.status];
+    if (rank !== 0) return rank;
+    const tip = Date.parse(a.tipUtc) - Date.parse(b.tipUtc);
+    return a.status === "final" && finals === "latest first" ? -tip : tip;
+  });
+}
 
 /** Store games for one date in the scoreboard's shape, for when ESPN cannot be reached. */
 export function storeRows(games: readonly SeasonGame[], etDate: string): ScoreboardRow[] {

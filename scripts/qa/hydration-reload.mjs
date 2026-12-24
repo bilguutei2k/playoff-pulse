@@ -13,7 +13,7 @@
 // Usage (after `corepack pnpm build`):
 //   PLAYWRIGHT_CORE_PATH=/path/to/node_modules/playwright-core \
 //     node scripts/qa/hydration-reload.mjs [--reloads 500] [--engines chromium,webkit,firefox]
-//       [--paths /,/teams/bos] [--base http://127.0.0.1:3000] [--bundled]
+//       [--paths /,/games] [--base http://127.0.0.1:3000] [--bundled]
 //       [--pause-min 100] [--pause-max 800] [--settle 250]
 //       [--chromium-exe <path>] [--webkit-exe <path>] [--firefox-exe <path>]
 // Without --base it starts `next start` itself on a free port (with --bundled, on the
@@ -38,7 +38,7 @@ function parseArgs(argv) {
   const options = {
     reloads: 500,
     engines: ENGINES,
-    paths: ["/"],
+    paths: ["/", "/games"],
     base: null,
     bundled: false,
     pauseMin: 100,

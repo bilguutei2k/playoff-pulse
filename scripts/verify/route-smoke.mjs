@@ -1,8 +1,8 @@
 // verify:routes. Run after `next build`. Starts `next start` twice on a free port and
 // checks every page route the way a reader and the watchdog get it:
 //
-// (a) LIVE_DATA_SOURCE=bundled, no network: every probed route (the masthead nav, the
-//     footer, a day page) answers 200 as HTML and as RSC (`RSC: 1`), carries the state
+// (a) LIVE_DATA_SOURCE=bundled, no network: every probed route (the front page, the masthead
+//     nav, the footer, a day page) answers 200 as HTML and as RSC (`RSC: 1`), carries the state
 //     stamp and `delivery`, and is `Cache-Control: private` (rendered at request time,
 //     never a CDN copy); sample dynamic routes answer 200; the permanent redirects 308;
 //     unknown ids and paths 404; /record.csv answers 200 as private text/csv. No response is a 500, and the server never logs
@@ -34,13 +34,18 @@ const RECORD_CSV = "/record.csv";
 const REDIRECTS = [
   ["/teams/BOS", "/teams/bos"],
   ["/live", "/"],
-  ["/live/methodology", "/how-it-works"],
+  ["/live/methodology", "/how-it-works/method"],
   ["/case-study", "/retrospective"],
   ["/ratings", "/rankings"],
 ];
+/** Built from the player files, which the bundled copy does not have: 503 proves the route runs, 404 that it knows its teams. */
+const PLAYER_SEASONS = [
+  ["/api/player-seasons/gs", 503],
+  ["/api/player-seasons/xyz", 404],
+];
 const NOT_FOUND = ["/teams/XYZ", "/games/1999-01-01", "/games/notadate", "/game/999", "/nope"];
 
-/** The nav's and the footer's hrefs, read from their source so a new route is probed too. */
+/** The front page, and the nav's and the footer's hrefs, read from their source so a new route is probed too. */
 function probeRoutes() {
   const hrefs = (file, name) => {
     const text = readFileSync(path.join(ROOT, file), "utf8");
@@ -50,6 +55,7 @@ function probeRoutes() {
     return [...block.matchAll(/href:\s*"([^"]+)"/g)].map((match) => match[1]);
   };
   const routes = [
+    "/",
     ...hrefs("src/components/layout/NavLinks.tsx", "NAV_ITEMS"),
     ...hrefs("src/components/layout/SiteFooter.tsx", "FORECAST_LINKS"),
     ...hrefs("src/components/layout/SiteFooter.tsx", "ARCHIVE_LINKS"),
@@ -155,6 +161,10 @@ async function runA(failures) {
       if (!type.startsWith("text/csv")) fail(`${RECORD_CSV} Content-Type is "${type}", not text/csv`);
       if (!cache.includes("private")) fail(`${RECORD_CSV} Cache-Control is "${cache}", not private`);
       if (!csv.text.startsWith("game_id,")) fail(`${RECORD_CSV} does not start with its header row`);
+    }
+    for (const [route, expected] of PLAYER_SEASONS) {
+      const { status } = await get(server.base, route);
+      if (status !== expected) fail(`${route} answered ${status}, not ${expected}`);
     }
     for (const [from, to] of REDIRECTS) {
       const { status, headers } = await get(server.base, from);

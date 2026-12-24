@@ -35,7 +35,7 @@ describe("daySummary", () => {
     const games = [
       final(DEN, SAC, 0.72, 100, 110), // DEN favored, lost
       final(BOS, ATL, 0.6, 120, 100), // BOS favored, won
-      final(ATL, BOS, 0.501, 101, 99), // 50-50 in whole percents: even
+      final(ATL, BOS, 0.5, 101, 99), // exactly even
     ];
     const summary = daySummary(games);
     expect(summary.scored).toHaveLength(3);
@@ -46,6 +46,12 @@ describe("daySummary", () => {
     expect(summary.sentence).toBe(
       "Favorites won 1 of 2. The biggest miss was Sacramento's win in Denver, where 548 gave the Nuggets 72%.",
     );
+  });
+
+  it("counts a seal that only prints as 50-50, as the record does", () => {
+    const summary = daySummary([final(ATL, BOS, 0.501, 101, 99), final(DEN, SAC, 0.499, 110, 100)]);
+    expect([summary.decided, summary.favoritesWon, summary.even]).toEqual([2, 1, 0]);
+    expect(summary.finals.map((row) => row.favorite?.percent)).toEqual([50, 50]);
   });
 
   it("gives an even seal no favorite and no upset", () => {

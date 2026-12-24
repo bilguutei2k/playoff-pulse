@@ -36,9 +36,11 @@ export type PlayedRow = {
   name: string;
   position: string | null;
   starter: boolean;
-  /** This game's minutes and points. */
+  /** This game's line. */
   minutes: number;
   points: number;
+  rebounds: number;
+  assists: number;
   /** 548 score published now; null without the index or without a score. */
   score: number | null;
 };
@@ -146,6 +148,8 @@ function playedSide(file: TeamPlayersFile, gameId: string, entries: Map<string, 
         starter: entry.starter,
         minutes: entry.minutes,
         points: entry.points,
+        rebounds: entry.offensiveRebounds + entry.defensiveRebounds,
+        assists: entry.assists,
         score: entries.get(player.athleteId)?.score ?? null,
       });
     } else {
@@ -157,7 +161,7 @@ function playedSide(file: TeamPlayersFile, gameId: string, entries: Map<string, 
       });
     }
   }
-  played.sort((a, b) => Number(b.starter) - Number(a.starter) || b.minutes - a.minutes || byName(a, b));
+  played.sort((a, b) => Number(b.starter) - Number(a.starter) || b.minutes - a.minutes || b.points - a.points || byName(a, b));
   didNotPlay.sort(byName);
   return { kind: "played", teamId: file.teamId, played, didNotPlay };
 }

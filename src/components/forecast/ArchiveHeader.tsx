@@ -54,7 +54,7 @@ export function ArchiveHeader({ current }: { current: ArchivePath }) {
         <p className="mt-2 max-w-4xl text-[15px] leading-6 text-ink">
           <strong>The 2026 archive is frozen.</strong> It is an earlier project, the manually configured 2026 playoff
           forecast, kept as it was on {formatFullDay(dataLastUpdated)} and not updated since. Today&apos;s forecast is on{" "}
-          <SiteLink href="/" className="pp-link">
+          <SiteLink href="/games" className="pp-link">
             Games
           </SiteLink>{" "}
           and its scored results are on{" "}

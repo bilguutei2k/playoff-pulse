@@ -91,6 +91,7 @@ import type { LedgerRow, LiveState, SeasonGame, SealRow } from "../../src/lib/se
 import { seasonLabel } from "../../src/lib/season/formats";
 import { LIVE_SEASON } from "../live/game-store";
 import { runSeedingCheck } from "../live/seeding-check";
+import { checkFlowInvariants, reportFlowStore } from "./game-flow-checks";
 import { expectedSiteFiles, isShadowPath, publishedSiteFiles, shadowV2aPath, shadowV2mPath } from "../live/site-files";
 import { shadowV5FileProblems, v5ParamsProblems } from "../live/v5-shadow/check";
 import { shadowV2mFileProblems } from "../live/v2m-shadow/check";
@@ -1283,6 +1284,7 @@ export function runLiveChecks(): void {
   checkV2mInvariants();
   checkV2aInvariants();
   checkAbsenceAdjustmentInvariants();
+  checkFlowInvariants();
 
   assert.ok(raw.schemaVersion === 1 || raw.schemaVersion === 2, "Unknown live state schema.");
   if (raw.schemaVersion === 2) checkSchemaTwoState(raw);
@@ -1416,6 +1418,7 @@ export function runLiveChecks(): void {
   );
   if (raw.schemaVersion === 2) checkRecordSplit(raw, publishedRows);
   checkSiteFiles();
+  reportFlowStore(path.join(process.cwd(), "data/live"), seasonLabel(LIVE_SEASON), storedGames);
   if (raw.schemaVersion === 2) checkModelViews(upgradeLiveState(state), storedGames, publishedRows);
   if (raw.schemaVersion === 2) checkOddsHistory(upgradeLiveState(state));
   checkShadowV4(raw as LiveState, ledgerRows);

@@ -4,6 +4,7 @@ import {
   parseRatingsQuery,
   queryRatings,
   rankKey,
+  ratingsOrders,
   ratingsPlaces,
   serializeRatingsQuery,
   type RatingsQuery,
@@ -20,7 +21,7 @@ describe("ratings table query", () => {
   });
 
   it("round-trips every conference, column and direction", () => {
-    const keys: RatingsSortKey[] = ["rating", "team", "record", "now", "change7", "classic", "champion"];
+    const keys: RatingsSortKey[] = ["rating", "team", "record", "now", "lost", "change7", "classic", "champion"];
     for (const view of ["League", "East", "West"] as const) {
       for (const key of keys) {
         for (const descending of [true, false]) {
@@ -139,6 +140,17 @@ describe("the rows a query shows", () => {
     expect(numbered(by("now"), close)).toEqual(["1 Phoenix", "2 Miami"]);
   });
 
+  it("puts the team that has lost the most first, and tells apart two that print the same", () => {
+    const lost = [
+      row("Miami Heat", { points: 2, pointsNow: 1, cost: -22 }),
+      row("Phoenix Suns", { points: 1, pointsNow: -3, cost: -88 }),
+      row("Chicago Bulls", { points: 0, pointsNow: -1.01, cost: -22 }),
+      row("Utah Jazz", { points: 5 }),
+    ];
+    expect(numbered(by("lost"), lost)).toEqual(["1 Phoenix", "2 Chicago", "3 Miami", "– Utah"]);
+    expect(serializeRatingsQuery(by("lost"))).toBe("?sort=lost");
+  });
+
   it("keeps places among all the teams when one conference shows", () => {
     expect(numbered({ view: "West", sort: by("record").sort })).toEqual(["3 Utah", "4 Denver"]);
   });
@@ -149,8 +161,25 @@ describe("the rows a query shows", () => {
     expect(numbered(by("classic"), without)).toEqual(numbered(by("rating"), without));
   });
 
+  it("shows two orders under the rating sort, and one under any other", () => {
+    const order = (query: RatingsQuery) => {
+      const { left, right, apart } = ratingsOrders(rows, query);
+      return [left, right].map((list) => list.map(({ name }) => name.split(" ")[0]).join(" ")).concat(String(apart));
+    };
+    expect(order(by("rating"))).toEqual(["Boston Denver Atlanta Utah", "Boston Atlanta Utah Denver", "true"]);
+    // Turned around, the team without a number now stays last.
+    expect(order(by("rating", false))).toEqual(["Utah Atlanta Denver Boston", "Utah Atlanta Boston Denver", "true"]);
+    expect(order({ view: "East", sort: by("rating").sort })).toEqual(["Boston Atlanta", "Boston Atlanta", "true"]);
+    for (const key of ["team", "record", "now", "change7", "classic", "champion"] as const) {
+      const [left, right, apart] = order(by(key));
+      expect([right, apart], key).toEqual([left, "false"]);
+    }
+    // No team here has a charge: a link that sorts by it opens as the page does.
+    expect(order(by("lost", false))).toEqual(order(by("rating")));
+  });
+
   it("puts every column's places in the order its rows show", () => {
-    const keys: RatingsRankKey[] = ["rating", "record", "now", "change7", "classic", "champion"];
+    const keys: RatingsRankKey[] = ["rating", "record", "now", "lost", "change7", "classic", "champion"];
     for (const key of keys) {
       const places = ratingsPlaces(rows, key);
       const order = queryRatings(rows, by(key)).map(({ teamId }) => places.get(teamId) ?? Infinity);

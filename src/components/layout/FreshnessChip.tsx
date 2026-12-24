@@ -20,47 +20,63 @@ function stampPt(iso: string): string | null {
   return Number.isFinite(Date.parse(iso)) ? formatDateTimePt(iso) : null;
 }
 
-/**
- * "Updated 4 min ago" on the masthead, at every width: the age of the published state
- * this page shows (the page's own stamp when it renders <PageStamp>, else the layout's).
- * Before hydration it shows the fixed Pacific stamp, because the server cannot know "now";
- * the exact stamp is always in the tooltip. It turns amber on the freshness guard's
- * verdict (src/lib/view/freshness.ts), so the chip and the notice never disagree.
- * `delivery` is which copy the render showed (src/lib/live-data/published.ts, "Delivery").
- * "stored" means the live data could not be read and the page shows the copy bundled with
- * the deployment, which can be days old; the line then says so and is always amber.
- * "older" shows no extra words: the chip already gives that snapshot's own age. The model
- * version and policy revision are in the footer. `data-state-stamp` marks the stamp and
- * `data-state-delivery` the copy for the watchdog's page probe (scripts/live/watchdog.mjs),
- * which reads both from the served HTML.
- */
-export function FreshnessChip({ iso, delivery }: { iso: string; delivery: Delivery }) {
+/** The words shared by the masthead's line and the menu's: the age, whether it is a warning, and the exact time. */
+function useFreshness(iso: string, delivery: Delivery, renderedAt: string | null) {
   const stored = delivery === "stored";
-  const now = useSyncExternalStore(subscribe, tickNow, noTickOnServer);
+  const tick = useSyncExternalStore(subscribe, tickNow, noTickOnServer);
   const shown = useShownStamp(iso);
   const stamp = shown.stamp ?? iso;
   const fixed = stampPt(stamp);
-  const ageMs = now === null ? NaN : now - Date.parse(stamp);
-  const warn = stored || shown.notice !== null;
-  const when = Number.isFinite(ageMs) ? formatAgeShort(ageMs) : fixed ? `${fixed}` : "time unknown";
-  const title = stored
-    ? `Live data could not be read. Showing the copy stored with this version of the site${fixed ? `, published ${fixed}` : ""}.`
-    : fixed
-      ? `Forecast data published ${fixed}`
-      : undefined;
+  const now = tick ?? (renderedAt === null ? NaN : Date.parse(renderedAt));
+  const ageMs = now - Date.parse(stamp);
+  return {
+    stored,
+    stamp,
+    warn: stored || shown.notice !== null,
+    age: Number.isFinite(ageMs) ? formatAgeShort(ageMs) : (fixed ?? "at an unknown time"),
+    title: stored
+      ? `Live data could not be read. Showing the copy stored with this version of the site${fixed ? `, published ${fixed}` : ""}.`
+      : fixed
+        ? `Forecast data published ${fixed}`
+        : undefined,
+  };
+}
+
+/**
+ * "Updated 4 min ago" in the masthead: the age of the published state this page shows (the
+ * page's own stamp when it renders <PageStamp>, else the layout's). The first paint, on the
+ * server and in the browser alike, counts the age to `renderedAt`, the time of the response;
+ * the browser's clock takes over once the page is live, and the exact time is always in the
+ * tooltip. On the freshness guard's verdict (src/lib/view/freshness.ts) the line turns from gray to
+ * bold ink with a square before it, so the chip and the notice never disagree.
+ *
+ * `delivery` is which copy the render showed (src/lib/live-data/published.ts, "Delivery").
+ * "stored" means the live data could not be read and the page shows the copy bundled with
+ * the deployment, which can be days old; the line then says so and is always a warning.
+ * "older" shows no extra words: the age is already that snapshot's own. The model version and
+ * policy revision are in the footer. `data-state-stamp` marks the stamp and
+ * `data-state-delivery` the copy for the watchdog's page probe (scripts/live/watchdog.mjs),
+ * which reads the first one in the served HTML: only this <time> may carry them.
+ */
+export function FreshnessChip({ iso, delivery, renderedAt }: { iso: string; delivery: Delivery; renderedAt: string }) {
+  const { stored, stamp, warn, age, title } = useFreshness(iso, delivery, renderedAt);
   return (
-    <p
-      className={`chip-fresh flex items-center justify-end text-right text-[12px] leading-[1.15] sm:text-[13px] ${warn ? "text-warn-on-dark" : "text-masthead-2"}`}
-      title={title}
-    >
-      <span>
-        {/* In the line of text, so it stays beside the words when they wrap. */}
-        {warn ? <span aria-hidden className="mr-1.5 inline-block h-1.5 w-1.5 align-middle bg-warn-on-dark" /> : null}
-        {stored ? <span className="font-semibold">Stored copy · </span> : null}
-        <time dateTime={stamp} data-state-stamp="" data-state-delivery={delivery}>
-          {stored ? "updated" : "Updated"} <span className="whitespace-nowrap">{when}</span>
-        </time>
-      </span>
+    <p className="mast-age" data-warn={warn ? "" : undefined} title={title}>
+      {stored ? "Stored copy, " : null}
+      <time dateTime={stamp} data-state-stamp="" data-state-delivery={delivery}>
+        {stored ? age : `Updated ${age}`}
+      </time>
+    </p>
+  );
+}
+
+/** The same line at the foot of the phone's menu, without the probe's marks. Rendered only in the browser. */
+export function FreshnessLine({ iso, delivery }: { iso: string; delivery: Delivery }) {
+  const { stored, stamp, warn, age } = useFreshness(iso, delivery, null);
+  const exact = stampPt(stamp);
+  return (
+    <p className="ss-age" data-warn={warn ? "" : undefined}>
+      {`${stored ? "Stored copy" : "Updated"}${stored ? "," : ""} ${age}${exact && age !== exact ? `, ${exact}` : ""}`}
     </p>
   );
 }

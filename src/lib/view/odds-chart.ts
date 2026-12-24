@@ -1,21 +1,18 @@
-// Data for the odds page's over-time chart: one dates × teams matrix per measure, the
-// compact form the client receives. Title odds come from the published state's history
-// exactly as the chart always drew them (so the default view is unchanged); playoff odds
-// and projected wins come from the odds history view and are null without it. Values
-// are copied, never computed. Tests: tests/odds-chart.test.ts.
+// Data for the odds page's charts over time: one dates × teams matrix per measure. Title odds
+// come from the published state's history; playoff odds and projected wins come from the odds
+// history view and are null without it. Values are copied, never computed; for the browser
+// they are packed as whole numbers and unpacked to the same values. Tests: tests/odds-chart.test.ts.
 
 import type { ChartMeasure } from "@/app/odds/query";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
 import { SEASON_TEAMS } from "@/lib/season/teams";
 import type { TeamHistoryPoint } from "@/lib/season/types";
+import { formatLongDay } from "@/lib/utils/dates";
 
 /** values[i][j] is team teamIds[j] on dates[i]. */
 export type ChartSeries = { dates: string[]; teamIds: string[]; values: number[][] };
 
 export type OddsChartData = Record<ChartMeasure, ChartSeries | null> & { champion: ChartSeries };
-
-/** One chart point as the chart draws it: the date and every team's value. */
-export type ChartPoint = { date: string; values: Record<string, number> };
 
 export function oddsChartData(history: readonly TeamHistoryPoint[], odds: OddsHistoryFile | null): OddsChartData {
   const points = [...history].sort((a, b) => a.date.localeCompare(b.date));
@@ -30,10 +27,27 @@ export function oddsChartData(history: readonly TeamHistoryPoint[], odds: OddsHi
   return { champion, makePlayoffs: fromView("makePlayoffs"), projectedWins: fromView("projectedWins") };
 }
 
-/** The chart's points for one series, oldest first. */
-export function seriesPoints(series: ChartSeries): ChartPoint[] {
-  return series.dates.map((date, i) => ({
-    date,
-    values: Object.fromEntries(series.teamIds.map((teamId, j) => [teamId, series.values[i][j]])),
-  }));
+/**
+ * A series on its way to the browser: a list a team, each day's published value as a whole
+ * number. The job publishes chances to four decimals and wins to two, so nothing is lost.
+ */
+export type PackedSeries = { dates: string[]; teams: Record<string, number[]> };
+
+const UNITS: Record<ChartMeasure, number> = { champion: 1e4, makePlayoffs: 1e4, projectedWins: 1e2 };
+
+export function packSeries(series: ChartSeries, measure: ChartMeasure): PackedSeries {
+  return {
+    dates: series.dates,
+    teams: Object.fromEntries(series.teamIds.map((teamId, j) => [teamId, series.values.map((row) => Math.round(row[j] * UNITS[measure]))])),
+  };
+}
+
+/** One team's values back as published, a day each. */
+export function unpackTeam(series: PackedSeries, teamId: string, measure: ChartMeasure): number[] {
+  return (series.teams[teamId] ?? []).map((value) => value / UNITS[measure]);
+}
+
+/** "October" for a history that starts on October 31: what "since" says in a heading. */
+export function sinceMonth(dates: readonly string[]): string | null {
+  return dates.length === 0 ? null : formatLongDay(dates[0]).split(", ")[1].split(" ")[0];
 }

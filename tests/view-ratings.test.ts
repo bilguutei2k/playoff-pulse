@@ -7,7 +7,7 @@ import { addDays } from "@/lib/season/dates";
 import type { OddsHistoryFile } from "@/lib/season/odds-history";
 import type { SeasonGame } from "@/lib/season/types";
 import { change7Baseline, homeCourt, pairGap, ratingsAxis, ratingsView, type RatingsState } from "@/lib/view/ratings";
-import { change7Hint, narrowNote, phoneKey, ratingsNotes } from "@/lib/view/ratings-copy";
+import { closeNote, headTitle, linesLabel, phoneKey, ratingsNotes, seasonHead, seasonNote } from "@/lib/view/ratings-copy";
 import { conferenceOrder, ratingRanks } from "@/lib/view/teams";
 
 const state = JSON.parse(readFileSync(new URL("./fixtures/ratings-state-2026-12-21.json", import.meta.url), "utf8")) as RatingsState;
@@ -187,7 +187,7 @@ describe("the 7-day change", () => {
     expect(view.change7Since).toBeNull();
     expect(view.rows.every((row) => row.change7 === null)).toBe(true);
     expect(view.spark).not.toBeNull();
-    expect(change7Hint(null)).toMatch(/^Not available yet/);
+    expect(headTitle("change7", null)).toMatch(/^Not available yet/);
     expect(phoneKey(view)).not.toContain("7 days");
   });
 });
@@ -261,9 +261,7 @@ describe("Classic Elo beside it", () => {
       expect(view.classicShown).toBe(false);
       expect(view.rows.every((row) => row.classic === null)).toBe(true);
       expect(rowOf(view, SPURS)).toMatchObject({ elo: 1665, eloNow: 1585 });
-      expect(narrowNote(view)).not.toContain("Classic Elo");
     }
-    expect(narrowNote(ratingsView(state, null, []))).toContain("Classic Elo shows on wider screens.");
   });
 });
 
@@ -323,5 +321,34 @@ describe("the notes", () => {
   it("write one width once", () => {
     const [range] = ratingsNotes({ ...ratingsView(state, null, []), band: { low: 44, high: 44 } });
     expect(range.text).toContain("Today it is ±44 points (one standard deviation), so");
+    expect(closeNote({ band: { low: 44, high: 44 }, pairGap: 60 })).toContain("one standard deviation is 44 points.");
+  });
+
+  it("say under the picture how close two teams can be, and only that it is an estimate without a range", () => {
+    expect(closeNote(ratingsView(state, null, []))).toBe(
+      "Teams within about 60 points of each other are not reliably ordered: one standard deviation is 42 to 45 points. A rating is the model's estimate, not game odds.",
+    );
+    expect(closeNote({ band: null, pairGap: null })).toBe("A rating is the model's estimate, not game odds.");
+  });
+
+  it("explain the season line and the week from the dates there are", () => {
+    const both = seasonNote({ since: "2026-10-31", change7Since: "2026-12-14" })!;
+    expect(both.lead).toBe("The season line");
+    expect(both.text).toMatch(/^is the rating at full strength as published each day since Oct 31\./);
+    expect(both.text).toContain("When the published model changed, the line carries that change too. 7 days is the change since Dec 14. Title is the chance of winning the championship.");
+    expect(seasonNote({ since: "2026-12-18", change7Since: null })!.text).not.toContain("7 days");
+    expect(seasonNote({ since: null, change7Since: "2026-12-14" })).toEqual({
+      lead: "7 days",
+      text: "is the change since Dec 14. Title is the chance of winning the championship.",
+    });
+    expect(seasonNote({ since: null, change7Since: null })).toBeNull();
+    expect(seasonHead("2026-10-31")).toBe("Since Oct 31");
+    expect(headTitle("change7", "2026-12-14")).toBe("Change in the rating at full strength since Dec 14");
+  });
+
+  it("put the picture's longest moves into words", () => {
+    expect(linesLabel([])).toBe("Each team's place at full strength joined to its place now.");
+    expect(linesLabel([{ teamId: "28", from: 8, to: 22 }])).toContain("The longest move is the Raptors, 8th to 22nd.");
+    expect(linesLabel([{ teamId: "28", from: 8, to: 22 }, { teamId: "7", from: 21, to: 11 }])).toContain("The longest moves are the Raptors, 8th to 22nd; the Nuggets, 21st to 11th.");
   });
 });

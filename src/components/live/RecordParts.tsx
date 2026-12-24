@@ -1,284 +1,273 @@
 import { SiteLink } from "@/components/layout/SiteLink";
 import { TableScroll } from "@/components/layout/TableScroll";
-import { TeamLink } from "@/components/live/TeamLink";
-import { Tile } from "@/components/live/Tile";
-import type { MissedRow } from "@/lib/season/types";
-import { formatShortDay, formatWeekday } from "@/lib/utils/dates";
-import { splitPercents } from "@/lib/view/card";
+import { BarTrack } from "@/components/ui/BarTrack";
+import { Note } from "@/components/ui/Note";
+import { POLICY_REVISIONS } from "@/lib/season/policy-revisions";
+import type { PolicyRevisionRecord } from "@/lib/season/types";
+import { formatShortDay } from "@/lib/utils/dates";
 import {
   CALIBRATION_MIN_GAMES,
   MARKET_COMPARISON_MIN_GAMES,
   SMALL_SAMPLE_GAMES,
+  SMALL_SAMPLE_LABEL,
   type CalibrationBin,
-  type ScoredGame,
   type VersionMarket,
 } from "@/lib/view/record";
-import { brierShare, favoriteLost, scoredByDate, waffleCells } from "@/lib/view/record-page";
-import { gameHref } from "@/lib/view/routes";
-import { teamDisplay } from "@/lib/view/teams";
+import { measureRows, scoredCount, versionRole, versionRows, type RecordEntry } from "@/lib/view/record-measures";
 
-/**
- * "MIA at LAL" with both logos, each team a link to its page (the code prints, the
- * accessible name is the full name). Raised, so a cell's game cover stays beneath.
- */
-export function Matchup({ awayId, homeId }: { awayId: string; homeId: string }) {
+/** The way to 500 scored games, with what opens on the way: calibration at 100, the market comparison at 500. */
+export function Progress({ scored }: { scored: number }) {
+  const calibration = scored >= CALIBRATION_MIN_GAMES;
+  const market = scored >= MARKET_COMPARISON_MIN_GAMES;
+  const mark = { left: `${(100 * CALIBRATION_MIN_GAMES) / SMALL_SAMPLE_GAMES}%` };
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-      <TeamLink teamId={awayId} form="code" logo={18} raised />
-      <span className="text-ink-2">at</span>
-      <TeamLink teamId={homeId} form="code" logo={18} raised />
-    </span>
+    <>
+      <div className="re-progress" aria-hidden>
+        <i style={{ width: `${Math.min(100, (100 * scored) / SMALL_SAMPLE_GAMES)}%` }} />
+        <u style={mark} />
+      </div>
+      <ul className="re-marks">
+        <li style={mark}>
+          <b>{CALIBRATION_MIN_GAMES}</b>
+          <span className="sr-only"> games: </span>
+          {calibration ? <a href="#calibration">Calibration open</a> : "Calibration opens"}
+        </li>
+        <li>
+          <b>{SMALL_SAMPLE_GAMES}</b>
+          <span className="sr-only"> games: </span>
+          {market ? <a href="#market">Market comparison open</a> : "Market comparison opens"}
+        </li>
+      </ul>
+    </>
   );
 }
 
-/**
- * Makes the rest of a cell open the game too. The real link is the tile's; this copy
- * is hidden from the keyboard and screen readers. Each cell holds its own cover, never
- * the row (Safari ignores position: relative on a <tr>; see DayFinals).
- */
-function CellLink({ gameId }: { gameId: string }) {
-  return <SiteLink href={gameHref(gameId)} aria-hidden tabIndex={-1} className="absolute inset-0" />;
-}
-
-/** "Thunder at Lakers, Nov 3": the game link's accessible name. */
-function gameLabel(awayId: string, homeId: string, etDate: string): string {
-  return `${teamDisplay(awayId).shortName} at ${teamDisplay(homeId).shortName}, ${formatShortDay(etDate)}: game details`;
-}
-
-/**
- * The record's progress toward 500 scored games, one cell a game: ink for scored,
- * an outline for sealed and not final yet. Cells 100 (calibration opens) and 500 (the
- * market comparison) are grey until they are reached. 50 columns wide, 25 on a phone.
- */
-export function Waffle({ scored, pending }: { scored: number; pending: number }) {
-  const cells = waffleCells(scored, pending);
+/** The versions side by side, each on its own games: plain numbers, no difference and no order by score. */
+export function VersionsTable({ entries }: { entries: readonly RecordEntry[] }) {
   return (
-    <div>
-      <div
-        role="img"
-        aria-label={`${scored} of ${SMALL_SAMPLE_GAMES} games scored, ${pending} sealed and not final yet. Calibration opens at game ${CALIBRATION_MIN_GAMES}, the market comparison at game ${SMALL_SAMPLE_GAMES}.`}
-        className="grid grid-cols-[repeat(25,minmax(0,1fr))] gap-[3px] sm:grid-cols-[repeat(50,minmax(0,1fr))]"
-      >
-        {cells.map((cell, index) => (
-          <i
-            key={index}
-            className={`block aspect-square ${
-              cell === "scored"
-                ? "bg-ink"
-                : cell === "pending"
-                  ? "bg-white shadow-[inset_0_0_0_2px_#111111]"
-                  : index === CALIBRATION_MIN_GAMES - 1 || index === SMALL_SAMPLE_GAMES - 1
-                    ? "bg-ink-2"
-                    : "bg-line"
-            }`}
-          />
+    <table className="v-table re-versions" aria-label="Each version's own record">
+      <thead>
+        <tr>
+          <th scope="col">
+            <span className="sr-only">Measure</span>
+          </th>
+          {entries.map((entry) => (
+            <th key={entry.version} scope="col" title={entry.version}>
+              <b>{entry.short}</b>
+              {entry.published ? (entry.since ? `since ${formatShortDay(entry.since)}` : "published") : versionRole(entry)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {versionRows(entries).map((row) => (
+          <tr key={row.label}>
+            <th scope="row">{row.label}</th>
+            {row.values.map((value, index) => (
+              <td key={entries[index].version}>{value}</td>
+            ))}
+          </tr>
         ))}
-      </div>
-      <div className="legend mt-3">
-        <span>
-          <i className="bg-ink" />
-          Scored
-        </span>
-        <span>
-          <i className="shadow-[inset_0_0_0_2px_#111111]" />
-          Sealed, not final yet
-        </span>
-        <span>
-          <i className="bg-ink-2" />
-          Game {CALIBRATION_MIN_GAMES}: calibration opens
-        </span>
-        <span>
-          <i className="bg-ink-2" />
-          Game {SMALL_SAMPLE_GAMES}: market comparison
-        </span>
-      </div>
-    </div>
+      </tbody>
+    </table>
   );
 }
 
-function BrierBar({ brier, lost }: { brier: number; lost: boolean }) {
-  const width = `${brierShare(brier) * 100}%`;
+/** Every measure of every version, each with what it means. */
+export function MeasuresTable({ entries }: { entries: readonly RecordEntry[] }) {
   return (
-    <span aria-hidden className="block h-3 w-full">
-      <span
-        className={`block h-full ${lost ? "bg-white shadow-[inset_0_0_0_2px_#111111]" : "bg-ink"}`}
-        style={{ width, minWidth: 2 }}
-      />
-    </span>
+    <table className="v-table re-measures">
+      <caption className="sr-only">Each version&apos;s record: counts, Brier score, log loss and accuracy.</caption>
+      <thead>
+        <tr>
+          <th scope="col" className="v-left">Measure</th>
+          {entries.map((entry) => (
+            <th key={entry.version} scope="col" title={entry.version}>
+              <b>{entry.short}</b> {versionRole(entry)}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {measureRows(entries).map((row) => (
+          <tr key={row.label}>
+            <th scope="row">
+              {row.label}
+              <span>{row.note}</span>
+            </th>
+            {row.values.map((value, index) => (
+              <td key={entries[index].version}>{value ?? <span className="v-gray">None yet</span>}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
-function Tags({ game }: { game: ScoredGame }) {
-  const tags: string[] = [];
-  if (game.noFinalSeal) tags.push(game.seal.sealKind === "reissued" ? "No final seal: reissued seal scored" : "No final seal: morning seal scored");
-  if (game.seal.inputsIncomplete) tags.push("Incomplete inputs");
-  if (game.seal.availabilityMissing) tags.push("No report");
-  else if (game.seal.availabilityStale) tags.push("Stale report");
-  if (tags.length === 0) return null;
-  return <span className="mt-1 block text-[12px] font-semibold text-warn">{tags.join(" · ")}</span>;
-}
+const utc = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 19)} UTC`;
 
-/**
- * Every scored seal of one version, by ET date: the game, the sealed pick as a tile,
- * the result (grey when the favorite lost) and the Brier score with its bar. Outline:
- * the favorite lost.
- */
-export function ScoredSeals({ games, caption }: { games: ScoredGame[]; caption: string }) {
-  const groups = scoredByDate(games);
+/** v2's one record split by the policy revision in force: descriptive, never a comparison of policies. */
+export function RevisionsTable({ entry, revisions }: { entry: RecordEntry; revisions: readonly PolicyRevisionRecord[] }) {
   return (
-    <TableScroll label="Scored seals">
-      <table className="tb">
-        <caption className="sr-only">{caption}</caption>
+    <TableScroll label="Policy revisions">
+      <table className="v-table re-revisions">
+        <caption className="sr-only">
+          {entry.version}&apos;s record by policy revision: when each took effect, its seal rows, the games filed under it,
+          how many are scored and their Brier score.
+        </caption>
         <thead>
           <tr>
-            <th scope="col">Game</th>
-            <th scope="col">Sealed</th>
-            <th scope="col" className="hidden sm:table-cell">Result</th>
-            <th scope="col" className="nm">Brier</th>
-            <th scope="col" className="w-[72px] sm:w-[180px] lg:w-[220px]">
-              <span className="sr-only">Brier bar</span>
-            </th>
+            <th scope="col" className="v-left">Revision</th>
+            <th scope="col" className="v-left">In force from</th>
+            <th scope="col">Seals</th>
+            <th scope="col">Games</th>
+            <th scope="col">Scored</th>
+            <th scope="col">Brier</th>
           </tr>
         </thead>
-        {groups.map((group) => (
-          <tbody key={group.etDate}>
-            <tr>
-              <th colSpan={5} scope="colgroup" className="!pb-2 !pt-6 text-left !text-[13px] !font-bold">
-                {formatWeekday(group.etDate)} {formatShortDay(group.etDate)}
-              </th>
-            </tr>
-            {group.games.map((game) => {
-              const { home, away } = splitPercents(game.seal.homeWinProbability);
-              const favorite = teamDisplay(home >= away ? game.seal.homeId : game.seal.awayId).code;
-              const winner = teamDisplay(game.homeWon ? game.seal.homeId : game.seal.awayId).code;
-              const high = Math.max(game.result.homeScore, game.result.awayScore);
-              const low = Math.min(game.result.homeScore, game.result.awayScore);
-              const lost = favoriteLost(game);
-              const result = `${winner} ${high}–${low}`;
-              return (
-                <tr key={game.seal.gameId} className="hover:bg-wash">
-                  <th scope="row" className="relative text-left font-normal">
-                    <CellLink gameId={game.seal.gameId} />
-                    <Matchup awayId={game.seal.awayId} homeId={game.seal.homeId} />
-                    <span className={`mt-0.5 block text-[12.5px] sm:hidden ${lost ? "text-ink-2" : ""}`}>{result}</span>
-                    <Tags game={game} />
-                  </th>
-                  <td className="relative">
-                    <SiteLink
-                      href={gameHref(game.seal.gameId)}
-                      aria-label={`${gameLabel(game.seal.awayId, game.seal.homeId, group.etDate)}. Sealed ${home === away ? "even" : `${favorite} ${Math.max(home, away)}%`}, ${result}.`}
-                      className="inline-block after:absolute after:inset-0"
-                    >
-                      <Tile size="xs" className="min-w-[56px] !text-[13px] [--t:24px]">
-                        {home === away ? "Even" : `${favorite} ${Math.max(home, away)}%`}
-                      </Tile>
-                    </SiteLink>
-                  </td>
-                  <td className={`relative hidden whitespace-nowrap sm:table-cell ${lost ? "!text-ink-2" : ""}`}>
-                    {result}
-                    <CellLink gameId={game.seal.gameId} />
-                  </td>
-                  <td className="nm num relative">
-                    {game.brier.toFixed(3)}
-                    <CellLink gameId={game.seal.gameId} />
-                  </td>
-                  <td className="relative">
-                    <BrierBar brier={game.brier} lost={lost} />
-                    <CellLink gameId={game.seal.gameId} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        ))}
+        <tbody>
+          {revisions.map((row) => {
+            const policy = POLICY_REVISIONS.find((item) => item.revision === row.revision);
+            return (
+              <tr key={row.revision}>
+                <th scope="row">
+                  Revision {row.revision}
+                  <span>{policy?.description}</span>
+                </th>
+                <td className="v-left">{policy ? utc(policy.effectiveAt) : "–"}</td>
+                <td>{row.sealRows}</td>
+                <td>{row.sealed}</td>
+                <td>{row.scored}</td>
+                <td>{row.brier === null ? "–" : row.brier.toFixed(3)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
       </table>
     </TableScroll>
   );
 }
 
-/** One version's missed seals, or a line saying there are none. */
-export function MissedSeals({ missed, version }: { missed: MissedRow[]; version: string }) {
-  if (missed.length === 0) {
-    return (
-      <p className="text-[13px] text-ink-2">
-        No missed seals for <span className="num">{version}</span>: every game it should have sealed was sealed before tip.
-      </p>
-    );
-  }
-  return (
-    <ul className="grid gap-1.5 text-[13px] sm:grid-cols-2">
-      {missed.map((row) => (
-        <li key={`${row.gameId}-${row.etDate}`} className="flex items-center gap-2">
-          <SiteLink
-            href={gameHref(row.gameId)}
-            aria-label={gameLabel(row.awayId, row.homeId, row.etDate)}
-            className="inline-flex min-h-6 items-center gap-2 hover:underline hover:underline-offset-4"
-          >
-            <span className="font-bold text-bad">Missed</span>
-            <span className="text-ink-2">{formatShortDay(row.etDate)}</span>
-          </SiteLink>
-          <Matchup awayId={row.awayId} homeId={row.homeId} />
-        </li>
-      ))}
-    </ul>
-  );
-}
+/** A square on fewer games than this is hollow: hollow is what is not certain. */
+const THIN_BIN = 10;
+const share = (value: number) => `${Math.round(value * 100)}%`;
+const binRange = (bin: CalibrationBin) => `${Math.round(bin.from * 100)} to ${Math.round(bin.to * 100)}%`;
 
-/** The empty calibration square: only the dashed diagonal, until 100 scored games. */
-export function CalibrationPlaceholder() {
+function CalibrationSquare({ children, label }: { children?: React.ReactNode; label?: string }) {
   return (
-    <div>
-      <div className="relative mt-4 aspect-square w-full max-w-[200px] shadow-[inset_0_0_0_1px_var(--chart-track)]">
-        <svg viewBox="0 0 200 200" className="block h-full w-full" aria-hidden>
-          <line x1={0} y1={200} x2={200} y2={0} stroke="var(--chart-ink)" strokeWidth={1.5} strokeDasharray="5 4" />
+    <div className="re-cal-plot">
+      <div role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
+        <svg viewBox="0 0 100 100">
+          {[0, 25, 50, 75, 100].map((tick) => (
+            <path key={tick} d={`M0 ${tick}H100M${tick} 0V100`} className="re-cal-grid" />
+          ))}
+          <path d="M0 100L100 0" className="re-cal-line" />
+          {children}
         </svg>
+        {[0, 25, 50, 75, 100].map((tick) => (
+          <span key={`y${tick}`} className="re-cal-y" style={{ top: `${100 - tick}%` }}>
+            {tick}%
+          </span>
+        ))}
+        {[0, 25, 50, 75, 100].map((tick) => (
+          <span key={`x${tick}`} className="re-cal-x" style={{ left: `${tick}%` }}>
+            {tick}%
+          </span>
+        ))}
       </div>
-      <p className="mt-2 text-[13px] text-ink-2">Dashed: perfectly calibrated</p>
     </div>
   );
 }
 
-/** Ten bins of the home win probability against the home win rate, ink on grey. */
-export function CalibrationChart({ bins }: { bins: CalibrationBin[] }) {
-  const size = 300;
-  const pad = 34;
-  const scale = (value: number) => pad + value * (size - 2 * pad);
-  const flip = (value: number) => size - scale(value);
-  const maxCount = Math.max(...bins.map((bin) => bin.count));
+/**
+ * Calibration: do the percentages hold? Ten steps of the home side's sealed chance against how
+ * often the home side won: squares on the dashed line held exactly. It opens at 100 scored
+ * games (docs/claims-ledger.md); until then the empty square stands with the count. The table
+ * beside the picture says the same in numbers.
+ */
+export function Calibration({ bins, scored, short }: { bins: readonly CalibrationBin[]; scored: number; short: string }) {
+  if (scored < CALIBRATION_MIN_GAMES) {
+    return (
+      <div className="re-cal-box">
+        <div className="re-cal re-cal-soon">
+          <CalibrationSquare />
+          <div className="re-cal-text">
+            <p>
+              <b>Opens at {CALIBRATION_MIN_GAMES} games.</b> {scored} of {short}&apos;s {scored === 1 ? "is" : "are"} scored so far.
+            </p>
+            <p>
+              Each square will be a tenth of the forecast range. On the dashed line, home teams won exactly as often as their
+              sealed chance said.
+            </p>
+            <Overconfident />
+          </div>
+        </div>
+      </div>
+    );
+  }
+  const most = Math.max(...bins.map((bin) => bin.count));
+  const thin = bins.some((bin) => bin.count < THIN_BIN);
   return (
-    <svg
-      viewBox={`0 0 ${size} ${size}`}
-      className="mt-4 h-auto w-full max-w-[300px]"
-      role="img"
-      aria-label={`Calibration: ${bins
-        .map((bin) => `forecasts near ${Math.round(bin.forecast * 100)}% came true ${Math.round(bin.observed * 100)}% of the time (${bin.count} games)`)
-        .join("; ")}.`}
-    >
-      {[0, 0.25, 0.5, 0.75, 1].map((tick) => (
-        <g key={tick}>
-          <line x1={scale(0)} x2={scale(1)} y1={flip(tick)} y2={flip(tick)} stroke="var(--chart-grid)" />
-          <text x={pad - 6} y={flip(tick)} dy="0.32em" textAnchor="end" fontSize={10} fill="var(--chart-text)">
-            {tick * 100}%
-          </text>
-          <text x={scale(tick)} y={size - pad + 16} textAnchor="middle" fontSize={10} fill="var(--chart-text)">
-            {tick * 100}%
-          </text>
-        </g>
-      ))}
-      <line x1={scale(0)} y1={flip(0)} x2={scale(1)} y2={flip(1)} stroke="var(--chart-ink)" strokeWidth={1.5} strokeDasharray="5 4" />
-      {bins.map((bin) => (
-        <rect
-          key={bin.from}
-          x={scale(bin.forecast) - (4 + 5 * Math.sqrt(bin.count / maxCount))}
-          y={flip(bin.observed) - (4 + 5 * Math.sqrt(bin.count / maxCount))}
-          width={2 * (4 + 5 * Math.sqrt(bin.count / maxCount))}
-          height={2 * (4 + 5 * Math.sqrt(bin.count / maxCount))}
-          fill="var(--chart-ink)"
+    <div className="re-cal-box">
+      <div className="re-cal">
+        <CalibrationSquare
+          label={`Calibration: ${bins
+            .map((bin) => `forecasts near ${share(bin.forecast)} came true ${share(bin.observed)} of the time (${bin.count} ${bin.count === 1 ? "game" : "games"})`)
+            .join("; ")}.`}
         >
-          <title>{`${Math.round(bin.from * 100)}–${Math.round(bin.to * 100)}%: forecast ${Math.round(bin.forecast * 100)}%, home team won ${Math.round(bin.observed * 100)}% (${bin.count} games)`}</title>
-        </rect>
-      ))}
-    </svg>
+          {bins.map((bin) => {
+            const half = 1.3 + 1.9 * Math.sqrt(bin.count / most);
+            return (
+              <rect
+                key={bin.from}
+                x={(100 * bin.forecast - half).toFixed(2)}
+                y={(100 * (1 - bin.observed) - half).toFixed(2)}
+                width={(2 * half).toFixed(2)}
+                height={(2 * half).toFixed(2)}
+                className={bin.count < THIN_BIN ? "re-cal-thin" : undefined}
+              />
+            );
+          })}
+        </CalibrationSquare>
+        <table className="v-table re-cal-table">
+          <caption className="sr-only">The home side&apos;s sealed chance against how often it won, in ten steps.</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="v-left">Home chance</th>
+              <th scope="col">Average</th>
+              <th scope="col">Won</th>
+              <th scope="col">Games</th>
+            </tr>
+          </thead>
+          <tbody>
+            {bins.map((bin) => (
+              <tr key={bin.from}>
+                <th scope="row">{binRange(bin)}</th>
+                <td>{share(bin.forecast)}</td>
+                <td>{share(bin.observed)}</td>
+                <td>{bin.count}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <Note>
+        Each square is a tenth of the forecast range: across, the home side&apos;s average sealed chance; up, how often it won. On
+        the dashed line the two agree. Larger squares hold more games
+        {thin ? `; a hollow one holds fewer than ${THIN_BIN}` : ""}.
+        {scored < SMALL_SAMPLE_GAMES ? ` ${SMALL_SAMPLE_LABEL(scored)}` : ""}
+      </Note>
+      <Overconfident />
+    </div>
+  );
+}
+
+function Overconfident() {
+  return (
+    <p className="v-note">
+      In testing, game forecasts were mildly overconfident (calibration slope 0.875 for v2 on its test seasons).
+    </p>
   );
 }
 
@@ -295,55 +284,72 @@ export function MarketByVersion({ entries }: { entries: MarketEntry[] }) {
   const open = entries.some((entry) => entry.comparison !== null);
   return (
     <>
-      <p className="mt-1.5 text-ink-2">
+      <p className="re-market-lead">
         {open ? "Brier score, lower is better" : `Opens for each version at its ${MARKET_COMPARISON_MIN_GAMES}th game`}
       </p>
-      <ul className="mt-3 grid max-w-[420px] gap-3">
+      <ul className="re-market">
         {entries.map((entry) => (
           <li key={entry.version}>
             {entry.comparison ? (
               <>
-                <p className="font-bold" title={entry.version}>
-                  {entry.label}
+                <p title={entry.version}>
+                  <b>{entry.label}</b>
                 </p>
-                <dl className="mt-1 grid grid-cols-2 gap-4">
+                <dl>
                   <div>
-                    <dt className="text-[13px] text-ink-2">{entry.short} Brier</dt>
-                    <dd className="figure mt-1 text-[28px] [font-variant-numeric:normal]">{entry.comparison.model.toFixed(3)}</dd>
+                    <dt>{entry.short} Brier</dt>
+                    <dd>{entry.comparison.model.toFixed(3)}</dd>
                   </div>
                   <div>
-                    <dt className="text-[13px] text-ink-2">Market Brier</dt>
-                    <dd className="figure mt-1 text-[28px] text-ink-2 [font-variant-numeric:normal]">
-                      {entry.comparison.market.toFixed(3)}
-                    </dd>
+                    <dt>Market Brier</dt>
+                    <dd>{entry.comparison.market.toFixed(3)}</dd>
                   </div>
                 </dl>
-                <p className="mt-2 text-[13px] text-ink-2">
+                <p className="v-gray v-small">
                   On {entry.comparison.games} of its {entry.scored} scored games, those with a stored line.
                 </p>
               </>
             ) : (
-              <p className="flex items-baseline justify-between gap-4">
-                <span title={entry.version}>{entry.label}</span>
-                <span className="text-ink-2">
-                  {entry.scored < MARKET_COMPARISON_MIN_GAMES ? (
-                    <>
-                      <span className="num">{entry.scored}</span> of {MARKET_COMPARISON_MIN_GAMES} games
-                    </>
-                  ) : (
-                    "No stored line"
-                  )}
+              <p className="re-market-row">
+                <span title={entry.version}>{entry.label}</span>{" "}
+                <BarTrack percent={(100 * entry.scored) / MARKET_COMPARISON_MIN_GAMES} height={8} />
+                <span className="v-gray v-num">
+                  {entry.scored < MARKET_COMPARISON_MIN_GAMES
+                    ? `${entry.scored} of ${MARKET_COMPARISON_MIN_GAMES} games`
+                    : "No stored line"}
                 </span>
               </p>
             )}
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-[13px] text-ink-2">
+      <Note>
         {open
           ? `Each version stands beside the lines stored on its own scored seals, so this is not a comparison between versions. Any still counting opens at its ${MARKET_COMPARISON_MIN_GAMES}th game. The market is a reference, never a model input.`
-          : "Before then the claims ledger allows no statement about a version against the market. The market's number stays on every game page as a reference."}
-      </p>
+          : "Before then the claims ledger allows no statement about a version against the market. The market's number stands on finished games as a reference."}
+      </Note>
+    </>
+  );
+}
+
+/** "77 of 500 games", or "512 games scored" once the sample is no longer small. */
+export const progressTitle = (entry: RecordEntry) => {
+  const scored = scoredCount(entry);
+  return scored < SMALL_SAMPLE_GAMES ? `${scored} of ${SMALL_SAMPLE_GAMES} games` : `${scored} games scored`;
+};
+
+/** What the first column of a version's name leads to: its own view of this page. */
+export function VersionLinks({ entries, href }: { entries: readonly RecordEntry[]; href: (entry: RecordEntry) => string }) {
+  return (
+    <>
+      {entries.map((entry, index) => (
+        <span key={entry.version}>
+          {index > 0 ? (index === entries.length - 1 ? " and " : ", ") : ""}
+          <SiteLink href={href(entry)} scroll={false}>
+            {entry.short}
+          </SiteLink>
+        </span>
+      ))}
     </>
   );
 }

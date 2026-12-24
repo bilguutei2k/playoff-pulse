@@ -177,7 +177,7 @@ export function ProbabilityTable({
         {bracketForecast.structurallyComplete
           ? "structurally complete manual input"
           : "incomplete manual input"}
-        . Bracket simulation: {bracketForecast.iterations.toLocaleString()} runs.
+        . Bracket simulation: {bracketForecast.iterations.toLocaleString("en-US")} runs.
         Title probabilities sum to {formatPercent(bracketForecast.titleProbabilityTotal)}.
         {bracketForecast.notes.length ? ` ${bracketForecast.notes.join(" ")}` : ""}
       </div>

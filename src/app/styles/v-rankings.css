@@ -1,0 +1,2256 @@
+/*
+ * v-rankings.css: /rankings, its Top 20 section and /top-20, as drawn in v13. Class prefix: .rk-. Tokens from base.css,
+ * shared parts from v-parts.css; nothing here restyles a v- class outside this page's own parts.
+ */
+
+@layer components {
+  /* ---- The two marks of a rating: a ring at full strength, a dot now ------------------------ */
+
+  .rk-ring,
+  .rk-dot {
+    background: var(--team, currentColor);
+    border: 2px solid var(--team, currentColor);
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+    height: 10px;
+    width: 10px;
+  }
+
+  .rk-ring {
+    background: var(--color-page);
+  }
+
+  .rk-band {
+    background: #dcdcdc;
+  }
+
+  .rk-legend {
+    color: var(--color-ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    font-size: var(--fs-note);
+    gap: 4px 22px;
+    line-height: 1.4;
+  }
+
+  .rk-legend > span {
+    align-items: center;
+    display: inline-flex;
+    gap: 8px;
+  }
+
+  .rk-legend b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .rk-legend .rk-band {
+    height: 14px;
+    width: 10px;
+  }
+
+  /* ---- The ratings: a list below 1024px, two tables and the lines between from there --------- */
+
+  .rk-teams {
+    margin-top: 16px;
+  }
+
+  .rk {
+    --rk-row: 48px;
+  }
+
+  .rk-heads,
+  .rk-mid {
+    display: none;
+  }
+
+  .rk-controls {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .rk-tab > span,
+  .rk-pick > span {
+    align-items: center;
+    display: inline-flex;
+    gap: 8px;
+  }
+
+  /* The mark beside the word is part of the width a bold word holds. */
+  .rk-tab::before {
+    padding-left: 18px;
+  }
+
+  .rk-pick > span {
+    gap: 6px;
+  }
+
+  .rk-pick:focus-within {
+    color: var(--color-ink);
+  }
+
+  .rk-pick.rk-pick > select {
+    height: 44px;
+    inset: 0 -6px;
+  }
+
+  .rk-pick-end:hover::after {
+    opacity: 0;
+  }
+
+  /*
+   * Real tables whose rows are grids: the drawing gives every column a width, the list below
+   * 1024px is the same markup with other columns, and a row that is a box can hold the link
+   * that covers it in every browser. The roles on the elements keep them tables.
+   */
+  .rk-table,
+  .rk-table > :is(thead, tbody) {
+    display: block;
+  }
+
+  .rk-table.rk-now {
+    display: none;
+  }
+
+  .rk-table tr {
+    align-items: center;
+    display: grid;
+    grid-template-columns: var(--rk-cols);
+    position: relative;
+  }
+
+  .rk-table :is(th, td) {
+    font-weight: 400;
+    padding: 0;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .rk-table :is(.rk-place, .rk-team, .rk-c-spark, .rk-c-dots) {
+    text-align: left;
+  }
+
+  .rk-table > thead {
+    background: var(--color-page);
+    border-bottom: 1px solid var(--color-ink);
+    color: var(--color-ink-2);
+    font-size: 12px;
+    margin: 4px 0;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+
+  .rk-table > thead tr {
+    height: 30px;
+  }
+
+  .rk-table > tbody tr {
+    font-size: 14px;
+    height: var(--rk-row);
+  }
+
+  :is(.rk-table > tbody, .rk-ranges) {
+    font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rk-table .rk-team .tl {
+    font-family: var(--font-sans);
+    font-variant-numeric: normal;
+  }
+
+  .rk-place {
+    color: var(--color-ink-2);
+  }
+
+  .rk-row .rk-team {
+    display: flex;
+  }
+
+  .rk-table small {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: 12px;
+    line-height: 17px;
+  }
+
+  .rk-table :is(.rk-c-rating, .rk-c-figure) b {
+    display: block;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 17px;
+  }
+
+  /* The team's link covers its row: the row leads to the team. */
+  .rk-row .tl.tl:is(a),
+  .rk-row .rk-cover {
+    position: static;
+  }
+
+  .rk-row .tl.tl:is(a)::after,
+  .rk-row .rk-cover::after {
+    content: "";
+    inset: 0;
+    position: absolute;
+    z-index: 1;
+  }
+
+  .rk-row .tl.tl:is(a):focus-visible {
+    outline: 0;
+  }
+
+  .rk-row .tl.tl:is(a):focus-visible::after {
+    inset: 0 -7px;
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+  }
+
+  /* The list ----------------------------------------------------------------------------------- */
+
+  @media (max-width: 1023px) {
+    .rk {
+      --rk-cols: 22px minmax(0, 132px) minmax(0, 1fr) 48px;
+    }
+
+    .rk-c-record,
+    .rk-c-spark,
+    .rk-table :is(.rk-c-now, .rk-c-week, .rk-c-classic, .rk-c-title, .rk-c-rating) {
+      display: none;
+    }
+
+    .rk-row .tl {
+      --tl-gap: 8px;
+    }
+
+    .rk-row .tl-t {
+      font-size: 14px;
+      font-weight: 800;
+      line-height: 17px;
+      position: relative;
+      top: -8.5px;
+    }
+
+    .rk-row .rk-under {
+      color: var(--color-ink-2);
+      font-size: 12px;
+      left: 58px;
+      line-height: 17px;
+      position: absolute;
+      top: calc(50% + 0.5px);
+    }
+
+    /* Rows that lead somewhere shade, 18px past the column. */
+    .rk-row::before {
+      background: var(--color-wash);
+      content: "";
+      inset: 0 calc(-1 * var(--rk-shade, 18px));
+      opacity: 0;
+      position: absolute;
+    }
+
+    .rk-row:is(:hover, [data-on])::before {
+      opacity: 1;
+    }
+
+    .rk-row > :not(.rk-team) {
+      position: relative;
+    }
+
+    .rk-row .rk-team > .tl > * {
+      position: relative;
+    }
+  }
+
+  .rk-c-dots {
+    align-self: stretch;
+    position: relative;
+  }
+
+  .rk-average {
+    left: 0;
+    line-height: 30px;
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+  }
+
+  .rk-dots {
+    display: block;
+    height: 100%;
+    position: relative;
+  }
+
+  .rk-dots > i {
+    position: absolute;
+  }
+
+  .rk-rule {
+    background: var(--color-track);
+    bottom: 0;
+    top: 0;
+    width: 1px;
+  }
+
+  .rk-rule-average {
+    background: var(--color-line);
+  }
+
+  .rk-dots > .rk-band {
+    height: 10px;
+    margin-top: -5px;
+    top: 50%;
+  }
+
+  .rk-dots > .rk-span {
+    background: var(--team);
+    height: 2px;
+    margin-top: -1px;
+    top: 50%;
+  }
+
+  .rk-dots > :is(.rk-ring, .rk-dot) {
+    margin: -5px 0 0 -5px;
+    top: 50%;
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .rk {
+      --rk-cols: 28px 146px minmax(0, 1fr) 58px 54px 48px 58px;
+      --rk-shade: 16px;
+    }
+
+    .rk-table > thead {
+      font-size: var(--fs-note);
+    }
+
+    .rk-table :is(.rk-c-now, .rk-c-week, .rk-c-title, .rk-c-rating) {
+      display: block;
+    }
+
+    .rk-table .rk-c-figure {
+      display: none;
+    }
+
+    .rk-table > tbody tr {
+      font-size: var(--fs-text);
+    }
+
+    .rk-table .rk-c-now {
+      line-height: 17px;
+    }
+
+    .rk-row .tl-t {
+      font-size: var(--fs-text);
+    }
+
+    .rk-row .rk-under,
+    .rk-table small {
+      font-size: var(--fs-note);
+    }
+
+    .rk-row .rk-under {
+      left: 64px;
+    }
+
+    .rk-c-dots {
+      margin-right: 12px;
+    }
+
+    .rk-row .rk-average {
+      line-height: 30px;
+    }
+  }
+
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .rk {
+      --rk-cols: 28px 146px minmax(0, 1fr) 64px 62px 62px 56px 66px;
+    }
+
+    .rk-table .rk-c-classic {
+      display: block;
+    }
+  }
+
+  /* The picture ---------------------------------------------------------------------------------- */
+
+  @media (min-width: 1024px) {
+    .rk-teams {
+      margin-top: 52px;
+    }
+
+    .rk {
+      --rk-row: 34px;
+    }
+
+    .rk-controls,
+    .rk-c-dots,
+    .rk-full :is(.rk-c-now, .rk-c-title, .rk-c-figure),
+    .rk-table .rk-under,
+    .rk-c-rating > small {
+      display: none;
+    }
+
+    /*
+     * The drawing's widths at 1312, 584 + 340 + 364 with 12 between, and at 944 the least each
+     * part can hold; in between every column gives in proportion.
+     */
+    .rk-heads,
+    .rk-pair {
+      --room: calc(100% - 944px);
+      column-gap: 12px;
+      display: grid;
+      grid-template-columns: calc(472px + var(--room) * 112 / 368) calc(152px + var(--room) * 188 / 368) minmax(0, 1fr);
+    }
+
+    .rk-heads {
+      align-items: center;
+      border-top: 1px solid var(--color-ink);
+      padding-top: 10px;
+    }
+
+    .rk-heads h3 {
+      font-size: var(--fs-section);
+      font-weight: 800;
+      line-height: 1.15;
+      white-space: nowrap;
+    }
+
+    .rk-heads h3 > span {
+      color: var(--color-ink-2);
+      font-size: var(--fs-text);
+      font-weight: 400;
+      margin-left: 8px;
+    }
+
+    .rk-heads .v-tabs {
+      flex-wrap: nowrap;
+      justify-content: center;
+    }
+
+    .rk-full {
+      --wide: calc((100% - 472px) / 112);
+      --rk-cols: calc(24px + var(--wide) * 6) calc(150px + var(--wide) * 18) calc(46px + var(--wide) * 10) calc(96px + var(--wide) * 56)
+        calc(46px + var(--wide) * 12) calc(58px + var(--wide) * 2) minmax(0, 1fr);
+    }
+
+    .rk-table.rk-now {
+      --wide: calc((100% - 296px) / 68);
+      --rk-cols: calc(44px + var(--wide) * 4) calc(10px + var(--wide) * 4) minmax(0, 1fr) calc(50px + var(--wide) * 12) calc(44px + var(--wide) * 14);
+      display: block;
+    }
+
+    .rk-now .rk-team {
+      grid-column: 3;
+    }
+
+    /* The heading stands over the names, past the logos. */
+    .rk-now thead .rk-team {
+      padding-left: 39px;
+    }
+
+    .rk-mid {
+      display: block;
+      min-width: 0;
+    }
+
+    /* One rule under all three heads, which stay at the window's top together. */
+    .rk-table > thead,
+    .rk-mid-head {
+      font-size: var(--fs-note);
+      margin: 0 0 8px;
+    }
+
+    .rk-table > thead tr {
+      height: 34px;
+    }
+
+    .rk-full > thead::after,
+    .rk-mid-head::after {
+      background: var(--color-ink);
+      bottom: -1px;
+      content: "";
+      height: 1px;
+      left: 100%;
+      position: absolute;
+      width: 12px;
+    }
+
+    .rk-mid-head {
+      background: var(--color-page);
+      border-bottom: 1px solid var(--color-ink);
+      display: grid;
+      height: 35px;
+      place-items: center;
+      position: sticky;
+      top: 0;
+      z-index: 3;
+    }
+
+    .rk-mid-head > button {
+      color: var(--color-ink);
+      cursor: pointer;
+      font-weight: 700;
+      position: relative;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .rk-mid-head > button:hover {
+      text-decoration-thickness: 2px;
+    }
+
+    .rk-table > tbody tr {
+      font-size: var(--fs-text);
+    }
+
+    .rk-table :is(.rk-c-record, .rk-c-classic, .rk-c-lost) {
+      color: var(--color-ink-2);
+    }
+
+    .rk-table .rk-c-rating b {
+      font-size: 17px;
+      line-height: inherit;
+    }
+
+    /* The sorted column's figures are bold; the ratings always are. */
+    [data-sort="record"] td.rk-c-record,
+    [data-sort="change7"] td.rk-c-week,
+    [data-sort="classic"] td.rk-c-classic,
+    [data-sort="lost"] td.rk-c-lost,
+    [data-sort="champion"] td.rk-c-title {
+      color: var(--color-ink);
+      font-weight: 700;
+    }
+
+    .rk-c-spark {
+      margin-inline: 17.1% 9.2%;
+    }
+
+    tbody .rk-c-spark {
+      height: 26px;
+    }
+
+    .rk-now .rk-cover {
+      display: inline-flex;
+    }
+
+    /* Following a team: the rest steps back, its two rows and its line stay. */
+    .rk-pair[data-follow] .rk-row:not([data-on]) {
+      color: var(--color-ink-2);
+    }
+
+    .rk-pair[data-follow] .rk-row:not([data-on]) :is(.tl-logo, .v-spark) {
+      opacity: 0.35;
+    }
+
+    .rk-row[data-on] .tl-t {
+      text-decoration: underline;
+      text-decoration-thickness: 1.5px;
+      text-underline-offset: 4px;
+    }
+
+    .rk-alone .rk-pair {
+      display: block;
+    }
+
+    .rk-alone .rk-full {
+      --rk-cols: 48px minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .rk-alone .rk-full .rk-c-title {
+      display: block;
+    }
+
+    .rk-alone .rk-full > thead::after {
+      content: none;
+    }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1179px) {
+    .rk-heads .v-tabs {
+      gap: 16px;
+    }
+
+    .rk-table > tbody tr,
+    .rk-row .tl-t {
+      font-size: 14px;
+    }
+
+    .rk-table .rk-c-rating b {
+      font-size: 16px;
+    }
+  }
+
+  .rk-lines {
+    display: block;
+    width: 100%;
+  }
+
+  .rk-lines path {
+    fill: none;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .rk-casing {
+    stroke: var(--color-page);
+    stroke-width: 5.5px;
+  }
+
+  .rk-line {
+    stroke: #cfcfcf;
+    stroke-width: 2.5px;
+  }
+
+  [data-lit] > .rk-casing {
+    stroke-width: 8px;
+  }
+
+  [data-lit] > .rk-line {
+    stroke-width: 4px;
+  }
+
+  /* Where two lines of nearly one color cross, one of them has a white core. */
+  [data-core] > .rk-casing {
+    stroke-width: 9px;
+  }
+
+  [data-core] > .rk-line {
+    stroke-width: 5px;
+  }
+
+  .rk-core {
+    stroke: var(--color-page);
+    stroke-width: 1.6px;
+  }
+
+  .rk-pair[data-follow] g:not(.rk-followed) > .rk-casing {
+    stroke-width: 5.5px;
+  }
+
+  .rk-pair[data-follow] g:not(.rk-followed) > .rk-line {
+    stroke: #e4e4e4 !important;
+    stroke-width: 2.5px;
+  }
+
+  .rk-pair[data-follow] .rk-core {
+    display: none;
+  }
+
+  .rk-followed > .rk-casing {
+    stroke-width: 11px;
+  }
+
+  .rk-followed > .rk-line {
+    stroke-width: 6px;
+  }
+
+  /* The note under the picture stands a little off it. */
+  .rk-note > .v-note {
+    margin-top: 22px;
+  }
+
+  @media (min-width: 1024px) {
+    .rk-note > .v-note {
+      margin-top: 28px;
+    }
+  }
+
+  /* ---- Reading the ratings: one scale for all 30, then the notes ------------------------------ */
+
+  .rk-reading {
+    margin-top: 48px;
+  }
+
+  .rk-ranges,
+  .rk-ranges-legend {
+    display: none;
+  }
+
+  .rk-notes {
+    color: var(--color-ink-2);
+    display: grid;
+    font-size: var(--fs-note);
+    gap: 14px 32px;
+    line-height: 1.5;
+  }
+
+  .rk-notes > p {
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+
+  .rk-notes b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .rk-notes a {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .rk-notes a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  @media (min-width: 640px) {
+    .rk-notes {
+      gap: 20px 40px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .rk-reading {
+      margin-top: 104px;
+    }
+
+    .rk-notes {
+      gap: 24px 48px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .rk-ranges-legend {
+      display: flex;
+      margin-bottom: 18px;
+    }
+
+    .rk-ranges {
+      display: block;
+      margin-bottom: 40px;
+      position: relative;
+    }
+
+    .rk-ranges > ol {
+      display: grid;
+      grid-template-columns: repeat(30, minmax(0, 1fr));
+      position: relative;
+    }
+
+    .rk-ranges li {
+      align-items: center;
+      color: var(--color-ink-2);
+      display: flex;
+      flex-direction: column;
+      font-size: 12px;
+      line-height: 17px;
+    }
+
+    .rk-ranges li > b {
+      color: var(--color-ink);
+      font-weight: 700;
+    }
+
+    .rk-ranges li > img {
+      margin: 8px 0 4px;
+    }
+
+    .rk-plot,
+    .rk-col {
+      height: 300px;
+    }
+
+    .rk-plot {
+      inset: 0 0 auto;
+      position: absolute;
+    }
+
+    .rk-tick {
+      background: var(--color-track);
+      height: 1px;
+      left: 0;
+      position: absolute;
+      right: 0;
+    }
+
+    /* The scale stands in the gutter, clear of the first team. */
+    .rk-tick > span {
+      color: var(--color-ink-2);
+      font-size: 12px;
+      line-height: 16px;
+      margin-right: 8px;
+      position: absolute;
+      right: 100%;
+      top: -8px;
+    }
+
+    .rk-tick-average {
+      background: var(--color-line-strong);
+    }
+
+    .rk-tick-average > span {
+      color: var(--color-ink);
+      font-weight: 700;
+    }
+
+    .rk-col {
+      position: relative;
+      width: 100%;
+    }
+
+    .rk-col > i {
+      left: 50%;
+      margin-left: -5px;
+      position: absolute;
+    }
+
+    .rk-col > :is(.rk-ring, .rk-dot) {
+      margin-bottom: -5px;
+    }
+
+    .rk-col > .rk-band {
+      width: 10px;
+    }
+
+    .rk-col > .rk-span {
+      background: var(--team);
+      margin-left: -1px;
+      width: 2px;
+    }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1179px) {
+    .rk-ranges li > b {
+      font-size: 11px;
+    }
+
+    .rk-tick > span {
+      margin-right: 4px;
+    }
+  }
+
+  /* ---- Past teams -------------------------------------------------------------------------------- */
+
+  .rk-intro {
+    max-width: 776px;
+    text-wrap: pretty;
+  }
+
+  .rk-sub {
+    font-size: var(--fs-text);
+    font-weight: 700;
+    margin: 26px 0 16px;
+  }
+
+  .rk-past-legend {
+    margin: 36px 0 6px;
+  }
+
+  .rk-past-legend .rk-past-wide,
+  .rk-past :is(.rk-past-season, .rk-past-record, .rk-past-rank, .rk-past-dots, .rk-past-after, .rk-past-ending) {
+    display: none;
+  }
+
+  .rk-past :is(th, td) {
+    vertical-align: middle;
+  }
+
+  .rk-past thead th {
+    vertical-align: bottom;
+  }
+
+  .rk-past-rating {
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  .rk-table .rk-past-rating,
+  .rk-past td.rk-past-rating {
+    font-weight: 800;
+  }
+
+  .rk-past thead .rk-past-rating {
+    font-size: var(--fs-note);
+    font-weight: 400;
+  }
+
+  .rk-past-rank,
+  .rk-past-season,
+  .rk-past-record,
+  .rk-past-ending,
+  .rk-past-when,
+  .rk-past-detail {
+    color: var(--color-ink-2);
+  }
+
+  .rk-past-ending b,
+  .rk-past-detail b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .rk-past-today > * {
+    background: var(--color-wash);
+  }
+
+  /* The shade runs a little past the words at both ends. */
+  .rk-past-today > :is(:first-child, .rk-past-season) {
+    box-shadow: -12px 0 0 var(--color-wash);
+  }
+
+  .rk-past-today > :last-child {
+    box-shadow: 12px 0 0 var(--color-wash);
+  }
+
+  /* On narrower windows other cells are the row's ends. */
+  @media (max-width: 1023px) {
+    .rk-past-today > th {
+      box-shadow: -12px 0 0 var(--color-wash);
+    }
+
+    .rk-past-today > :is(.rk-past-rank, .rk-past-dots) {
+      box-shadow: 12px 0 0 var(--color-wash);
+    }
+  }
+
+  .rk-past-today > .rk-past-season {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .rk-past-today .rk-dots > .rk-ring {
+    background: var(--color-wash);
+  }
+
+  .rk-past + .rk-notes {
+    margin-top: 28px;
+  }
+
+  .rk-past-when {
+    font-size: var(--fs-note);
+    margin-left: 8px;
+  }
+
+  .rk-past-detail {
+    display: block;
+    font-size: var(--fs-note);
+    line-height: 17px;
+    padding-left: 39px;
+    text-wrap: balance;
+  }
+
+  @media (max-width: 1023px) {
+    .rk-past tbody :is(th, td) {
+      height: 58px;
+    }
+
+    .rk-past tbody th {
+      padding-block: 6px;
+      white-space: normal;
+    }
+
+    .rk-past :is(.tl-strong, .rk-past-when) {
+      height: 20px;
+      line-height: 20px;
+      vertical-align: middle;
+    }
+
+    .rk-past-when {
+      display: inline-block;
+    }
+
+    .rk-past .rk-past-rank {
+      display: table-cell;
+      width: 34px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .rk-past-legend .rk-past-wide {
+      display: inline-flex;
+    }
+
+    .rk-past .rk-past-dots {
+      display: table-cell;
+      width: 34%;
+    }
+  }
+
+  .rk-past tbody .rk-past-dots {
+    position: relative;
+  }
+
+  .rk-past-dots > .rk-dots {
+    height: auto;
+    inset: 0 0 0 24px;
+    position: absolute;
+  }
+
+  .rk-past-ticks {
+    display: block;
+    height: 18px;
+    margin-left: 14px;
+    position: relative;
+  }
+
+  .rk-past-ticks > span {
+    position: absolute;
+    transform: translateX(-50%);
+  }
+
+  .rk-past-ticks > .rk-past-average {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  @media (min-width: 1024px) {
+    .rk-past :is(.rk-past-season, .rk-past-record, .rk-past-rank, .rk-past-dots, .rk-past-after, .rk-past-ending) {
+      display: table-cell;
+    }
+
+    .rk-past :is(th, td) {
+      height: 38px;
+    }
+
+    .rk-past .tl-strong {
+      vertical-align: middle;
+    }
+
+    .rk-past-season {
+      min-width: 84px;
+    }
+
+    .rk-past.v-table :is(.rk-past-record, .rk-past-rating) {
+      padding-left: 22px;
+    }
+
+    .rk-past .rk-past-dots {
+      width: 100%;
+    }
+
+    .rk-past.v-table :is(.rk-past-after, .rk-past-ending) {
+      padding-left: 28px;
+    }
+
+    .rk-past-when,
+    .rk-past-detail {
+      display: none;
+    }
+  }
+
+  /* Every second label where the scale is short. */
+  @media (min-width: 640px) and (max-width: 1279px) {
+    .rk-past-ticks > :nth-child(even) {
+      display: none;
+    }
+  }
+
+  /* ---- The 548 Top 20 -------------------------------------------------------------------------------- */
+
+  .rk-lede {
+    align-items: baseline;
+    display: flex;
+    gap: 24px;
+    justify-content: space-between;
+    margin: -4px 0 14px;
+  }
+
+  .rk-lede > p {
+    font-size: var(--fs-lead);
+    text-wrap: pretty;
+  }
+
+  .rk-top .v-key {
+    font-size: 13px;
+  }
+
+  .rk-top .v-open > summary {
+    gap: 9px;
+    min-height: 66px;
+    padding: 0 18px;
+  }
+
+  .rk-player {
+    align-items: center;
+    display: grid;
+    flex: 1;
+    grid-template-columns: 32px 50px minmax(0, 1fr) 34px;
+    min-width: 0;
+    padding: 8px 0;
+  }
+
+  .rk-player > .rk-stack {
+    display: none;
+  }
+
+  .rk-rank {
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .rk-player-logo > img {
+    display: block;
+    height: 38px;
+    width: 38px;
+  }
+
+  .rk-player-name {
+    line-height: 1.45;
+    min-width: 0;
+  }
+
+  .rk-player-name b {
+    font-weight: 700;
+  }
+
+  .rk-code {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    margin-left: 5px;
+  }
+
+  .rk-kicker {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: 13px;
+    line-height: 1.3;
+    margin-top: 1px;
+    text-wrap: balance;
+  }
+
+  .rk-score {
+    font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+    font-size: 18px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    text-align: right;
+  }
+
+  .rk-stack {
+    display: flex;
+    gap: 2px;
+    height: 14px;
+  }
+
+  .rk-stack > i {
+    display: block;
+    height: 100%;
+  }
+
+  .rk-top .v-open-panel {
+    padding: 10px 18px 24px;
+  }
+
+  .rk-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rk-panel-photo {
+    display: none;
+  }
+
+  .rk-panel-words > p + p {
+    margin-top: 12px;
+  }
+
+  .rk-panel-words > p {
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+
+  .rk-panel-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 26px;
+  }
+
+  .rk-panel-sum {
+    margin-bottom: 18px;
+    order: -1;
+  }
+
+  .rk-panel-sum > dl {
+    display: grid;
+    gap: 0 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin-top: 14px;
+  }
+
+  .rk-panel-sum > dl > div {
+    color: var(--color-ink-2);
+    display: flex;
+    flex-direction: column;
+    font-size: 12px;
+    line-height: 16px;
+  }
+
+  .rk-panel-sum dt {
+    align-items: center;
+    color: var(--color-ink);
+    display: flex;
+    gap: 5px;
+    order: 1;
+    white-space: nowrap;
+  }
+
+  .rk-panel-sum dt > i {
+    flex: none;
+    height: 8px;
+    width: 8px;
+  }
+
+  .rk-panel-sum dd {
+    order: 2;
+  }
+
+  .rk-panel-sum .rk-points {
+    color: var(--color-ink);
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1.15;
+    order: 0;
+  }
+
+  .rk-panel-sum > p {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    margin-top: 10px;
+  }
+
+  @media (min-width: 640px) {
+    .rk-top .v-open > summary,
+    .rk-top .v-open-panel {
+      padding-inline: 16px;
+    }
+
+    .rk-player {
+      grid-template-columns: 40px 56px minmax(0, 1fr) minmax(0, 0.9fr) 54px;
+    }
+
+    .rk-player > .rk-stack {
+      display: flex;
+    }
+
+    .rk-panel-sum > .rk-stack {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .rk-lede {
+      margin: -6px 0 22px;
+    }
+
+    .rk-top .v-open > summary {
+      gap: 17px;
+      min-height: 60px;
+    }
+
+    .rk-player {
+      grid-template-columns: 52px 60px minmax(0, 420fr) minmax(0, 692fr) 60px;
+      height: 60px;
+      padding: 0;
+    }
+
+    .rk-rank {
+      font-size: 28px;
+    }
+
+    .rk-player-logo > img {
+      height: 44px;
+      width: 44px;
+    }
+
+    .rk-player-name b {
+      font-size: 18px;
+    }
+
+    .rk-kicker {
+      font-size: 14px;
+    }
+
+    .rk-score {
+      font-size: 22px;
+    }
+
+    .rk-stack {
+      height: 20px;
+    }
+
+    .rk-top .v-open-panel {
+      padding: 8px 44px 30px 16px;
+    }
+
+    .rk-panel {
+      display: grid;
+      gap: 0 56px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+      padding-left: 112px;
+      position: relative;
+    }
+
+    .rk-panel-photo {
+      display: block;
+      left: 0;
+      position: absolute;
+      top: 4px;
+    }
+
+    .rk-panel-sum {
+      margin: 0;
+      order: 0;
+    }
+
+    .rk-panel-sum > dl {
+      gap: 0 14px;
+      margin-top: 0;
+    }
+
+    .rk-panel-sum > dl > div {
+      font-size: var(--fs-note);
+      line-height: 18px;
+    }
+
+    .rk-panel-sum dt {
+      gap: 7px;
+    }
+
+    .rk-panel-sum dt > i {
+      height: 10px;
+      width: 10px;
+    }
+
+    .rk-panel-sum .rk-points {
+      font-size: 26px;
+    }
+  }
+
+  /* ---- /top-20: the full article ------------------------------------------------------------------------ */
+
+  /* In the room every title has above it. */
+  .rk-crumb {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 20px;
+    margin-top: 14px;
+  }
+
+  .rk-crumb > a {
+    position: relative;
+  }
+
+  .rk-crumb > a::after {
+    content: "";
+    inset: -12px -8px;
+    position: absolute;
+  }
+
+  .rk-article .v-title {
+    margin-top: 6px;
+  }
+
+  .rk-opening {
+    margin-top: 40px;
+  }
+
+  .rk-article :is(a:not([class]):hover, .rk-people > li > a:hover, .rk-missed-name > a:first-child:hover) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .rk-prose > p {
+    line-height: 1.6;
+    max-width: 720px;
+    text-wrap: pretty;
+  }
+
+  .rk-prose > p + p {
+    margin-top: 14px;
+  }
+
+  .rk-h3,
+  .rk-article h4 {
+    font-size: var(--fs-text);
+    font-weight: 700;
+  }
+
+  .rk-code {
+    white-space: nowrap;
+  }
+
+  /* Photographs keep their 1040 by 760 shape at every width. */
+  .rk-photo {
+    aspect-ratio: 1040 / 760;
+    background: var(--color-wash);
+    display: block;
+    flex: none;
+    height: auto;
+    object-fit: cover;
+  }
+
+  .rk-initials {
+    align-items: center;
+    color: var(--color-ink-2);
+    display: flex;
+    font-weight: 800;
+    justify-content: center;
+  }
+
+  /* The top three */
+
+  .rk-three {
+    align-self: start;
+    display: grid;
+    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 1023px) {
+    .rk-opening > .v-duo {
+      row-gap: 28px;
+    }
+
+    .rk-three {
+      order: -1;
+    }
+  }
+
+  .rk-three a {
+    display: block;
+  }
+
+  .rk-three-photo {
+    border-bottom: 4px solid;
+    display: block;
+  }
+
+  .rk-three .rk-photo {
+    width: 100% !important;
+  }
+
+  .rk-three-figures {
+    align-items: baseline;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+  }
+
+  .rk-three-figures > b {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .rk-three-figures > span {
+    color: var(--color-ink-2);
+  }
+
+  /* A long name breaks between its words, never into the next man's column. */
+  .rk-three-name {
+    display: block;
+    font-size: clamp(11.5px, 3.7vw, 15px);
+    font-weight: 700;
+    line-height: 1.25;
+    margin-top: 6px;
+    overflow-wrap: anywhere;
+  }
+
+  .rk-article .rk-three a:hover {
+    text-decoration: none;
+  }
+
+  .rk-three a:hover .rk-three-name {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* How the score is built */
+
+  .rk-built .v-figure-note {
+    font-size: var(--fs-note);
+    line-height: 1.45;
+    max-width: 300px;
+    text-wrap: pretty;
+  }
+
+  .rk-built .v-figure-note > b {
+    align-items: center;
+    color: var(--color-ink);
+    display: flex;
+    font-size: var(--fs-text);
+    font-weight: 700;
+    gap: 8px;
+    margin: 4px 0 2px;
+  }
+
+  .rk-built .v-figure-note i {
+    height: 13px;
+    width: 13px;
+  }
+
+  .rk-built > .rk-intro {
+    margin-top: 28px;
+  }
+
+  /* The list at a glance */
+
+  .rk-glance a {
+    align-items: center;
+    display: grid;
+    gap: 0 11px;
+    grid-template-columns: 20px 26px minmax(0, 1fr) auto;
+    min-height: 44px;
+  }
+
+  .rk-article .rk-glance a:hover {
+    text-decoration: none;
+  }
+
+  .rk-glance-name > .rk-code {
+    margin-left: 2px;
+  }
+
+  /* The cards */
+
+  .rk-score-note {
+    margin-bottom: 44px;
+    scroll-margin-top: 20px;
+  }
+
+  .rk-score-note > p {
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .rk-card {
+    border-top: 1px solid var(--color-ink);
+    padding: 18px 0 56px;
+    scroll-margin-top: 0;
+  }
+
+  .rk-card:last-child {
+    padding-bottom: 0;
+  }
+
+  .rk-card-side {
+    align-items: flex-start;
+    display: flex;
+    gap: 16px;
+  }
+
+  .rk-card-rank {
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 0.9;
+    min-width: 76px;
+  }
+
+  .rk-card-side > .rk-photo {
+    width: 152px !important;
+  }
+
+  .rk-card h3 {
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.1;
+    margin-top: 16px;
+    text-wrap: balance;
+  }
+
+  .rk-card-facts {
+    align-items: center;
+    color: var(--color-ink-2);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    margin-top: 8px;
+  }
+
+  .rk-card-facts :is(b, .tl) {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .rk-card-body {
+    display: grid;
+    gap: 26px 56px;
+    margin: 20px 0 32px;
+  }
+
+  .rk-card-words {
+    line-height: 1.55;
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+
+  .rk-card-words > p + p {
+    margin-top: 12px;
+  }
+
+  .rk-card-words > .rk-card-kicker {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .rk-card-words > .rk-card-kicker + p {
+    margin-top: 6px;
+  }
+
+  .rk-card-score {
+    align-items: flex-end;
+    color: var(--color-ink-2);
+    display: flex;
+    font-size: var(--fs-note);
+    gap: 14px;
+    line-height: 1.35;
+  }
+
+  .rk-card-score > b {
+    color: var(--color-ink);
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 0.95;
+  }
+
+  .rk-meters {
+    display: grid;
+    gap: 6px;
+    margin-top: 16px;
+  }
+
+  .rk-meters > div {
+    align-items: center;
+    display: grid;
+    gap: 0 12px;
+    grid-template-columns: 78px minmax(0, 1fr) 46px 76px;
+    line-height: 20px;
+  }
+
+  .rk-meters .v-bar {
+    display: block;
+  }
+
+  .rk-meter-points {
+    font-weight: 700;
+    text-align: right;
+  }
+
+  .rk-meter-place {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .rk-sum {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 1.5;
+    margin-top: 14px;
+  }
+
+  .rk-sum > span > span,
+  .rk-sum > b {
+    white-space: nowrap;
+  }
+
+  .rk-sum > b {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  :is(.rk-548, .rk-meters, .rk-sum, .rk-missed-parts, .rk-series) {
+    font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rk-548 {
+    display: grid;
+    gap: 3px 16px;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-content: start;
+  }
+
+  .rk-548 > dt {
+    color: var(--color-ink-2);
+  }
+
+  .rk-548 b {
+    font-weight: 700;
+  }
+
+  .rk-experimental {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    margin: 1px 0 8px;
+  }
+
+  .rk-experimental > a {
+    position: relative;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .rk-experimental > a::after {
+    content: "";
+    inset: -8px 0;
+    position: absolute;
+  }
+
+  .rk-548-below {
+    margin-top: 28px;
+  }
+
+  .rk-card .v-open {
+    margin-top: 18px;
+  }
+
+  /* Tables on the article: closer rows, words that wrap where a column is narrow. */
+
+  .rk-tight :is(th, td) {
+    height: 34px;
+  }
+
+  .rk-tight b {
+    font-weight: 700;
+  }
+
+  .rk-tight td {
+    color: var(--color-ink-2);
+  }
+
+  .rk-tight :is(td > b, .rk-ink) {
+    color: var(--color-ink);
+  }
+
+  .rk-seasons {
+    font-size: 14px;
+    min-width: 640px;
+  }
+
+  .rk-seasons.v-table thead th {
+    font-size: 12px;
+  }
+
+  .rk-seasons.v-table :is(th, td):not(:first-child) {
+    padding-left: 7px;
+  }
+
+  .rk-seasons.v-table thead th {
+    height: 30px;
+  }
+
+  .rk-wrap.v-table :is(thead th, tbody th) {
+    white-space: normal;
+  }
+
+  .rk-wrap.v-table tbody th {
+    line-height: 1.35;
+    padding-block: 5px;
+  }
+
+  .rk-article .v-open-panel .v-table thead th {
+    background: none;
+  }
+
+  .rk-plain.v-table tbody:first-of-type::before {
+    content: none;
+  }
+
+  /* Show the working */
+
+  .rk-working,
+  .rk-working-tables,
+  .rk-working-pair {
+    display: grid;
+    gap: 32px 48px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rk-working {
+    font-size: 14px;
+  }
+
+  .rk-working-lead {
+    color: var(--color-ink-2);
+    line-height: 1.5;
+    max-width: 720px;
+    text-wrap: pretty;
+  }
+
+  .rk-working .rk-tight :is(th, td) {
+    height: 30px;
+  }
+
+  .rk-working .rk-first {
+    width: 46%;
+  }
+
+  .rk-working .v-table .rk-family > * {
+    padding-top: 12px;
+  }
+
+  .rk-working .v-table .rk-family:first-child > * {
+    padding-top: 0;
+  }
+
+  .rk-working .rk-metric > th {
+    color: var(--color-ink-2);
+  }
+
+  .rk-working .rk-family ~ .rk-metric > th {
+    padding-left: 14px;
+  }
+
+  .rk-working .rk-total > * {
+    border-top: 1px solid var(--color-line-strong);
+  }
+
+  .rk-working h4 {
+    margin-bottom: 8px;
+  }
+
+  .rk-series {
+    color: var(--color-ink-2);
+    display: grid;
+    gap: 5px;
+    line-height: 1.45;
+    margin-top: 12px;
+  }
+
+  .rk-series b {
+    color: var(--color-ink);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* Just missed */
+
+  .rk-missed {
+    display: grid;
+    gap: 28px 48px;
+  }
+
+  .rk-missed > li {
+    align-items: start;
+    display: grid;
+    gap: 0 12px;
+    grid-template-columns: 28px 60px minmax(0, 1fr);
+  }
+
+  .rk-missed .rk-photo {
+    width: 100% !important;
+  }
+
+  .rk-missed .rk-rank {
+    padding-top: 2px;
+  }
+
+  .rk-missed-name {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 9px;
+  }
+
+  .rk-missed-name > a:first-child,
+  .rk-people > li > a {
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .rk-missed-name .tl {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+  }
+
+  .rk-missed-parts {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    margin: 3px 0 6px;
+  }
+
+  .rk-missed p {
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+
+  /* The watchers */
+
+  .rk-disagree .rk-h3 {
+    font-size: 18px;
+    margin: 36px 0 14px;
+  }
+
+  .rk-disagree {
+    row-gap: 40px;
+  }
+
+  .rk-compare {
+    font-size: 14px;
+  }
+
+  .rk-compare.rk-tight :is(th, td) {
+    height: 32px;
+  }
+
+  .rk-compare.v-table :is(th, td):not(.v-left, :first-child) {
+    padding-left: 8px;
+  }
+
+  .rk-compare th:first-child {
+    width: 50%;
+  }
+
+  .rk-compare thead th:last-child {
+    min-width: 52px;
+  }
+
+  /* A fingertip's height for the names in the article's lists and tables. */
+  :is(.rk-people > li > a, .rk-missed-name a, .rk-card-facts .tl, .rk-compare tbody a) {
+    position: relative;
+  }
+
+  :is(.rk-people > li > a, .rk-missed-name a, .rk-card-facts .tl, .rk-compare tbody a)::after {
+    content: "";
+    inset: -11px 0;
+    position: absolute;
+  }
+
+  .rk-compare tbody a::after {
+    inset: -7px 0;
+  }
+
+  .rk-compare tbody a {
+    font-weight: 700;
+  }
+
+  .rk-compare.v-table .rk-gap.rk-gap > * {
+    padding-top: 26px;
+  }
+
+  .rk-people {
+    display: grid;
+    gap: 20px 48px;
+  }
+
+  .rk-people p {
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+
+  .rk-people-three {
+    margin-top: 28px;
+  }
+
+  .rk-people-three p {
+    color: var(--color-ink-2);
+  }
+
+  /* Other weights, and the method: a heading at the left, its words at the right */
+
+  .rk-variants {
+    display: grid;
+    gap: 44px;
+    margin-top: 32px;
+  }
+
+  .rk-variants > li,
+  .rk-part {
+    display: grid;
+    gap: 10px 48px;
+  }
+
+  .rk-variants h3,
+  .rk-part > h3 {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .rk-variants h3 + p {
+    margin-top: 6px;
+    text-wrap: pretty;
+  }
+
+  .rk-variants dl {
+    display: grid;
+    gap: 1px 20px;
+  }
+
+  .rk-variants dt {
+    color: var(--color-ink-2);
+  }
+
+  .rk-variants dd + dt {
+    margin-top: 6px;
+  }
+
+  .rk-variants dd > span {
+    white-space: nowrap;
+  }
+
+  .rk-variants .v-open {
+    margin-top: 10px;
+  }
+
+  .rk-variants .rk-n {
+    width: 56px;
+  }
+
+  .rk-part + .rk-part {
+    margin-top: 40px;
+  }
+
+  .rk-part > div {
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .rk-part > div > * + * {
+    margin-top: 12px;
+  }
+
+  .rk-part ul {
+    display: grid;
+    gap: 10px;
+    list-style: square;
+    padding-left: 18px;
+  }
+
+  .rk-part li::marker {
+    color: var(--color-line-strong);
+  }
+
+  .rk-part b {
+    font-weight: 700;
+  }
+
+  @media (max-width: 639px) {
+    .rk-meters > div {
+      grid-template-columns: 78px minmax(0, 1fr) 46px 72px;
+    }
+
+    .rk-working :is(td, th) {
+      font-size: 13px;
+    }
+  }
+
+  @media (min-width: 360px) {
+    .rk-compare thead th:last-child {
+      min-width: 78px;
+    }
+
+    .rk-compare.v-table :is(th, td):not(.v-left, :first-child) {
+      padding-left: 14px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .rk-crumb {
+      margin-top: 18px;
+    }
+
+    .rk-article .v-title {
+      margin-top: 10px;
+    }
+
+    .rk-score-note > .rk-notes {
+      gap: 8px 32px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rk-built .v-figs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rk-glance {
+      column-gap: 48px;
+      columns: 2;
+    }
+
+    .rk-card {
+      display: grid;
+      gap: 0 32px;
+      grid-template-columns: 168px minmax(0, 1fr);
+      padding-bottom: 72px;
+    }
+
+    .rk-card-side {
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .rk-card-side > .rk-photo {
+      width: 100% !important;
+    }
+
+    .rk-card-rank {
+      font-size: 80px;
+    }
+
+    .rk-card h3 {
+      font-size: 36px;
+      margin-top: 2px;
+    }
+
+    .rk-missed > li {
+      column-gap: 14px;
+      grid-template-columns: 34px 96px minmax(0, 1fr);
+    }
+
+    .rk-missed-name {
+      column-gap: 12px;
+    }
+
+    .rk-people-three {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rk-variants dl {
+      gap: 6px 20px;
+      grid-template-columns: 124px minmax(0, 1fr);
+    }
+
+    .rk-variants dd + dt {
+      margin-top: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .rk-opening {
+      margin-top: 52px;
+    }
+
+    .rk-opening .rk-prose > p {
+      font-size: 17px;
+    }
+
+    .rk-columns {
+      column-gap: 48px;
+      columns: 2;
+    }
+
+    .rk-columns > p {
+      break-inside: avoid;
+      max-width: none;
+    }
+
+    .rk-built .v-figs {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .rk-card {
+      gap: 0 48px;
+      grid-template-columns: 224px minmax(0, 1fr);
+      padding-top: 24px;
+    }
+
+    .rk-card-side > div {
+      margin-top: 10px;
+    }
+
+    .rk-card-side .rk-548 {
+      column-gap: 12px;
+      font-size: var(--fs-note);
+    }
+
+    .rk-card h3 {
+      font-size: 40px;
+    }
+
+    /* The score at the left of its parts, both under the words. */
+    .rk-card-body > section {
+      align-items: start;
+      display: grid;
+      gap: 0 32px;
+      grid-template-columns: 188px minmax(0, 1fr);
+    }
+
+    .rk-card-body > section > :not(.rk-card-score) {
+      grid-column: 2;
+    }
+
+    .rk-card-score {
+      align-items: flex-start;
+      flex-direction: column;
+      gap: 8px;
+      grid-row: 1 / span 3;
+    }
+
+    .rk-meters {
+      margin-top: 0;
+    }
+
+
+    .rk-missed {
+      column-gap: 48px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rk-people-three {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .rk-variants > li,
+    .rk-part {
+      grid-template-columns: minmax(0, 488fr) minmax(0, 776fr);
+    }
+
+    .rk-variants .v-table {
+      max-width: 560px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .rk-score-note > .rk-notes {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .rk-card-body {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 420px);
+      margin: 26px 0 40px;
+    }
+
+    .rk-card-body > section {
+      display: block;
+    }
+
+    .rk-card-score {
+      align-items: flex-end;
+      flex-direction: row;
+      gap: 14px;
+    }
+
+    .rk-card-score > b {
+      font-size: 68px;
+    }
+
+    .rk-meters {
+      margin-top: 16px;
+    }
+
+    .rk-seasons {
+      font-size: var(--fs-text);
+    }
+
+    .rk-seasons.v-table thead th {
+      font-size: var(--fs-note);
+    }
+
+    .rk-working-pair {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rk-working-tables {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr;
+    }
+
+    /* The three short pillars stand beside the long one. */
+    .rk-working-tables > :first-child {
+      grid-row: 1 / span 3;
+    }
+
+    .rk-working-tables > :not(:first-child) {
+      grid-column: 2;
+    }
+  }
+}

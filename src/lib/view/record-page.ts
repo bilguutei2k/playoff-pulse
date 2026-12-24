@@ -1,22 +1,11 @@
-// Bookkeeping for the v8 record page: the 500-game waffle, how often the sealed
-// favorite won against how many the seals expected, the scored seals grouped by ET
-// date, and whether two versions' records cover the same games. No new model numbers:
-// probabilities are the scored seals', Brier is the record's own per-game score.
+// Bookkeeping for the record page: how often the sealed favorite won against how many the
+// seals expected, the scored seals grouped by ET date, and whether two versions' records
+// cover the same games. No new model numbers: probabilities are the scored seals', Brier is
+// the record's own per-game score. The wall of tiles is record-wall.ts.
 
 import { clampProbability } from "@/lib/season/math";
 import type { LedgerRow } from "@/lib/season/types";
-import { SMALL_SAMPLE_GAMES, type ScoredGame, type VersionLedger } from "@/lib/view/record";
-
-/** One cell per game toward 500: scored, sealed and not final yet, or still to come. */
-export type WaffleCell = "scored" | "pending" | "empty";
-
-export function waffleCells(scored: number, pending: number, total: number = SMALL_SAMPLE_GAMES): WaffleCell[] {
-  const filled = Math.min(total, Math.max(0, scored));
-  const waiting = Math.min(total - filled, Math.max(0, pending));
-  return Array.from({ length: total }, (_, index) =>
-    index < filled ? "scored" : index < filled + waiting ? "pending" : "empty",
-  );
-}
+import type { ScoredGame, VersionLedger } from "@/lib/view/record";
 
 export type FavoriteSummary = {
   /** Scored games whose seal favored one side (not exactly even). */
@@ -73,11 +62,6 @@ export function hasInjuryTerm(ledger: readonly LedgerRow[], modelVersion: string
   return ledger.some((row) => row.type === "seal" && row.modelVersion === modelVersion && row.absencePoints !== undefined);
 }
 
-/** The earliest ET date this version scored, for "since Nov 2". */
-export function firstScoredDate(scored: readonly ScoredGame[]): string | null {
-  return scored.reduce<string | null>((first, game) => (first === null || game.seal.etDate < first ? game.seal.etDate : first), null);
-}
-
 /** The ET date of a version's first seal row in the ledger, or null before it has one. */
 export function firstSealEtDate(ledger: readonly LedgerRow[], modelVersion: string): string | null {
   let first: string | null = null;
@@ -90,9 +74,4 @@ export function firstSealEtDate(ledger: readonly LedgerRow[], modelVersion: stri
 /** "v2" from "live-2026.27-v2". */
 export function versionShort(modelVersion: string): string {
   return modelVersion.split("-").at(-1) ?? modelVersion;
-}
-
-/** A Brier bar's share of its cell: 0.75 fills it (a 13% favorite that loses scores about that). */
-export function brierShare(brier: number): number {
-  return Math.min(1, Math.max(0, brier / 0.75));
 }

@@ -2,6 +2,8 @@ Copyright 2023 The Schibsted-Grotesk Project Authors (https://github.com/schibst
 
 SchibstedGroteskFigures.woff2 is a modified version: the Latin subset Google Fonts serves, with the tabular-figures (tnum) substitutions for period, comma, colon and semicolon removed and the family renamed "Schibsted Grotesk Figures". Nothing else is changed.
 
+SchibstedGroteskFigures-ExtraBold.ttf and SchibstedGroteskFigures-Medium.ttf are that same file at weights 800 and 500, saved as TrueType.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 http://scripts.sil.org/OFL

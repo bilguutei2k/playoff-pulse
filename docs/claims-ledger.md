@@ -175,8 +175,10 @@ Sources: `docs/backtest/summary.json`,
 
 Sources: `docs/live/registration.md`, `docs/live/evaluation-games.json`,
 `docs/live/evaluation-season.json`, `docs/live/injury-fit.json`,
-`docs/live/evaluation-injury.json`, and `data/live/ledger/` (on the `live-data` branch since the cutover; `main` keeps the rows up to then). These claims appear on `/` (games and
-track record), `/odds` (season forecast) and `/how-it-works` (methodology). v2 is v1 with the
+`docs/live/evaluation-injury.json`, and `data/live/ledger/` (on the `live-data` branch since the cutover; `main` keeps the rows up to then). These claims appear on `/games` and the
+day and game pages (games), `/record` (track record), `/odds` (season forecast), `/how-it-works/method`
+(methodology, in full) and `/how-it-works` (in short), and in short on `/` (section "The front page").
+What each chart and figure of the pages may say is in "The v13 pages". v2 is v1 with the
 injury adjustment; every rating parameter is shared, so the v1 claims below still describe the
 rating model. Each version's sealed record is reported separately. From `V2M_PUBLISH_ET_DATE`
 the published model is v2m (section "Expected-minutes model v2m" below); v2's claims here
@@ -235,7 +237,7 @@ still hold for v2, which keeps sealing as a reference beside v1.
   later morning, reissue, unfiled-team or evening-report policy. The unfiled-team comparison on the
   test seasons reused their outcomes and is exploratory. The per-revision numbers on `/record` are
   descriptive, never a comparison of policies.
-- Known defects until the next model version, shown as "Known issues" on `/how-it-works`: an
+- Known defects until the next model version, shown as "Known issues" on `/how-it-works` and `/how-it-works/method`: an
   absence still running when the regular season ends costs its team in every simulated playoff
   game; a box-score-inferred absence can outlive the player's time on the team or in the rotation
   (since revision 4, not in the season odds once the latest report to list him is another team's);
@@ -252,6 +254,13 @@ still hold for v2, which keeps sealing as a reference beside v1.
   in small bins, and are not claimed to be well calibrated. On 2023-2026 they did not beat a
   win-percentage baseline on Dec 1 and Feb 1.
 - In-game values between quarter ends, including the final minutes, are unvalidated interpolation.
+- The chance line on a game's chart is that same in-game estimate at each change of score, and every
+  half minute between, on scores read from ESPN's play-by-play. It starts at the forecast shown
+  before tip and a final's ends on the winner's side. It must be called an estimate from the score
+  and the time left: it was not issued during the game, is never scored, and carries the line above.
+  The in-game estimate allows more spread than the forecast does, so right after tip the line can
+  step toward even with nobody ahead (14.6% to 26.1% for a side expected to lose by 11.5). A line
+  marked `lineups` has one point per lineup change and must not be described as every basket.
 - A player's "548 impact" (beta times `lostValue` in the published replay's player book: the points
   of margin the model takes off his team per game while he is out) is the model's estimate from box
   scores through Game Score. It must be labelled as the model's estimate and is not validated per
@@ -273,7 +282,9 @@ still hold for v2, which keeps sealing as a reference beside v1.
   `SEALS_SENTENCE` (`src/lib/view/how-to-read.ts`): "Games are sealed in the morning and again in
   the hour before tip, and the final seal is the one scored. A game without one is scored on its
   last earlier seal, and a game that tips unsealed is counted as missed." Short forms say that
-  forecasts sealed before tip are scored in public, with missed seals counted. Never state or
+  forecasts sealed before tip are scored in public, with missed seals counted; `recordLine`
+  (`src/lib/view/front-copy.ts`), beside the games on `/` and under a day's finals, is that form
+  with the published model's count of scored games and no score. Never state or
   imply that every game or forecast is sealed ("Every 548 forecast is sealed", "Each game is
   sealed in the morning", "Every game's win probability, sealed", "every NBA game, sealed"):
   a game can tip unsealed, and the record counts it as missed. "Every game sealed before tip"
@@ -353,8 +364,8 @@ Sources: `docs/live/registration-v3.md` ("2026-11-21, gate result: did not pass"
 
 Sources: `docs/live/registration-v4.md` (Stage A result and the lead's follow-ups, 2026-11-21),
 `docs/live/evaluation-v4-stage-a.json`, and v4's shadow file `site/{season}/shadow-v4.json` on
-`live-data`. These claims appear on `/record` (the "In testing" section below the published
-records) and `/how-it-works#roster-state`. v4 seals beside v2 in the ledger; it is not the
+`live-data`. These claims appear on `/record` (under "In testing", folded into a row, below the published
+records) and `/how-it-works/method#roster-state`. v4 seals beside v2 in the ledger; it is not the
 published forecast and changes no published number.
 
 **May be stated:**
@@ -385,8 +396,8 @@ published forecast and changes no published number.
 
 Sources: `docs/live/registration-v5.md` (Stage A′ result, Amendment 1 and "Wiring as built"),
 `docs/live/evaluation-v5-stage-a.json`, and v5's shadow file `site/{season}/shadow-v5.json` on
-`live-data`. These claims appear on `/record` (the second "In testing" section, after v4's) and in
-one paragraph of `/how-it-works#roster-state`. v5 seals beside v2, v1 and v4 in the ledger from
+`live-data`. These claims appear on `/record` (the second row under "In testing", after v4's) and in
+one paragraph of `/how-it-works/method#roster-state`. v5 seals beside v2, v1 and v4 in the ledger from
 `V5_FIRST_ET_DATE` (`src/lib/season/params-v5-live.ts`); it is not the published forecast and
 changes no published number. No other page mentions it.
 
@@ -457,8 +468,8 @@ home win probability moved toward 50% by a fixed rule, computed from v2's ledger
 Sources: `docs/live/registration-v2m.md` (the development check, Stage B and "Wiring as built"),
 `docs/live/evaluation-v2m-stage-a.json`, v2m's shadow file `site/{season}/shadow-v2m.json` and the
 `inTesting` fields of `site/{season}/players/index.json` on `live-data`. These claims appear on
-`/record` (the "In testing" section for v2m, after v2c's), on `/players/{athleteId}` (one labelled
-line under 548 impact) and in `/how-it-works#minutes-in-testing`. v2m seals beside v2, v1, v4 and
+`/record` (before its publish date a row under "In testing", after v2c's), on `/players/{athleteId}` (one labelled
+line under 548 impact) and in `/how-it-works/method#minutes-in-testing`. v2m seals beside v2, v1, v4 and
 v5 in the ledger from `V2M_FIRST_ET_DATE` (`src/lib/season/params-v2m.ts`); it is not the
 published forecast and changes no published number. "548 impact" stays the published model's
 number everywhere.
@@ -506,7 +517,7 @@ still does. In addition:
 
 - May be stated: that v2m is the published model since that date, that v2 and v1 keep sealing beside
   it as references with their own records, and that "548 impact", expected minutes, injury lists,
-  game forecasts and season odds are v2m's from that date. `/how-it-works#minutes` says what
+  game forecasts and season odds are v2m's from that date. `/how-it-works/method#minutes` says what
   changed, dated, in the words of "May be stated" above (the rule, the development check in its
   registered wording, the record and Stage B).
 - `/record` leads with v2m's record from its first seal (Dec 12, including the seals it wrote before
@@ -575,7 +586,7 @@ part. The claims below are about the box-score part.
 Sources: `docs/score/registration.md` (the frozen test and its pass rule), `docs/score/fit.json`
 (the frozen weights and book, hashed in `docs/score/freeze.json`), `docs/score/evaluation.json` (the
 one test run) and `docs/score/evaluation-training.json` (training era, optimistic). These claims
-appear on `/players`, `/players/{athleteId}`, team pages, the game page's Squads section and `/how-it-works#score`. The score is a
+appear on `/players`, `/players/{athleteId}`, team pages, the game page's squads and `/how-it-works/method#score`. The score is a
 signed box-score rating in points per 100 possessions against an average player. It is not a
 forecast input, never changes a forecast, a seal, the ledger or the injury model, and has no record
 of its own.
@@ -628,7 +639,7 @@ and "What a result means"), `docs/score/fit-stage2.json` (λ 16000, ρ 1, the 21
 hashed in `docs/score/freeze-stage2.json`), `docs/score/evaluation-stage2.json` (the one test run)
 and `docs/score/evaluation-stage2-training.json` (training era, optimistic). The rating is Stage 1's
 box-score value plus δ, the on-court correction from lineup results. These claims appear on
-`/players`, `/players/{athleteId}`, team pages, the game page's Squads section and `/how-it-works#score`. It is not a forecast
+`/players`, `/players/{athleteId}`, team pages, the game page's squads and `/how-it-works/method#score`. It is not a forecast
 input, never changes a forecast, a seal, the ledger or the injury model, and has no record of its
 own.
 
@@ -735,15 +746,143 @@ the page's copy and its data (including the commentary) against the lists below.
   such a gap.
 - That an outside model reviewed, approved or chose the revised criteria.
 
+## The front page (`/`)
+
+Sources: `src/lib/view/front-copy.ts` (every sentence on it, and the site's tagline, description and share
+image) and `src/lib/view/front-page.ts` (which games and numbers it shows). Since the owner's decision of
+2026-12-22 the site leads with the 548 rating, then the forecasts made from it, and the front page prints
+no accuracy figure: those stay on `/record`, day and game pages and `/how-it-works`, under the live
+section's rules. Its geometry is `src/lib/view/front-sum.ts` and `src/lib/view/charts/skyline.ts`. `tests/ratings-claims.test.ts`, `tests/copy-claims.test.ts` and `tests/view-front-page.test.ts`
+gate it.
+
+**May be stated plainly:**
+
+- What 548 does: it rates all 30 teams, and turns those ratings into a forecast for every game, the
+  playoff race and the title. "Updated through the day" promises no interval.
+- The 548 rating of every team under the rules of the next section, and its largest changes in seven days.
+- The skyline: a column for each team, solid to the rating now and outlined to full strength, so the
+  outline is what the absent players would add. It may say "Taller is better".
+- One coming game worked through: the two ratings on the Elo scale, each with its points a game, then the
+  parts in points a game (ratings, home court, rest, absences), the expected margin they add up to, and the
+  chance the model gives it. They are the parts its game page shows. "The model expects two finals in three
+  to land within N points of that margin" describes the model's own spread, not a measured result.
+- How many games have been scored with the published model, as part of the short form on sealing.
+
+**Required, on the page:**
+
+- Under the ratings, in short: the model's estimate and not a measurement; full strength is a hypothetical;
+  Now takes off current absences, and a team's next game can count others; the scale is for reading, and
+  game odds are not computed from it; how close two teams can be and still not be reliably ordered.
+- With the skyline: where its columns start, in its text alternative at every width and in print on small
+  screens, because the scale has no zero.
+- Beside the title odds, at every width: that no skill is claimed for them.
+- What a tile that is not solid means, wherever one shows: a live estimate, or a number that is never scored.
+- On the example: whether its number is sealed, provisional or a projection, and that the sum is in points
+  a game.
+- Beside the largest changes: that a change of the published model is part of them, when one falls inside
+  the seven days.
+
+**Never claim:**
+
+- That the count of scored games is a result, or anything about how well the ratings or forecasts have done.
+- That a game's odds come from the Elo-scale number: no game row prints one, and the example says its sum
+  is in points a game.
+
+## The v13 pages (display only)
+
+Sources: the pages rebuilt in December 2026 (`docs/design/v13.md`) and their view helpers in
+`src/lib/view/`. Nothing here is a new model number except where it says so: each figure is a published
+one, or `predictGame` on the published ratings. Every rule of the live section still holds. The shared
+marks mean the same everywhere: a solid tile was sealed before tip and is scored, an outline is the live
+estimate, a dashed one is provisional or a projection; the last two are never scored, and a page that
+shows them says so.
+
+**May be stated plainly:**
+
+- Games: the day's sentence counts only finals whose seal favored a side. Its biggest miss is the lost
+  favorite with the highest Brier. A game that tipped unsealed is named as missed in the same place.
+- Games and `/odds`: "Moved" lists teams whose published chance changed by the stated amount since the slate
+  before. The team's own game stands beside the change and is not named as its cause.
+- A hill is every margin the forecast allows, split at even. Its bracket and its words say what 548 expects
+  ("548 expects two of three games within 11 points of that"), from the forecast's own spread.
+- `/odds`, the road to the title: every band is a team's published chance to get that far. Not a claim of
+  accuracy.
+- Injuries: "Healthy" is the same projection without the injury points on either side, with the same
+  ratings, home court and rest (`src/lib/season/healthy-chance.ts`). It is a projection, never sealed or
+  scored, and says nothing validated about any one player.
+- Team pages: the bars to come in "82 games" are 548's expected margins, with injuries for the coming week
+  and from ratings alone after it, never scored. "Likely" wins are the 10th to 90th percentile of the
+  simulations. A dot under "Who has played" means that neither ESPN's box score nor a stored NBA report has
+  the player for that game.
+- `/players`, the scoring map: true shots per 36 minutes and true shooting, from this season's stored box
+  scores (true shots are field-goal attempts plus 0.44 of free throws), for players with at least 100 true
+  shots.
+- `/players` and a player's page, the season as bars: his points in each stored game; a hollow mark is a game
+  his team played while he was with it and he did not. When he joined is inferred from box scores and from
+  injury reports, stored since Nov 2, 2026.
+- `/how-it-works`, the calculation: the projection for any two teams from today's ratings, home court, rest
+  and the points each team's injury list counts for its next game (`src/lib/season/how-sum.ts`). It is never
+  sealed, stored or scored. A sealed number keeps the report it was made with, so the two can differ, and
+  the page says so.
+- `/how-it-works`, the sealed game: chosen by rule, the largest Brier of the newest day that has a game with
+  both seals, so it is a miss more often than not. It is no evidence of skill in either direction.
+- `/how-it-works` prints 0.201 and 0.206 from `docs/live/evaluation-injury.json`, always with: the first
+  model to count injuries; two thin seasons, both seen when the form was chosen; the seal an hour before tip,
+  not the rules added since; that the market stayed ahead and no claim is made against it; and that the
+  sealed record is the real test. Its "Known issues" are the method page's three in short form, and change
+  together with them.
+- `/record`, "Every game, as sealed": one number a game, the seal it is scored on, for the chosen version.
+  Morning and reissued seals of the same game are in the ledger. A missed game stands in it as "×", and a
+  game without a final seal is marked.
+- `/record`, "52 of 77, 51 expected": favorites that won, and the sum of their sealed chances. Every page
+  counts favorites the same way: only a seal of exactly one half has no favorite and is left out, with
+  their number said. One of 50.3% prints as 50% and still names its side.
+- `/record`, by chance: "solid tiles should reach the marks" describes calibration; the mark is the sum of
+  the sealed chances in that step. It opens with the calibration chart, at a version's 100th scored game.
+- Game pages name the model published on the game's date: v1 on Nov 1, v2 from Nov 2, v2m from Dec 15.
+  v2m's seals of Dec 12 to 14 are marked "in testing then".
+- Game pages, "Season so far": a final's playoff odds before and after are the published odds of the last
+  date before the game's day and of the day itself.
+
+**Required, on the page:**
+
+- With a chance field: that it is an estimate from the score and the time left, worked out from ESPN's
+  play-by-play, not a forecast issued during the game, never scored, and checked at the ends of quarters
+  only.
+- With season odds: that midseason odds are not claimed to be well calibrated, and that no skill is claimed
+  for title odds.
+- With points lost to an absence: that they are the model's own estimate, not validated player by player.
+- With a line known only at lineup changes (`detail: "lineups"`): that it has one point per lineup change,
+  not one per basket.
+- With playoff odds before and after a game: that the day's other games are in the change.
+- With a box score that does not add up to the final score: by how much. The lines are ESPN's.
+- The market stands beside finals only, as a reference: on a game page its expected margin on the hill or
+  the chart and its chance in a note.
+- "Missed" and "No final seal" are said of a game only by data written after its tip. With older data a
+  game without any seal reads "Not in this copy", and one with an earlier seal shows it and is not counted
+  for or against a favorite.
+- On the days v2m sealed before it was published (Dec 12 to 14): that its numbers were in testing then.
+- With playoff moves across a change of the published model: that part of a move can be that change.
+
+**Never claim:**
+
+- That two of three games do land within the forecast's spread. Real margins vary by about 13 points around
+  the expected one, wider than the 11 or so the published odds imply (the live section's overconfidence).
+- That favorites winning more often than expected, or less, shows skill or its absence below 500 games.
+- That a dot or a hollow mark says why a player was out, or that a projected margin is a scored prediction.
+- That a result, an injury or a trade caused a change in a team's odds.
+- That the scoring map ranks players, says anything about defense, or adjusts for opponents, teammates or role.
+
 ## 548 rating on the Elo scale (display only)
 
 Sources: `src/lib/elo/scale.ts` (the one constant, with its derivation, and the likely range),
 `src/lib/view/ratings.ts` and `src/lib/view/ratings-copy.ts` (the page's numbers and sentences), from
-the published `state.json` and `odds-history.json`. These claims appear on `/rankings`, in the section
-"Team ratings on the Elo scale" and the glossary of `/how-it-works`, and beside the rating wherever
-`/teams`, a team page or the table on `/odds` prints it. Game pages and the "Rating over time" chart
-stay in points per game, the unit an expected margin is made of. The number is the
-published full-strength rating in other units. It has no record and no registered test of its own, and
+the published `state.json` and `odds-history.json`. These claims appear on `/rankings`, in short on `/`
+and `/about`, in the section "The 548 rating" and the glossary of `/how-it-works/method`, and beside the
+rating wherever `/teams`, a team page (its "Rating over time" chart too) or the table on `/odds` prints it.
+Game pages stay in points per game, the unit an expected margin is made of. The front page's worked example
+and the calculation on `/how-it-works` print the two Elo-scale ratings and add up their parts in points.
+The number is the published full-strength rating in other units. It has no record and no registered test of its own, and
 no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.test.ts`).
 `tests/ratings-claims.test.ts` gates the copy against the lists below.
 
@@ -761,7 +900,11 @@ no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.te
   and teams within about the day's mean pair gap (60 points in December 2026) are not reliably ordered.
 - Home court in the same units, from the same published state.
 - A team's place among the 30 in the column the table is sorted by (1 is the highest number, ties share
-  the better place), so it can differ from the place by full-strength rating that game cards print.
+  the better place; under "Lost", 1 is the team that has lost the most points), so it can differ from the
+  place by full-strength rating that other pages print.
+- Two orders side by side, at full strength and now, with a line from each team's place in one to its place
+  in the other. Colored lines are the teams that move most. Sorted by anything else, both sides show the
+  one order and no line claims a move.
 
 **Required, on the page:**
 
@@ -787,8 +930,8 @@ no forecast, seal, ledger row or injury number reads it (`tests/elo-isolation.te
 
 Sources: `src/lib/elo/past-teams-data.ts` (generated by `scripts/elo/past-teams.ts` from stored results),
 `src/lib/view/past-teams.ts` and `src/lib/view/ratings-copy.ts`. These claims appear on `/rankings`, in
-"Past teams" and in one sentence above the team ratings, and in "Team ratings on the Elo scale" of
-`/how-it-works`. The numbers are the published model's replay read at two moments of each season. They
+"Past teams" and in one sentence under the team ratings, in "Reading the ratings", and in "The 548 rating"
+of `/how-it-works/method`. The numbers are the published model's replay read at two moments of each season. They
 have no record and no registered test, and nothing that forecasts reads them. The list passes through
 2024-25 and 2025-26, test seasons of 548's models: it prints ratings of theirs and scores nothing.
 `tests/past-teams.test.ts` rebuilds the file and checks every fact beside a team; the copy is gated by
@@ -824,7 +967,7 @@ by more than 0.21 points, and no team's rating at the end of a regular season by
 - That 1500 is each season's own average, so a rating says how far a team stood above its own league and
   not who would win across years.
 - That teams closer than about 60 points are not reliably ordered.
-- On How it works: which games have no box scores and count at their final score.
+- In the full method: which games have no box scores and count at their final score.
 
 **Never claim:**
 
@@ -838,7 +981,7 @@ Sources: `src/lib/elo/classic.ts` (the formula and FiveThirtyEight's credit),
 `src/lib/elo/classic-data.ts` (the starting ratings, generated by `scripts/elo/build-classic-data.ts`),
 `tests/fixtures/classic-elo-538.json` and `tests/classic-elo.test.ts` (the reproduction), and the live
 season's stored results. These claims appear on `/rankings`, beside the 548 rating, and in the section
-"Team ratings on the Elo scale" of `/how-it-works`. Classic Elo is another organization's formula, shown
+"The 548 rating" of `/how-it-works/method`. Classic Elo is another organization's formula, shown
 for comparison. It is not a 548 forecast, it has no registered test, and nothing that forecasts reads it.
 It passes through 2024-25 and 2025-26 only to carry the ratings forward: only the ratings after the last
 game are kept. `tests/ratings-claims.test.ts` gates the copy.
@@ -857,7 +1000,7 @@ game are kept. `tests/ratings-claims.test.ts` gates the copy.
 - The credit to FiveThirtyEight with links to its data page and the licence (CC BY 4.0), what 548 did with
   it, and that FiveThirtyEight is not involved with 548 (`ClassicEloCredit`, the one place it is written).
 - That it is not a 548 forecast and is not sealed or scored here.
-- On How it works: that 548 makes no claim about which of the two ratings is more accurate, and that the
+- In the full method: that 548 makes no claim about which of the two ratings is more accurate, and that the
   Elo row under "How it tested" is a different one.
 
 **Never claim:**

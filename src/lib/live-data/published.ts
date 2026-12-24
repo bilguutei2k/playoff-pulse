@@ -56,6 +56,7 @@ import path from "node:path";
 import { unstable_cache } from "next/cache";
 import { cache } from "react";
 import bundledStateJson from "../../../data/live/state.json";
+import { flowDayProblems, type FlowDay, type StoredFlowGame } from "@/lib/season/game-flow-store";
 import type { LiveReportDay } from "@/lib/season/live-reports";
 import { parseOddsHistory, type OddsHistoryFile } from "@/lib/season/odds-history";
 import { V4_MODEL_VERSION } from "@/lib/season/params-v4";
@@ -65,6 +66,7 @@ import { SCORE_LABEL, SCORE_LABEL_BOX, type PlayerIndexFile, type TeamPlayersFil
 import type { ProjectionsFile, TeamInjuriesFile } from "@/lib/season/projections";
 import {
   deriveSiteFiles,
+  flowDayPath,
   manifestMonthPaths,
   SITE_MANIFEST_PATH,
   siteDayPath,
@@ -93,6 +95,8 @@ const BUNDLED_ONLY = process.env.LIVE_DATA_SOURCE === "bundled";
 const HEAD_TTL_MS = 15_000;
 const REFS_TIMEOUT_MS = 3_000;
 const FILE_TIMEOUT_MS = 6_000;
+/** A display-only file a page can do without gets less time (`getGameFlows`). */
+const OPTIONAL_FILE_TIMEOUT_MS = 2_500;
 /** Next's data cache refuses larger items; such a file is still read, just not cached. */
 export const DATA_CACHE_ITEM_LIMIT_BYTES = 2 * 1024 * 1024;
 const MAX_DOWNLOAD_BYTES = 32 * 1024 * 1024;
@@ -490,7 +494,7 @@ function currentHead(): Promise<Head> {
  * is cached under that hash and the download must match it; at a known commit without
  * one, under the commit; at the branch URL (commit unknown), only briefly in memory.
  */
-function fetchPublished<T>(source: NetworkSource, relative: string, parse: (text: string) => T): Promise<T> {
+function fetchPublished<T>(source: NetworkSource, relative: string, parse: (text: string) => T, timeoutMs = FILE_TIMEOUT_MS): Promise<T> {
   if (source.snapshot) {
     const text = source.snapshot.get(relative);
     if (text === undefined) return Promise.reject(new Error(`Unlisted snapshot file: ${relative}`));
@@ -499,7 +503,7 @@ function fetchPublished<T>(source: NetworkSource, relative: string, parse: (text
   const hash = source.commit ? (source.manifest?.files[relative] ?? null) : null;
   const url = `${RAW_BASE}/${source.ref}/data/live/${relative}`;
   const download = async (): Promise<T> => {
-    const body = await httpGet(url, FILE_TIMEOUT_MS);
+    const body = await httpGet(url, timeoutMs);
     if (hash && sha256(body) !== hash) throw new Error(`${relative} at ${source.ref} does not match the manifest`);
     if (body.length > DATA_CACHE_ITEM_LIMIT_BYTES) {
       console.warn(`[live-data] ${relative} is ${body.length} bytes, over the data cache's item limit; it is read on every render`);
@@ -1308,6 +1312,45 @@ export const getShadowV2a = cache(async (): Promise<ShadowV2aView | null> => {
     return await fetchPublished(direct, relative, parseShadowV2a);
   } catch (error) {
     console.error("[live-data] shadow-v2a.json unavailable:", describe(error));
+    return null;
+  }
+});
+
+// ---------------------------------------------------------------------------------------
+// How finished games' scores moved (src/lib/season/game-flow-store.ts), for the charts.
+
+function parseFlowDay(text: string, etDate: string): FlowDay {
+  const raw: unknown = JSON.parse(text);
+  const problems = flowDayProblems(raw, etDate);
+  if (problems.length > 0) throw new Error(problems.slice(0, 3).join("; "));
+  return raw as FlowDay;
+}
+
+/**
+ * Every finished game of one ET date whose changes of score the job has stored, by game ID;
+ * null when the date has no file yet, it cannot be read, or it does not validate. Read at the
+ * render's commit but outside its snapshot, as the shadow files are: one date is downloaded when
+ * a page asks for it, never a season of dates by every server instance, and a bad file costs a
+ * page its lines, never its snapshot. Kept under its content hash like every other file. Pages
+ * take their charts from `loadFlows` (flow-loader.ts), not from here. Never throws.
+ */
+export const getGameFlows = cache(async (etDate: string): Promise<Record<string, StoredFlowGame> | null> => {
+  if (!isEtDate(etDate)) return null;
+  try {
+    const source = await renderSource();
+    const { value: state } = await loadState();
+    const relative = flowDayPath(state.seasonLabel, etDate);
+    if (source.kind !== "network") {
+      return bundled<FlowDay | null>(relative, () => {
+        const text = bundledFile(relative);
+        return text ? parseFlowDay(text, etDate) : null;
+      }, null)?.games ?? null;
+    }
+    if (!source.manifest || !(relative in source.manifest.files)) return null;
+    const direct: NetworkSource = { kind: "network", ref: source.ref, branch: source.branch, commit: source.commit, manifest: source.manifest };
+    return (await fetchPublished(direct, relative, (text) => parseFlowDay(text, etDate), OPTIONAL_FILE_TIMEOUT_MS)).games;
+  } catch (error) {
+    console.error(`[live-data] flows of ${etDate} unavailable:`, describe(error));
     return null;
   }
 });

@@ -3,9 +3,16 @@
 
 import { isEtDate } from "@/lib/utils/dates";
 
-/** Today is the homepage; any other ET date is its archive page. */
+/** Today is /games; any other ET date has its own page. */
 export function dayHref(etDate: string, today: string): string {
-  return etDate === today ? "/" : `/games/${etDate}`;
+  return etDate === today ? "/games" : `/games/${etDate}`;
+}
+
+/** The nearest ET date with games after (1) or before (-1) `from`; null when the season has none. */
+export function nearestGameDay(counts: Record<string, number>, from: string, direction: 1 | -1): string | null {
+  const days = Object.keys(counts).filter((day) => counts[day] > 0).sort();
+  if (direction === 1) return days.find((day) => day > from) ?? null;
+  return days.reverse().find((day) => day < from) ?? null;
 }
 
 /**

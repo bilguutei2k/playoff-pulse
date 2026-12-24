@@ -236,10 +236,11 @@ export function espnReason(reason: string | null): string {
     .join("");
 }
 
-/** The NBA report's reason without its "Injury/Illness - " prefix; other categories stay whole. */
+/** The NBA report's reason in the site's words: no "Injury/Illness - ", and a comma for its dashes and strokes. */
 export function reportReason(reason: string | null): string | null {
   if (!reason) return null;
-  return reason.replace(/^Injury\/Illness\s*-\s*/i, "").trim() || reason;
+  const said = reason.replace(/^Injury\/Illness\s*-\s*/i, "").trim() || reason;
+  return said.replace(/\s+-\s+/g, ", ").replace(/\s*\/\s+/g, ", ");
 }
 
 // ---------------------------------------------------------------------------
@@ -282,37 +283,6 @@ function statusFor(statuses: Map<string, CurrentStatus>, athleteId: string, team
   const current = statuses.get(athleteId);
   if (!current || current.teamId !== teamId) return null;
   return statusView(current);
-}
-
-/** Every player in the index, for the players table. */
-export function playerTableRows(index: PlayerIndexFile, lists: TeamInjuriesFile | null): PlayerTableRow[] {
-  const statuses = currentStatuses(lists);
-  return index.players.map((player) => ({
-    athleteId: player.athleteId,
-    name: player.name,
-    position: player.position,
-    teamId: player.teamId,
-    teamCode: teamDisplay(player.teamId).code,
-    games: player.games,
-    starts: player.starts,
-    perGame: player.perGame
-      ? {
-          minutes: player.perGame.minutes,
-          points: player.perGame.points,
-          rebounds: player.perGame.rebounds,
-          assists: player.perGame.assists,
-          steals: player.perGame.steals,
-          blocks: player.perGame.blocks,
-          turnovers: player.perGame.turnovers,
-        }
-      : null,
-    shooting: player.shooting,
-    impact: player.impact,
-    score: player.score ?? null,
-    status: statusFor(statuses, player.athleteId, player.teamId),
-    nowWith: null,
-    nowWithId: null,
-  }));
 }
 
 const one = (value: number) => Number(value.toFixed(1));

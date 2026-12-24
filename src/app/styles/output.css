@@ -1,0 +1,106 @@
+/*
+ * output.css: the site on paper and in high contrast (Windows' contrast themes). Both drop
+ * backgrounds, and here a background is often the figure itself: a tile, a bar, a square.
+ * Last in the cascade. A new mark drawn with a background belongs in the first list below, a new
+ * hairline or tab bar in the second.
+ */
+
+@media print {
+  html {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+@media (forced-colors: active) {
+  /* Marks keep their own colors, with an edge in the reader's text color, so none is lost on black or on white. */
+  :is(
+    .v-tile,
+    .v-swatch,
+    .v-switch > i,
+    .v-arm-line > i,
+    .v-bar > i,
+    .v-move > i,
+    .v-steps-bar,
+    .v-why-layer > i,
+    .fr-bar,
+    .fr-now,
+    .fr-out,
+    .strip-mark,
+    .st-bar > i,
+    .st-last > i,
+    .od-race-bar,
+    .od-range > :is(i, u),
+    .te-cols > i,
+    .te-marks > i,
+    .te-dot,
+    .te-legend-dot,
+    .te-legend-line,
+    .te-out-mark,
+    .te-unlisted-mark,
+    .inj-block,
+    .inj-mark,
+    .inj-lost-bar > i,
+    .ga-bar > :is(b, i),
+    .ga-loss > i,
+    .ga-key-min,
+    .ga-key-pts,
+    .ply-bars > i,
+    .ply-missed,
+    .re-t,
+    .re-progress > :is(i, u),
+    .rk-band,
+    .rk-dot,
+    .rk-ring,
+    .rk-span,
+    .rk-stack > i,
+    i[style*="background"]:empty
+  ) {
+    forced-color-adjust: none;
+    outline: 1px solid CanvasText;
+  }
+
+  /* An open mark is white inside, so that it is not taken for a solid one on a black page. */
+  :is(
+    .v-swatch-live,
+    .v-swatch-projected,
+    .v-swatch-mark-lost,
+    .strip-mark-lost,
+    .strip-mark-none,
+    .st-last > i[data-lost],
+    .te-cols > i[data-is="lost"],
+    .te-marks > i.o,
+    .te-out-mark,
+    .ply-missed,
+    .re-swatch:is(.re-t-lost, .re-t-wait),
+    .ga-loss:not([data-out]) > i
+  ) {
+    background-color: #ffffff;
+  }
+
+  /* The site's mark: its bracket and the edge of its tile. */
+  :is(.mast-mark, .foot-mark) svg > :is(path[stroke], rect) {
+    stroke: CanvasText;
+    stroke-width: 4.8;
+  }
+
+  /* Rules, joints and the bars under chosen words. */
+  :is(
+    .v-tab,
+    .strip-game,
+    .strip-team,
+    .strip-day-link,
+    .mast a,
+    .v-table thead th,
+    .v-sort,
+    .st-head,
+    .st-row,
+    .te-cols,
+    .foot-in
+  )::after,
+  :is(.v-move, .foot-in, .hw-line-rail, .v-plus, .od-cut > td, .od-cut > th)::before,
+  .v-plus::after,
+  :is(.v-mm-stem, .v-mx-stem, .fr-joint, .v-steps-joint, .v-why-joint, .v-hill-tick, .v-flow-level, .hw-line-rail > i) {
+    background-color: CanvasText;
+  }
+}

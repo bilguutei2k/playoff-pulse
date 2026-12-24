@@ -13,7 +13,7 @@ import { SITE_URL, dayHref, teamHref } from "@/lib/view/routes";
  * deploy, not today's.
  */
 
-const LIVE_PATHS = ["/", "/odds", "/injuries", "/players", "/teams", "/rankings", "/record", "/how-it-works", "/about"];
+const LIVE_PATHS = ["/", "/rankings", "/games", "/odds", "/teams", "/players", "/injuries", "/record", "/how-it-works", "/how-it-works/method", "/about"];
 /** Editorial pages frozen per edition (the 548 Top 20). */
 const EDITION_PATHS = ["/top-20"];
 const ARCHIVE_PATHS = ["/retrospective", "/snapshot", "/evidence", "/methodology", "/lab"];

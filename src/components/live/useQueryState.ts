@@ -29,7 +29,15 @@ export function useQueryState<T>(
     read();
     window.addEventListener("popstate", read);
     window.addEventListener(QUERY_EVENT, read);
+    // A link to this same page (the masthead's "Odds" from /odds?conf=west) changes only the query:
+    // NavProgress announces the router's history entry.
+    const { pathname } = window.location;
+    const linked = () => {
+      if (window.location.pathname === pathname) read();
+    };
+    window.addEventListener("pp:history", linked);
     return () => {
+      window.removeEventListener("pp:history", linked);
       window.removeEventListener("popstate", read);
       window.removeEventListener(QUERY_EVENT, read);
     };

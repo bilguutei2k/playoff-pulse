@@ -30,6 +30,15 @@ export function etHourOf(instant: string | number | Date): number {
   return Number(ET_PARTS.format(date));
 }
 
+/** Slates roll at 06:00 ET, so a late West Coast game stays on its own day. */
+export const SLATE_ROLL_HOUR = 6;
+
+/** The slate under way at a moment: the ET date six hours earlier. */
+export function slateDateAt(now: string | number | Date): string {
+  const time = new Date(now).getTime();
+  return etDateOf(time - SLATE_ROLL_HOUR * 3_600_000);
+}
+
 export function addDays(etDate: string, days: number): string {
   const time = Date.parse(`${etDate}T12:00:00Z`) + days * 86_400_000;
   return new Date(time).toISOString().slice(0, 10);

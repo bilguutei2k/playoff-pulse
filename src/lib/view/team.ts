@@ -32,6 +32,8 @@ export type TeamGameRow = {
   /** This team's chance: sealed, or a projection for an unsealed game to come. */
   forecast: {
     probability: number;
+    /** The same number in points, for this team's side: the seal's or the projection's own. */
+    expectedMargin: number;
     source: "sealed" | "projection";
     modelVersion: string | null;
     sealKind: SealKind | null;
@@ -42,6 +44,10 @@ export type TeamGameRow = {
      * ledger row has it. Null on a row without the injury term (the reference model's).
      */
     absence: SealAbsence | null;
+    /** The game tipped and its version, which seals twice, made no final seal: an earlier one counts. */
+    noFinalSeal: boolean;
+    /** An earlier result was missing from the seal's ratings. It still counts. */
+    inputsIncomplete: boolean;
   } | null;
   missed: boolean;
 };
@@ -84,30 +90,40 @@ export function teamSchedule(input: {
       if (seal) {
         forecast = {
           probability: home ? seal.homeWinProbability : 1 - seal.homeWinProbability,
+          expectedMargin: home ? seal.expectedMargin : -seal.expectedMargin,
           source: "sealed",
           modelVersion: seal.modelVersion,
           sealKind: sealKindOf(seal),
           withInjuries: false,
           absence: sealAbsence(seal, home),
+          // The first model sealed once and its rows carry no kind, so it has no final seal to miss.
+          noFinalSeal: (final || game.status === "in-progress") && seal.sealKind !== undefined && seal.sealKind !== "final",
+          inputsIncomplete: seal.inputsIncomplete,
         };
       } else if (published) {
         forecast = {
           probability: home ? published.homeWinProbability : published.awayWinProbability,
+          expectedMargin: home ? published.expectedMargin : -published.expectedMargin,
           source: "projection",
           modelVersion: null,
           sealKind: null,
           withInjuries: true,
           absence: null,
+          noFinalSeal: false,
+          inputsIncomplete: false,
         };
       } else if (isProjectable(game, state.slateEtDate)) {
         const projection = projectGame(state, game, dates);
         forecast = {
           probability: home ? projection.homeWinProbability : projection.awayWinProbability,
+          expectedMargin: home ? projection.expectedMargin : -projection.expectedMargin,
           source: "projection",
           modelVersion: null,
           sealKind: null,
           withInjuries: false,
           absence: null,
+          noFinalSeal: false,
+          inputsIncomplete: false,
         };
       }
       return {

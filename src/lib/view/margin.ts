@@ -57,14 +57,23 @@ export function marginBreakdown(input: {
   }
   if (context.homeOnBackToBack || context.awayOnBackToBack) parts.push({ key: "rest", points: rest });
   if (absencePoints) parts.push({ key: "absences", points: absences });
-  return { parts: withDisplay(parts, expectedMargin), total: expectedMargin, separated: exact };
+  return { parts: withDisplay(parts, expectedMargin, absencePoints), total: expectedMargin, separated: exact };
 }
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
-/** Rounds every part but the first, which takes whatever makes the sum match the total. */
-function withDisplay(parts: Array<Omit<MarginPart, "display">>, total: number): MarginPart[] {
-  const rest = parts.slice(1).map((part) => ({ ...part, display: round1(part.points) }));
+/** A figure as `toFixed(1)` prints it. */
+const printed = (value: number) => Number(value.toFixed(1));
+
+/**
+ * Rounds every part but the first, which takes whatever makes the sum match the total. Absences
+ * are the difference of the two sides' printed points, because both stand beside it.
+ */
+function withDisplay(parts: Array<Omit<MarginPart, "display">>, total: number, out: { home: number; away: number } | null): MarginPart[] {
+  const rest = parts.slice(1).map((part) => ({
+    ...part,
+    display: round1(part.key === "absences" && out ? printed(out.away) - printed(out.home) : part.points),
+  }));
   const first = parts[0];
   const used = rest.reduce((sum, part) => sum + part.display, 0);
   return [{ ...first, display: round1(round1(total) - used) }, ...rest];

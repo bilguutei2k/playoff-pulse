@@ -1,30 +1,34 @@
 "use client";
 
-import { useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { memo, useMemo, useState, type FocusEvent, type PointerEvent, type ReactNode } from "react";
 import {
-  RATINGS_DEFAULT,
   defaultDescending,
   parseRatingsQuery,
-  queryRatings,
   rankKey,
+  ratingsOrders,
   ratingsPlaces,
   serializeRatingsQuery,
   type RatingsFilter,
+  type RatingsQuery,
   type RatingsSortKey,
 } from "@/app/rankings/query";
-import { Hint } from "@/components/live/Hint";
-import { RatingAxis, RatingStrip } from "@/components/live/RatingStrip";
-import { RatingSparkline } from "@/components/live/RatingSparkline";
-import { SortHeader } from "@/components/live/SortHeader";
+import { Sparkline } from "@/components/charts/SmallBars";
+import { SiteLink } from "@/components/layout/SiteLink";
+import { RatingDots } from "@/components/live/RatingDots";
+import { SortButton } from "@/components/live/SortHeader";
 import { TeamLink } from "@/components/live/TeamLink";
 import { useQueryState } from "@/components/live/useQueryState";
-import { formatShortDay } from "@/lib/utils/dates";
+import { Tabs } from "@/components/ui/Tabs";
 import { formatChance } from "@/lib/utils/format";
+import { rankLines, rankPath, type RankLine } from "@/lib/view/charts/rank-lines";
 import { formatRating } from "@/lib/view/odds";
 import { formatEloChange } from "@/lib/view/rating-format";
 import type { RatingsRow, RatingsView } from "@/lib/view/ratings";
-import { CLASSIC_HINT, LEGEND, NOW_HINT, RATING_HINT, TITLE_HINT, change7Hint, narrowNote, phoneKey, seasonHint } from "@/lib/view/ratings-copy";
-import { formatRecord, teamColor } from "@/lib/view/teams";
+import { headTitle, linesLabel, rangeLabel, seasonHead, stripLabel } from "@/lib/view/ratings-copy";
+import { dotPlace, dotScale, listFigure, type DotScale } from "@/lib/view/ratings-list";
+import { formatRecord, teamColor, teamHref } from "@/lib/view/teams";
+
+type Spark = NonNullable<RatingsView["spark"]>;
 
 const FILTERS: Array<{ key: RatingsFilter; label: string }> = [
   { key: "League", label: "All 30" },
@@ -32,235 +36,381 @@ const FILTERS: Array<{ key: RatingsFilter; label: string }> = [
   { key: "West", label: "West" },
 ];
 
-const SORTED_BY: Record<RatingsSortKey, string> = {
-  rating: "rating",
-  team: "team name",
-  record: "record",
-  now: "rating now",
-  change7: "change in 7 days",
-  classic: "Classic Elo",
-  champion: "title odds",
+/** What the rows are in order of: in a sentence, in the list's pickers and over the list's figure. */
+const ORDERS: Record<RatingsSortKey, { sorted: string; label: string; head: string }> = {
+  rating: { sorted: "rating", label: "Full strength", head: "Rating" },
+  now: { sorted: "rating now", label: "Now", head: "Rating" },
+  lost: { sorted: "points lost to absences", label: "Lost to injuries", head: "Lost" },
+  change7: { sorted: "change in 7 days", label: "7 days", head: "7 days" },
+  record: { sorted: "record", label: "Record", head: "Record" },
+  classic: { sorted: "Classic Elo", label: "Classic Elo", head: "Classic" },
+  champion: { sorted: "title odds", label: "Title odds", head: "Title" },
+  team: { sorted: "team name", label: "Team name", head: "Rating" },
 };
 
-const rangeLabel = (elo: number, band: number) => `likely range ${elo - band} to ${elo + band}`;
-
-function stripLabel({ elo, band, eloNow }: RatingsRow): string {
-  return [
-    `Rating ${elo}`,
-    band === null ? null : rangeLabel(elo, band),
-    eloNow === null ? null : `now ${eloNow}`,
-  ]
-    .filter(Boolean)
-    .join(", ");
-}
-
-function sparkLabel(values: readonly number[], since: string): string {
-  return `Rating since ${formatShortDay(since)}: ${values[0]} then, ${values.at(-1)} now, high ${Math.max(...values)}, low ${Math.min(...values)}`;
-}
-
-/** Two figures in one cell: the number, then a smaller grey one in its own slot (under it on phones). */
-function Pair({ main, detail, className = "" }: { main: ReactNode; detail: ReactNode; className?: string }) {
+/** One team at full strength. On a wide window a row of the left-hand table; below 1024px the list's row, with its two dots. */
+const FullRow = memo(function FullRow({
+  row,
+  place,
+  on,
+  spark,
+  scale,
+  sortKey,
+  exact,
+}: {
+  row: RatingsRow;
+  place: number | null | undefined;
+  on: boolean;
+  spark: Spark | null;
+  scale: DotScale;
+  sortKey: RatingsSortKey;
+  exact: boolean;
+}) {
+  const color = teamColor(row.teamId);
+  const record = formatRecord(row.wins, row.losses);
+  const figure = listFigure(row, sortKey, exact);
+  const now = row.eloNow === null ? "–" : String(row.eloNow);
   return (
-    <span className={`rt-pair ${className}`}>
-      <span>{main}</span>
-      <span className="rt-detail">{detail}</span>
-    </span>
+    <tr role="row" className="rk-row" data-team={row.teamId} data-on={on ? "" : undefined}>
+      <td role="cell" className="rk-place">
+        {place ?? "–"}
+      </td>
+      <th role="rowheader" scope="row" className="rk-team">
+        <TeamLink teamId={row.teamId} strong logo={28} />
+        <span className="rk-under">{record}</span>
+      </th>
+      <td role="cell" className="rk-c-record">
+        {record}
+      </td>
+      <td role="cell" className="rk-c-dots">
+        <RatingDots elo={row.elo} eloNow={row.eloNow} band={row.band} scale={scale} color={color} label={stripLabel(row)} />
+      </td>
+      <td role="cell" className="rk-c-now">
+        {now}
+        <small>{row.cost === null ? null : formatEloChange(row.cost)}</small>
+      </td>
+      <td role="cell" className="rk-c-spark">
+        {spark && row.spark ? <Sparkline values={row.spark} shares={spark.x} span={spark.span} color={color} /> : null}
+      </td>
+      <td role="cell" className="rk-c-week">
+        {row.change7 === null ? "–" : formatEloChange(row.change7)}
+      </td>
+      <td role="cell" className="rk-c-classic">
+        {row.classic ? row.classic.elo : null}
+      </td>
+      <td role="cell" className="rk-c-title">
+        {formatChance(row.champion, { exact })}
+      </td>
+      <td role="cell" className="rk-c-rating">
+        <b>{row.elo}</b>
+        <small>{formatRating(row.points)}</small>
+        {row.band === null ? null : <span className="sr-only">, {rangeLabel(row.elo, row.band)}</span>}
+      </td>
+      <td role="cell" className="rk-c-figure">
+        <b>{figure.main}</b>
+        <small>{figure.detail}</small>
+      </td>
+    </tr>
   );
-}
+});
 
-function Legend({ view }: { view: RatingsView }) {
+/** The same team with the players now out taken off. Its link repeats the one at the left, so the keyboard passes it by. */
+const NowRow = memo(function NowRow({ row, on, exact }: { row: RatingsRow; on: boolean; exact: boolean }) {
   return (
-    <p aria-hidden className="rt-legend">
-      <span>
-        <i className="rt-key-full" />
-        {LEGEND.full}
-      </span>
-      {view.modeled ? (
-        <span>
-          <i className="rt-key-now" />
-          <span>
-            {LEGEND.now}
-            <span className="max-sm:hidden">{LEGEND.nowDetail}</span>
-          </span>
-        </span>
+    <tr role="row" className="rk-row" data-team={row.teamId} data-on={on ? "" : undefined}>
+      <td role="cell" className="rk-c-rating">
+        <b>{row.eloNow ?? "–"}</b>
+      </td>
+      <th role="rowheader" scope="row" className="rk-team">
+        <SiteLink href={teamHref(row.teamId)} tabIndex={-1} className="rk-cover">
+          <TeamLink teamId={row.teamId} strong logo={28} link={false} />
+        </SiteLink>
+      </th>
+      <td role="cell" className="rk-c-lost">
+        {row.cost === null ? "–" : formatEloChange(row.cost)}
+      </td>
+      <td role="cell" className="rk-c-title">
+        {formatChance(row.champion, { exact })}
+      </td>
+    </tr>
+  );
+});
+
+/** The lines between the two orders, on a white casing so that a line over another reads as one. The team pointed at is drawn once more, on top. */
+const Lines = memo(function Lines({
+  lines,
+  count,
+  label,
+  followed,
+}: {
+  lines: readonly RankLine[];
+  count: number;
+  /** The picture in words; empty when the lines only lead the eye from a row to itself. */
+  label: string;
+  followed: string | null;
+}) {
+  const on = lines.find(({ id }) => id === followed);
+  return (
+    <svg className="rk-lines" viewBox={`0 0 100 ${count}`} preserveAspectRatio="none" style={{ height: `calc(var(--rk-row) * ${count})` }} {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}>
+      {lines.map(({ id, path, lit, core }) => (
+        <g key={id} data-team={id} data-lit={lit ? "" : undefined} data-core={core ? "" : undefined}>
+          <path className="rk-casing" d={path} />
+          <path className="rk-line" d={path} style={lit ? { stroke: teamColor(id) } : undefined} />
+          {core ? <path className="rk-core" d={path} /> : null}
+        </g>
+      ))}
+      {on ? (
+        <g data-team={on.id} className="rk-followed">
+          <path className="rk-casing" d={on.path} />
+          <path className="rk-line" d={on.path} style={{ stroke: teamColor(on.id) }} />
+        </g>
       ) : null}
-      {view.band ? (
-        <span>
-          <i className="rt-key-range" />
-          {LEGEND.range}
-        </span>
-      ) : null}
-    </p>
+    </svg>
+  );
+});
+
+function Chevron() {
+  return (
+    <svg width="11" height="7" viewBox="0 0 22 14" aria-hidden="true">
+      <path d="M2 2L11 11L20 2" fill="none" stroke="currentColor" strokeWidth="4" />
+    </svg>
   );
 }
 
 /**
- * The 30 ratings on one axis. Filter and sort live in the URL (src/app/rankings/query.ts);
- * the server renders the default, so the first paint and hydration agree.
+ * Every team twice: in order of its rating at full strength, and in order of what the players
+ * now out leave, with lines between. Pointing at a team anywhere, or reaching it with the
+ * keyboard, follows it. Sorting by any other column puts both sides in that one order, row
+ * beside row, and the lines lie flat: they never join two orders the page does not name.
  *
- * Below 768 px each team is two rows: its figures, then its strip across the full width.
- * The strip row repeats numbers already read, so assistive technology skips it.
+ * Below 1024px one list stands for both: a team's two dots on one scale, and one figure, the
+ * one the list is in order of. The filter and the sort live in the URL (rankings/query.ts); the
+ * page reads the same query on the server, so the first paint and hydration agree.
  */
-export function RatingsTable({ view, exact }: { view: RatingsView; /** Past the regular season, 0% and 100% are facts. */ exact: boolean }) {
-  const [query, setQuery] = useQueryState(RATINGS_DEFAULT, parseRatingsQuery, serializeRatingsQuery);
+export function RatingsTable({
+  view,
+  start,
+  exact,
+}: {
+  view: Pick<RatingsView, "rows" | "modeled" | "classicShown" | "change7Since" | "spark">;
+  /** The query the page was asked for. */
+  start: RatingsQuery;
+  /** Past the regular season, 0% and 100% are facts. */
+  exact: boolean;
+}) {
+  const [query, setQuery] = useQueryState(start, parseRatingsQuery, serializeRatingsQuery);
+  const [pointed, setPointed] = useState<string | null>(null);
+  const { rows, modeled, classicShown, change7Since, spark } = view;
   const { view: filter, sort } = query;
-  const id = useId();
-  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
-  const { rows, modeled, classicShown, axis, spark } = view;
 
-  const shown = useMemo(() => queryRatings(rows, query), [rows, query]);
+  const { left, right, apart } = useMemo(() => ratingsOrders(rows, query), [rows, query]);
   // The # column follows the sort: a team's place among all 30 in the sorted column.
   const rankedBy = rankKey(rows, sort.key);
   const places = useMemo(() => ratingsPlaces(rows, rankedBy), [rows, rankedBy]);
+  const scale = useMemo(() => dotScale(rows), [rows]);
+  const lines = useMemo(
+    () => (apart ? rankLines(left.map(({ teamId }) => teamId), right.map(({ teamId }) => teamId), teamColor) : left.map(({ teamId }, at) => ({ id: teamId, from: at, to: at, path: rankPath(at, at), lit: false, core: false }))),
+    [left, right, apart],
+  );
+  const picture = useMemo(() => {
+    if (!apart) return "";
+    const most = [...lines].reverse().slice(0, 3).filter(({ lit }) => lit);
+    return linesLabel(most.map(({ id, from, to }) => ({ teamId: id, from: from + 1, to: to + 1 })));
+  }, [lines, apart]);
+  const followed = pointed !== null && left.some(({ teamId }) => teamId === pointed) ? pointed : null;
 
-  const setFilter = (next: RatingsFilter) => setQuery({ ...query, view: next }, "replace");
-  const sortBy = (key: RatingsSortKey) =>
-    setQuery(
-      { ...query, sort: sort.key === key ? { key, descending: !sort.descending } : { key, descending: defaultDescending(key) } },
-      "replace",
-    );
+  const go = (next: Partial<RatingsQuery>) => setQuery({ ...query, ...next }, "replace");
+  const orderBy = (key: RatingsSortKey) => go({ sort: { key, descending: defaultDescending(key) } });
+  const sortBy = (key: RatingsSortKey) => (sort.key === key ? go({ sort: { key, descending: !sort.descending } }) : orderBy(key));
+  const href = (next: Partial<RatingsQuery>) => `/rankings${serializeRatingsQuery({ ...query, ...next })}`;
 
-  // Tabs: one tab stop, arrows move and select (WAI-ARIA tabs with automatic activation).
-  const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    const last = FILTERS.length - 1;
-    const steps: Record<string, number> = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last };
-    const next = steps[event.key];
-    if (next === undefined) return;
-    event.preventDefault();
-    setFilter(FILTERS[next].key);
-    tabs.current[next]?.focus();
+  // One set of listeners for both tables and the lines: a row or a line names its team.
+  const teamAt = (target: EventTarget) => (target as Element).closest("[data-team]")?.getAttribute("data-team") ?? null;
+  const onPointerOver = (event: PointerEvent<HTMLDivElement>) => {
+    const onLines = (event.target as Element).closest(".rk-lines") !== null;
+    // A finger on a row is a press on its link or a scroll; on the picture it points.
+    if (event.pointerType === "touch" && !onLines) return;
+    const team = teamAt(event.target);
+    if (team) setPointed(team);
+    else if (event.pointerType === "touch" || (event.target as Element).closest("thead, .rk-mid-head")) setPointed(null);
+  };
+  const onPointerLeave = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== "touch") setPointed(null);
+  };
+  const onFocus = (event: FocusEvent<HTMLDivElement>) => setPointed(teamAt(event.target));
+  const onBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.contains(event.relatedTarget)) setPointed(null);
   };
 
-  const header = (key: RatingsSortKey, label: ReactNode, options: { hint?: ReactNode; hintLabel?: string; title?: string; align?: "left" | "right"; className?: string } = {}) => (
-    <SortHeader
-      label={label}
-      active={sort.key === key}
-      descending={sort.descending}
-      onSort={() => sortBy(key)}
-      align={options.align ?? "right"}
-      title={options.title}
-      hint={options.hint}
-      hintLabel={options.hintLabel}
-      className={options.className}
-    />
+  const head = (key: RatingsSortKey, label: ReactNode, className: string, active = sort.key === key) => (
+    <th role="columnheader" scope="col" className={className} aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"}>
+      <SortButton label={label} active={active} descending={sort.descending} onSort={() => sortBy(key)} title={headTitle(key, change7Since)} />
+    </th>
   );
+  const whose = filter === "League" ? "all 30 teams" : `${filter}ern Conference`;
+  const others = (["lost", "change7", "record", "classic", "champion", "team"] as const).filter(
+    (key) => (key !== "lost" || modeled) && (key !== "classic" || classicShown),
+  );
+  const other = others.find((key) => key === sort.key);
 
   return (
-    <div>
-      <div className="rt-controls">
-        <div role="tablist" aria-label="Conference" className="flex gap-6 text-[15px]">
-          {FILTERS.map(({ key, label }, index) => (
-            <button
-              key={key}
-              ref={(element) => {
-                tabs.current[index] = element;
-              }}
-              type="button"
-              role="tab"
-              id={`${id}-${key}`}
-              aria-selected={filter === key}
-              aria-controls={`${id}-panel`}
-              tabIndex={filter === key ? 0 : -1}
-              onClick={() => setFilter(key)}
-              onKeyDown={(event) => onTabKey(event, index)}
-              className={`inline-flex h-11 items-center decoration-2 underline-offset-8 ${
-                filter === key ? "font-bold text-ink underline" : "text-ink-2 hover:text-ink"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        <Legend view={view} />
+    <div className={modeled ? "rk" : "rk rk-alone"}>
+      <div className="rk-heads">
+        <h3>Full strength</h3>
+        <Tabs label="Conference" items={FILTERS.map(({ key, label }) => ({ key, label, href: href({ view: key }) }))} current={filter} onSelect={(key) => go({ view: key })} />
+        {modeled ? (
+          <h3>
+            Now <span>after injuries</span>
+          </h3>
+        ) : null}
       </div>
-      <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${filter}`}>
-        <table className="tb ratings-table">
-          <caption className="sr-only">
-            Team ratings, {filter === "League" ? "all 30 teams" : `${filter}ern Conference`}, sorted by {SORTED_BY[sort.key]}. Column headings sort the
-            table.
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col" className="rt-rank">
+
+      <div className="rk-controls">
+        <nav aria-label="Order by" className="v-tabs">
+          {(modeled ? (["rating", "now"] as const) : (["rating"] as const)).map((key) => (
+            <SiteLink
+              key={key}
+              href={href({ sort: { key, descending: true } })}
+              replace
+              scroll={false}
+              className="v-tab rk-tab"
+              data-label={ORDERS[key].label}
+              aria-current={sort.key === key ? "true" : undefined}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                orderBy(key);
+              }}
+            >
+              <span>
+                <i aria-hidden className={key === "rating" ? "rk-ring" : "rk-dot"} />
+                {ORDERS[key].label}
+              </span>
+            </SiteLink>
+          ))}
+          <label className="v-tab v-pick rk-pick" aria-current={other ? "true" : undefined}>
+            <span aria-hidden>
+              {other === "team" ? "Team" : other ? ORDERS[other].head : "More"}
+              <Chevron />
+            </span>
+            <select aria-label="Order by another number" value={other ?? ""} onChange={(event) => orderBy(event.target.value as RatingsSortKey)}>
+              <option value="" disabled>
+                Order by
+              </option>
+              {others.map((key) => (
+                <option key={key} value={key}>
+                  {ORDERS[key].label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </nav>
+        <label className="v-tab v-pick rk-pick rk-pick-end">
+          <span aria-hidden>
+            {FILTERS.find(({ key }) => key === filter)!.label}
+            <Chevron />
+          </span>
+          <select aria-label="Conference" value={filter} onChange={(event) => go({ view: event.target.value as RatingsFilter })}>
+            {FILTERS.map(({ key, label }) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div
+        className="rk-pair"
+        data-follow={followed ? "" : undefined}
+        data-sort={sort.key}
+        onPointerOver={onPointerOver}
+        onPointerLeave={onPointerLeave}
+        onFocus={onFocus}
+        onBlur={onBlur}
+      >
+        <table role="table" className="rk-table rk-full" aria-label={`Team ratings at full strength, ${whose}, in order of ${ORDERS[sort.key].sorted}. Column headings sort the table.`}>
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="rk-place">
                 <span aria-hidden>#</span>
-                <span className="sr-only">Rank by {SORTED_BY[rankedBy]}</span>
+                <span className="sr-only">Place by {ORDERS[rankedBy].sorted}</span>
               </th>
-              {header("team", "Team", { align: "left", title: "Sort by team name" })}
-              {header("record", "Record", { className: "rt-xl" })}
-              {header("rating", "Rating", { hint: RATING_HINT })}
-              <th scope="col" className="rt-strip rt-md">
-                <span className="sr-only">Rating, likely range and rating now, on one scale</span>
-                <RatingAxis axis={axis} />
+              {head("team", "Team", "rk-team")}
+              {head("record", "Record", "rk-c-record")}
+              <th role="columnheader" scope="col" className="rk-c-dots">
+                <span className="sr-only">Full strength and now on one scale</span>
+                <span aria-hidden className="rk-average" style={{ left: `${dotPlace(1500, scale)}%` }}>
+                  1500
+                </span>
               </th>
-              {modeled ? header("now", "Now", { hint: NOW_HINT, className: "rt-now" }) : null}
-              {header("change7", "7 days", { hint: change7Hint(view.change7Since) })}
-              {spark ? (
-                <th scope="col" className="rt-season">
-                  Season
-                  <Hint label="Season">{seasonHint(spark.since)}</Hint>
-                </th>
-              ) : null}
-              {classicShown ? header("classic", "Classic Elo", { hint: CLASSIC_HINT, className: "rt-lg rt-classic" }) : null}
-              {header("champion", "Title", { title: TITLE_HINT, className: "rt-lg" })}
-            </tr>
-            <tr aria-hidden className="rt-narrow rt-axis-row">
-              <td />
-              <td colSpan={modeled ? 4 : 3}>
-                <RatingAxis axis={axis} />
-              </td>
+              {head("now", "Now", "rk-c-now")}
+              <th role="columnheader" scope="col" className="rk-c-spark">
+                {spark ? seasonHead(spark.since) : null}
+              </th>
+              {head("change7", "7 days", "rk-c-week")}
+              {classicShown ? head("classic", "Classic", "rk-c-classic") : <th role="columnheader" scope="col" className="rk-c-classic" />}
+              {head("champion", "Title", "rk-c-title")}
+              {head("rating", "Rating", "rk-c-rating")}
+              <th role="columnheader" scope="col" className="rk-c-figure" aria-sort={sort.descending ? "descending" : "ascending"}>
+                <SortButton
+                  label={ORDERS[sort.key].head}
+                  active
+                  descending={sort.descending}
+                  onSort={() => go({ sort: { ...sort, descending: !sort.descending } })}
+                  title="Turn the order around"
+                />
+              </th>
             </tr>
           </thead>
-          {shown.map((row) => {
-            const color = teamColor(row.teamId);
-            const marks = { elo: row.elo, band: row.band, eloNow: row.eloNow, axis, color };
-            return (
-              // One body per team: its two rows on a phone are one group.
-              <tbody key={row.teamId}>
-                <tr>
-                  <td className="rt-rank nm">{places.get(row.teamId) ?? "–"}</td>
-                  <th scope="row" className="rt-team">
-                    <TeamLink teamId={row.teamId} form={{ base: "short", xl: "full" }} logo={24} className="font-bold" />
-                    <span className="num rt-detail rt-record">{formatRecord(row.wins, row.losses)}</span>
-                  </th>
-                  <td className="nm rt-xl">{formatRecord(row.wins, row.losses)}</td>
-                  <td className="nm">
-                    <Pair main={row.elo} detail={formatRating(row.points)} className="rt-rating" />
-                    {/* On phones the strip that says this is skipped (its own row below). */}
-                    {row.band === null ? null : <span className="sr-only md:hidden">, {rangeLabel(row.elo, row.band)}</span>}
-                  </td>
-                  <td className="rt-strip rt-md">
-                    <RatingStrip {...marks} label={stripLabel(row)} />
-                  </td>
-                  {modeled ? (
-                    <td className="nm">{row.eloNow === null ? "–" : <Pair main={row.eloNow} detail={formatEloChange(row.cost!)} />}</td>
-                  ) : null}
-                  <td className={`nm ${row.change7 ? "" : "rt-quiet"}`}>{row.change7 === null ? "–" : formatEloChange(row.change7)}</td>
-                  {spark ? (
-                    <td className="rt-season">
-                      {row.spark ? (
-                        <RatingSparkline values={row.spark} x={spark.x} span={spark.span} color={color} label={sparkLabel(row.spark, spark.since)} />
-                      ) : null}
-                    </td>
-                  ) : null}
-                  {classicShown ? (
-                    <td className="nm rt-lg rt-classic">{row.classic ? <Pair main={row.classic.elo} detail={`#${row.classic.rank}`} /> : "–"}</td>
-                  ) : null}
-                  <td className={`nm rt-lg ${row.champion < 0.005 ? "rt-quiet" : ""}`}>{formatChance(row.champion, { exact })}</td>
-                </tr>
-                <tr aria-hidden className="rt-narrow rt-strip-row">
-                  <td />
-                  <td colSpan={modeled ? 4 : 3}>
-                    <RatingStrip {...marks} />
-                  </td>
-                </tr>
-              </tbody>
-            );
-          })}
+          <tbody role="rowgroup">
+            {left.map((row) => (
+              <FullRow
+                key={row.teamId}
+                row={row}
+                place={places.get(row.teamId)}
+                on={row.teamId === followed}
+                spark={spark}
+                scale={scale}
+                sortKey={sort.key}
+                exact={exact}
+              />
+            ))}
+          </tbody>
         </table>
+
+        {modeled ? (
+          <>
+            <div className="rk-mid">
+              <div className="rk-mid-head">
+                {apart ? null : (
+                  <button type="button" onClick={() => orderBy("rating")}>
+                    Back to both orders
+                  </button>
+                )}
+              </div>
+              <Lines lines={lines} count={left.length} label={picture} followed={followed} />
+            </div>
+            <table role="table" className="rk-table rk-now" aria-label={`Team ratings now, after injuries, ${whose}, in order of ${apart ? ORDERS.now.sorted : ORDERS[sort.key].sorted}.`}>
+              <thead role="rowgroup">
+                <tr role="row">
+                  {head("now", "Rating", "rk-c-rating", sort.key === "now" || apart)}
+                  <th role="columnheader" scope="col" className="rk-team">
+                    Team
+                  </th>
+                  {head("lost", "Lost", "rk-c-lost")}
+                  {head("champion", "Title", "rk-c-title")}
+                </tr>
+              </thead>
+              <tbody role="rowgroup">
+                {right.map((row) => (
+                  <NowRow key={row.teamId} row={row} on={row.teamId === followed} exact={exact} />
+                ))}
+              </tbody>
+            </table>
+          </>
+        ) : null}
       </div>
-      <p className="mt-3.5 text-13 text-ink-2 lg:hidden">
-        <span className="md:hidden">{phoneKey(view)}</span> {narrowNote(view)}
-      </p>
     </div>
   );
 }

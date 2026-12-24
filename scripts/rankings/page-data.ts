@@ -121,7 +121,7 @@ const ROUND_LABELS: Record<string, string> = { "first-round": "First round", "co
 
 /** Sources named on the page, from /Users/bilguutei/dev/548-top20/dec12/external/manifest.json (the 12 December rebuild's outside data) and the in-house data. */
 const SOURCES: PageData["sources"] = [
-  { name: "548's own box scores and lineups", what: "Box lines, stints, on/off, team results, availability and the 548 score, from ESPN's public game summaries", url: "/how-it-works#score" },
+  { name: "548's own box scores and lineups", what: "Box lines, stints, on/off, team results, availability and the 548 score, from ESPN's public game summaries", url: "/how-it-works/method#score" },
   { name: "Basketball Reference", what: "BPM, advanced, per-100, play-by-play and shooting tables 2023-24 to 2026-27, playoff tables and series, awards voting 2025 and 2026", url: "https://www.basketball-reference.com/" },
   { name: "Dunks & Threes", what: "EPM (expected, today and by season)", url: "https://dunksandthrees.com/epm" },
   { name: "nbarapm.com", what: "No-prior time-decay RAPM, LEBRON, DARKO DPM", url: "https://www.nbarapm.com/" },

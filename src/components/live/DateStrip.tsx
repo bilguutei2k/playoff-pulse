@@ -1,62 +1,57 @@
-import { SiteLink } from "@/components/layout/SiteLink";
 import { DateJump } from "@/components/live/DateJump";
+import { WeekStrip } from "@/components/ui/WeekStrip";
+import { getDaySeals, getLiveState, getSeasonGames } from "@/lib/live-data/published";
+import { sealsByGame } from "@/lib/season/live-state";
+import { displayedSeal } from "@/lib/season/slate";
+import type { DayGame } from "@/lib/view/day";
+import type { SeasonGame } from "@/lib/season/types";
 import { addDays } from "@/lib/season/dates";
-import { formatShortDay, formatWeekday } from "@/lib/utils/dates";
 import { dayHref } from "@/lib/view/day-nav";
+import { mergeSeals } from "@/lib/view/seals";
+import { weekStart, weekStrip } from "@/lib/view/week-strip";
 
 export { dayHref };
 
+/** The time of this response, for what to call today. */
+const renderTime = () => new Date().toISOString();
+
 /**
- * The days row under the masthead: seven ET days around the one shown (five below
- * 1024 px, and on a phone by weekday), each with its game count ("6 games", under the
- * date from 768 px). Selecting an edge day recentres it. At the right, "Today" whenever
- * another day is shown, and a date control for any day of the stored season, so a day
- * two weeks back is one action away.
+ * The week strip on the day pages, loaded: seven days with a mark for each game, from the games
+ * store and each finished day's seals. `games` are the shown day's own, fresher than the store
+ * while they are being played, so tonight's marks fill in as the finals do.
+ *
+ *   <DateStrip selected={view.etDate} today={view.todayEtDate} games={view.games} />
  */
-export function DateStrip({
+export async function DateStrip({
   selected,
   today,
-  counts,
-  first,
-  last,
+  games: shown = [],
 }: {
   selected: string;
   today: string;
-  counts: Record<string, number>;
-  first: string;
-  last: string;
+  games?: ReadonlyArray<Pick<SeasonGame, "id" | "etDate" | "tipUtc" | "status" | "homeScore" | "awayScore"> & Pick<DayGame, "finalSealUnknown">>;
 }) {
-  const days = [-3, -2, -1, 0, 1, 2, 3]
-    .map((offset) => ({ day: addDays(selected, offset), offset }))
-    .filter(({ day }) => day >= first && day <= last);
+  const start = weekStart(selected, today);
+  const week = Array.from({ length: 7 }, (_, index) => addDays(start, index));
+  const [state, season] = await Promise.all([getLiveState(), getSeasonGames()]);
+  const fresh = new Map(shown.map((game) => [game.id, game]));
+  const games = season.filter((game) => week.includes(game.etDate)).map((game) => fresh.get(game.id) ?? game);
+  // Only days with a final to judge read their seals: at most the past days of one week.
+  const judged = week.filter((day) => games.some((game) => game.etDate === day && game.status === "final"));
+  const seals = mergeSeals(state.seals, sealsByGame((await Promise.all(judged.map((day) => getDaySeals(day)))).flat(), week[0], week[6]));
+  const sealed: Record<string, number> = {};
+  for (const game of games) {
+    const seal = displayedSeal(seals[game.id], state);
+    // A copy older than the tip may lack the seal that is scored: no mark for or against it.
+    if (seal && !fresh.get(game.id)?.finalSealUnknown) sealed[game.id] = seal.homeWinProbability;
+  }
+  const dates = season.flatMap((game) => (game.status === "canceled" ? [] : [game.etDate])).sort();
+  const first = dates[0] ?? selected;
+  const last = dates.at(-1) ?? selected;
   return (
-    <nav aria-label="Game days" className="border-b border-line">
-      <div className="pp-container flex h-12 items-center gap-4 md:gap-8">
-        <ol className="no-scrollbar flex min-w-0 flex-1 items-center gap-[22px] overflow-x-auto whitespace-nowrap text-[14px] text-ink-2 md:gap-[30px]">
-          {days.map(({ day, offset }) => {
-            const count = counts[day] ?? 0;
-            const active = day === selected;
-            const label = `${formatWeekday(day)} ${formatShortDay(day)}`;
-            return (
-              <li key={day} className={Math.abs(offset) === 3 ? "hidden lg:block" : ""}>
-                <SiteLink
-                  href={dayHref(day, today)}
-                  aria-current={active ? "date" : undefined}
-                  aria-label={`${day === today ? "Today, " : ""}${label}: ${count === 0 ? "no games" : `${count} ${count === 1 ? "game" : "games"}`}`}
-                  className={`group inline-flex h-11 items-center hover:text-ink md:flex-col md:items-start md:justify-center md:leading-[1.15] ${active ? "font-bold text-ink" : ""}`}
-                >
-                  <span className="md:hidden">{day === today ? "Today" : formatWeekday(day)}</span>
-                  <span className="hidden group-hover:underline group-hover:underline-offset-4 md:inline">{label}</span>
-                  <span className="hidden text-[12px] font-normal text-ink-2 md:inline">
-                    {count === 0 ? "No games" : `${count} ${count === 1 ? "game" : "games"}`}
-                  </span>
-                </SiteLink>
-              </li>
-            );
-          })}
-        </ol>
-        <DateJump selected={selected} today={today} first={first} last={last} />
-      </div>
-    </nav>
+    <WeekStrip
+      week={weekStrip({ selected, today, nowIso: renderTime(), games, sealed, first, last })}
+      jump={<DateJump selected={selected} today={today} first={first} last={last} />}
+    />
   );
 }

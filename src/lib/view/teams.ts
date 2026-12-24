@@ -59,9 +59,12 @@ export function teamColor(id: string): string {
   return teamDisplayColor(id, PANEL_COLOR);
 }
 
-/** Colors for the two halves of one bar, distinct from each other, visible on panels. */
+/**
+ * The colors two teams wear in one game's marks, in the order given: never confused with each
+ * other, the same whoever is at home. For fills with a number beside them, not for thin lines.
+ */
 export function pairColors(firstId: string, secondId: string): [string, string] {
-  return teamPairColors(firstId, secondId, PANEL_COLOR);
+  return teamPairColors(firstId, secondId);
 }
 
 /** 1 is the highest published rating. Ties share the better rank. */

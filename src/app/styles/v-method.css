@@ -1,0 +1,650 @@
+/*
+ * v-method.css: /how-it-works, /how-it-works/method and /about, as drawn in v13. Class prefix:
+ * .hw-. Tokens from base.css, shared parts from v-parts.css; nothing here restyles a v- class
+ * outside its own .hw- box.
+ */
+
+@layer components {
+  /* ---- The sum: two teams, the steps, the hill -------------------------------------------- */
+
+  .hw-calc {
+    margin-top: 22px;
+  }
+
+  .hw-steps {
+    margin-top: 24px;
+  }
+
+  /* On a phone a step's words stand over its bar, the switch at the right edge. */
+  .hw-step {
+    height: 26px;
+  }
+
+  .hw-step .v-switch {
+    flex-direction: row-reverse;
+    gap: 12px;
+    justify-content: space-between;
+    margin-top: -9px;
+    text-align: left;
+    width: 100%;
+  }
+
+  .hw-step .v-switch > i {
+    transform: scale(0.88);
+    transform-origin: right;
+  }
+
+  .hw-step-words {
+    display: block;
+    font-size: 15px;
+    line-height: 24px;
+    white-space: nowrap;
+  }
+
+  .hw-step-words > b {
+    font-weight: 800;
+  }
+
+  .hw-step-words > span {
+    color: var(--color-ink-2);
+    font-size: 12.5px;
+    font-weight: 400;
+    margin-left: 5px;
+  }
+
+  .hw-wide {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .hw-calc {
+      margin-top: 36px;
+    }
+
+    .hw-steps {
+      margin-top: 48px;
+    }
+
+    /* From here the words stand beside the bar, the switch before them. */
+    .hw-step {
+      align-items: center;
+      display: flex;
+      height: 52px;
+      padding-left: 52px;
+    }
+
+    .hw-step .v-switch {
+      flex-direction: row;
+      gap: 14px;
+      margin: 0 0 0 -52px;
+      width: auto;
+    }
+
+    .hw-step .v-switch > i {
+      transform: none;
+    }
+
+    .hw-step-words {
+      font-size: var(--fs-figure);
+      line-height: 1.25;
+    }
+
+    .hw-step-words > span {
+      display: block;
+      font-size: var(--fs-note);
+      margin-left: 0;
+    }
+
+    .hw-wide {
+      display: inline;
+    }
+
+    /* The note under the hill stands in the gap before the next section, not on top of it. */
+    .hw-calc-note + .v-sec {
+      margin-top: calc(var(--sec) - 31px);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hw-steps {
+      margin-top: 56px;
+    }
+  }
+
+  /* ---- Then it is sealed: five stops on a line --------------------------------------------- */
+
+  .hw-line-long {
+    display: none;
+  }
+
+  .hw-line > li {
+    padding: 0 0 24px 45px;
+    position: relative;
+  }
+
+  .hw-line > li:last-child {
+    padding-bottom: 0;
+  }
+
+  /* From the middle of one square to the middle of the next. */
+  .hw-line > li:not(:last-child)::before {
+    background: var(--color-ink);
+    bottom: -12px;
+    content: "";
+    left: 7px;
+    position: absolute;
+    top: 12px;
+    width: 4px;
+  }
+
+  .hw-line-rail > i {
+    background: var(--color-page);
+    border: 4px solid var(--color-ink);
+    height: 19px;
+    left: -0.5px;
+    position: absolute;
+    top: 3px;
+    width: 19px;
+  }
+
+  [data-counts] > .hw-line-rail > i {
+    background: var(--color-ink);
+  }
+
+  .hw-line-field {
+    display: block;
+    height: 44px;
+    margin: 6px 0 8px;
+  }
+
+  .hw-line-head {
+    font-size: 21px;
+    font-weight: 800;
+    line-height: 25px;
+  }
+
+  .hw-line-head .v-tile {
+    font-size: 23px;
+    height: 40px;
+    padding-inline: 13px;
+  }
+
+  .hw-line-when {
+    font-size: 15px;
+    font-weight: 700;
+    margin-top: 6px;
+  }
+
+  .hw-line-note {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 1.4;
+    margin-top: 2px;
+    max-width: 36em;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 640px) {
+    .hw-line-long {
+      display: inline;
+    }
+
+    .hw-line-short {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hw-line {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.2fr 1.25fr 0.95fr;
+      margin-top: 6px;
+    }
+
+    .hw-line > li {
+      padding: 0;
+      position: static;
+    }
+
+    .hw-line > li:not(:last-child)::before {
+      content: none;
+    }
+
+    .hw-line-head {
+      align-items: flex-end;
+      display: flex;
+      font-size: 20px;
+      height: 52px;
+      line-height: 1.07;
+      white-space: nowrap;
+    }
+
+    .hw-line-head .v-tile {
+      font-size: 28px;
+      height: 48px;
+      margin-bottom: -8.4px;
+    }
+
+    /* The rail: 56px for the field, 14 above and below, the line across its middle. */
+    .hw-line-rail {
+      height: 56px;
+      margin-block: 14px;
+      position: relative;
+    }
+
+    .hw-line-rail::before {
+      background: var(--color-ink);
+      content: "";
+      height: 4px;
+      left: 0;
+      position: absolute;
+      right: 0;
+      top: 26px;
+    }
+
+    .hw-line > li:last-child .hw-line-rail::before {
+      right: auto;
+      width: 19px;
+    }
+
+    .hw-line-rail > i {
+      left: 0;
+      top: 18px;
+    }
+
+    .hw-line-field {
+      height: 56px;
+      left: 19px;
+      margin: 0;
+      position: absolute;
+      top: 0;
+      width: calc(100% - 17.5px);
+    }
+
+    .hw-line-when {
+      margin-top: 0;
+    }
+
+    .hw-line-note {
+      padding-right: 28px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .hw-line {
+      grid-template-columns: 1fr 1fr 1.35fr 1fr 1fr;
+    }
+
+    .hw-line-head {
+      font-size: 26px;
+    }
+  }
+
+  .hw-words {
+    max-width: 640px;
+    text-wrap: pretty;
+  }
+
+  /* ---- A bold word and what it means, one under the other ----------------------------------- */
+
+  .hw-rows > div {
+    display: grid;
+    grid-template-columns: 128px minmax(0, 1fr);
+    padding: 8px 0;
+  }
+
+  .hw-rows dt {
+    font-weight: 700;
+  }
+
+  .hw-rows dd {
+    color: var(--color-ink-2);
+    text-wrap: pretty;
+  }
+
+  .hw-cannot > li {
+    padding: 8px 0;
+  }
+
+  @media (max-width: 639px) {
+    .hw-rows {
+      font-size: 14px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .hw-rows > div {
+      grid-template-columns: 156px minmax(0, 1fr);
+    }
+  }
+
+  /* Two figures, close together instead of across the column. */
+  .hw-tested .v-figs {
+    gap: 0 36px;
+    grid-template-columns: auto auto;
+    justify-content: start;
+  }
+
+  @media (min-width: 640px) {
+    .hw-tested .v-figs {
+      column-gap: 48px;
+    }
+  }
+
+  /* ---- The full method: a contents list and the text ----------------------------------------- */
+
+  .hw-method {
+    margin-top: 26px;
+  }
+
+  .hw-sec {
+    margin-top: 56px;
+    position: relative;
+  }
+
+  /* An older name for a section: a link to it lands at the section's top. */
+  .hw-anchor {
+    position: absolute;
+    top: 0;
+  }
+
+  /* 65 to 75 characters a line; tables take the whole column. */
+  .hw-prose {
+    display: grid;
+    font-size: 16px;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+    line-height: 1.6;
+  }
+
+  .hw-prose > :is(p, ul, dl) {
+    max-width: 584px;
+    text-wrap: pretty;
+  }
+
+  .hw-prose strong {
+    font-weight: 700;
+  }
+
+  .hw-prose > ul {
+    display: grid;
+    gap: 12px;
+  }
+
+  .hw-prose > ul > li {
+    padding-left: 22px;
+    position: relative;
+  }
+
+  .hw-prose > ul > li::before {
+    background: var(--color-ink);
+    content: "";
+    height: 6px;
+    left: 0;
+    position: absolute;
+    top: 10px;
+    width: 6px;
+  }
+
+  .hw-prose > .hw-lead {
+    font-weight: 700;
+  }
+
+  .hw-prose > .hw-small {
+    color: var(--color-ink-2);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .hw-table {
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .hw-table :is(td, tbody th) {
+    vertical-align: baseline;
+  }
+
+  .hw-table th:first-child {
+    text-align: left;
+  }
+
+  /* Heads wrap, and so do words on a phone, so that a table fits its column instead of scrolling. */
+  .hw-table thead th {
+    white-space: normal;
+  }
+
+  .hw-table td.v-left {
+    height: auto;
+    padding-block: 9px;
+    white-space: normal;
+  }
+
+  .hw-table .v-left:not(:first-child) {
+    padding-left: 20px;
+  }
+
+  @media (max-width: 639px) {
+    .hw-table tbody th {
+      height: auto;
+      padding-block: 9px;
+      white-space: normal;
+    }
+
+    .hw-table .v-left:not(:first-child) {
+      padding-left: 12px;
+    }
+  }
+
+  /* A date and its time break between the two, never inside them. */
+  .hw-table-when {
+    display: inline-block;
+    font-variant-numeric: normal;
+    white-space: nowrap;
+  }
+
+  .hw-prose > dl {
+    display: grid;
+    gap: 18px;
+  }
+
+  .hw-prose dt {
+    font-weight: 700;
+  }
+
+  /* The contents, below 1024px: a bar that stays at the window's top and opens the list. */
+  .hw-bar {
+    background: var(--color-page);
+    border-block: 1px solid var(--color-ink);
+    margin-inline: calc(-1 * var(--gutter));
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+
+  .hw-bar > summary {
+    align-items: center;
+    cursor: pointer;
+    display: flex;
+    gap: 12px;
+    height: 48px;
+    list-style: none;
+    padding-inline: var(--gutter);
+  }
+
+  .hw-bar > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .hw-bar > summary:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .hw-bar > summary > span {
+    color: var(--color-ink-2);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hw-bar > nav {
+    background: var(--color-page);
+    border-bottom: 1px solid var(--color-ink);
+    left: 0;
+    max-height: calc(100dvh - 50px);
+    overflow-y: auto;
+    padding: 4px var(--gutter) 14px;
+    position: absolute;
+    right: 0;
+    top: 100%;
+  }
+
+  .hw-bar a {
+    align-items: center;
+    display: flex;
+    min-height: 44px;
+  }
+
+  .hw-toc {
+    display: none;
+  }
+
+  :is(.hw-bar, .hw-toc) a {
+    color: var(--color-ink-2);
+  }
+
+  :is(.hw-bar, .hw-toc) a:hover {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  :is(.hw-bar, .hw-toc) a[aria-current] {
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .hw-body {
+    padding-top: 26px;
+  }
+
+  @media (min-width: 640px) {
+    .hw-sec {
+      margin-top: 72px;
+    }
+
+    .hw-bar > nav > ul {
+      column-gap: 32px;
+      display: grid;
+      grid-auto-flow: column;
+      grid-template: repeat(8, auto) / repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .hw-method {
+      column-gap: 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 776fr) minmax(0, 488fr);
+      margin-top: 48px;
+    }
+
+    .hw-bar {
+      display: none;
+    }
+
+    .hw-body {
+      grid-column: 1;
+      grid-row: 1;
+      padding-top: 0;
+    }
+
+    /* The list beside the text, under the same rule as a section's. It scrolls by itself in a low window. */
+    .hw-toc {
+      align-self: start;
+      border-top: 1px solid var(--color-ink);
+      display: block;
+      grid-column: 2;
+      grid-row: 1;
+      max-height: calc(100vh - 16px);
+      overflow-y: auto;
+      padding-block: 13px 24px;
+      position: sticky;
+      top: 16px;
+    }
+
+    .hw-toc > p {
+      font-size: var(--fs-figure);
+      font-weight: 800;
+      margin-bottom: 8px;
+    }
+
+    .hw-toc a {
+      display: block;
+      line-height: 20px;
+      padding-block: 5px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .hw-method {
+      column-gap: 48px;
+    }
+  }
+
+  /* ---- About: a heading in its own column, then the text --------------------------------------- */
+
+  .hw-about-lead {
+    font-size: var(--fs-lead);
+    line-height: 1.5;
+    margin-top: 22px;
+    max-width: 776px;
+    text-wrap: pretty;
+  }
+
+  .hw-about {
+    border-top: 1px solid var(--color-ink);
+    margin-top: 40px;
+    padding-top: 13px;
+  }
+
+  .hw-about > h2 {
+    font-size: var(--fs-section);
+    font-weight: 800;
+    line-height: 1.15;
+    margin-bottom: 14px;
+  }
+
+  @media (min-width: 1024px) {
+    .hw-about-lead {
+      margin-top: 36px;
+    }
+
+    .hw-about {
+      column-gap: 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 488fr) minmax(0, 776fr);
+      margin-top: 56px;
+      padding-top: 16px;
+    }
+
+    .hw-about > h2 {
+      margin: 0;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .hw-about {
+      column-gap: 48px;
+    }
+  }
+}
+
+/* The contents bar covers the window's top below 1024px: an anchor lands under it. */
+@media (max-width: 1023px) {
+  :root:has(.hw-bar) {
+    scroll-padding-top: 66px;
+  }
+}

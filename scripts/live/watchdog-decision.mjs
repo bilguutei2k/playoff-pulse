@@ -60,9 +60,9 @@
 //             settledSiteAlerts); the runner reads again only when the first reading
 //             shows one.
 //
-// The probe (probePlan): PROBE_ROUTES (the nav, the footer's /top-20 and /about
-// and the five archive pages; tests/live-watchdog.test.ts keeps it equal to the links the
-// site shows) plus yesterday's ET day page. Each run reads health, `/` and one route
+// The probe (probePlan): PROBE_ROUTES (the front page, the nav, the footer's /top-20 and
+// /about and the five archive pages; tests/live-watchdog.test.ts keeps it equal to the links
+// the site shows) plus yesterday's ET day page. Each run reads health, `/` and one route
 // rotating every 15 minutes as HTML; the run whose UTC minute is under 15 also reads `/`
 // and one route rotating every hour as RSC. While an incident is open, each run also
 // rereads the routes its open page conditions name, so they can be seen clear. PROBE_ALL=1
@@ -78,19 +78,21 @@ export const LIMITS = Object.freeze({
 });
 
 /**
- * Every route the site links from its nav and footer. Yesterday's day page is added at run
+ * The front page and every route the nav and the footer link. Yesterday's day page is added at run
  * time (probeRoutes). tests/live-watchdog.test.ts fails when a nav or footer link is missing.
  */
 export const PROBE_ROUTES = Object.freeze([
   "/",
-  "/odds",
-  "/injuries",
-  "/players",
-  "/top-20",
-  "/teams",
   "/rankings",
+  "/games",
+  "/odds",
+  "/teams",
+  "/players",
+  "/injuries",
   "/record",
   "/how-it-works",
+  "/how-it-works/method",
+  "/top-20",
   "/about",
   "/retrospective",
   "/snapshot",

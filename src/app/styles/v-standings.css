@@ -1,0 +1,558 @@
+/*
+ * v-standings.css: the standings, /teams, as drawn in v13. Class prefix: .st-. Tokens from base.css,
+ * shared parts from v-parts.css; nothing here restyles a v- class.
+ */
+
+@layer components {
+  /* ---- One figure at a time: the server prints all three, data-show picks -------------- */
+
+  [data-show="playoffs"] [data-figure]:not([data-figure="playoffs"]),
+  [data-show="title"] [data-figure]:not([data-figure="title"]),
+  [data-show="wins"] [data-figure]:not([data-figure="wins"]) {
+    display: none;
+  }
+
+  /* ---- Two conferences: one under the other, facing each other from 1024px --------------- */
+
+  .st-pic {
+    display: grid;
+    gap: 56px;
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 26px;
+  }
+
+  .st-head {
+    align-items: baseline;
+    border-top: 1px solid var(--color-ink);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 16px;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    padding-top: 13px;
+  }
+
+  .st-head h2 {
+    font-size: var(--fs-section);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .st-what {
+    color: var(--color-ink-2);
+  }
+
+  /* The rules after sixth and tenth: straight in, play-in, out. */
+  .st-row {
+    position: relative;
+  }
+
+  .st-row[data-cut]::after {
+    background: var(--color-ink);
+    content: "";
+    height: 1px;
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: 0;
+  }
+
+  .st-go {
+    align-items: center;
+    display: grid;
+    grid-template-columns: 20px 46px 116px minmax(0, 1fr) 58px;
+    height: 54px;
+  }
+
+  .st-place {
+    color: var(--color-ink-2);
+    font-size: 14px;
+  }
+
+  .st-logo {
+    display: flex;
+  }
+
+  .st-logo > img {
+    height: 36px;
+    width: 36px;
+  }
+
+  /* The color chip that stands in when logos are off. */
+  .st-logo > span {
+    height: 22px !important;
+    margin: 7px !important;
+    width: 22px !important;
+  }
+
+  .st-team {
+    line-height: 1.2;
+    min-width: 0;
+  }
+
+  .st-team > b {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .st-record {
+    align-items: center;
+    color: var(--color-ink-2);
+    display: flex;
+    font-size: 12px;
+    gap: 6px;
+    margin-top: 3px;
+    white-space: nowrap;
+  }
+
+  /* The last ten games: solid won, hollow lost. */
+  .st-last {
+    display: inline-flex;
+    flex: none;
+    gap: 1.5px;
+  }
+
+  .st-last > i {
+    background: var(--color-ink);
+    height: 5px;
+    width: 5px;
+  }
+
+  .st-last > i[data-lost] {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+
+  .st-bar {
+    display: block;
+    height: 30px;
+  }
+
+  .st-bar > i {
+    display: block;
+    height: 100%;
+    transition: width 0.4s var(--ease);
+    width: var(--st-playoffs);
+  }
+
+  [data-show="title"] .st-bar > i {
+    width: var(--st-title);
+  }
+
+  [data-show="wins"] .st-bar > i {
+    width: var(--st-wins);
+  }
+
+  .st-value {
+    font-size: 17px;
+    font-weight: 800;
+    text-align: right;
+  }
+
+  .st-foot {
+    margin-top: 28px;
+  }
+
+  .st-foot > .v-note {
+    margin-top: 0;
+    max-width: 760px;
+  }
+
+  .st-inline {
+    display: inline;
+  }
+
+  @media (max-width: 359px) {
+    .st-go {
+      grid-template-columns: 18px 40px 112px minmax(0, 1fr) 54px;
+    }
+
+    .st-logo > img {
+      height: 32px;
+      width: 32px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .st-pic {
+      margin-top: 32px;
+    }
+
+    .st-go {
+      grid-template-columns: 28px 60px 168px minmax(0, 1fr) 76px;
+      height: 58px;
+    }
+
+    .st-place {
+      font-size: 15px;
+    }
+
+    .st-logo > img {
+      height: 42px;
+      width: 42px;
+    }
+
+    .st-logo > span {
+      height: 26px !important;
+      margin: 8px !important;
+      width: 26px !important;
+    }
+
+    .st-team > b {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .st-record {
+      font-size: 13px;
+      gap: 8px;
+    }
+
+    .st-last {
+      gap: 2px;
+    }
+
+    .st-last > i {
+      height: 7px;
+      width: 7px;
+    }
+
+    .st-bar {
+      height: 34px;
+    }
+
+    .st-value {
+      font-size: 22px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    /* The place stands in the middle, once: the West's rows print it, 60px past their edge. */
+    .st-pic {
+      column-gap: 60px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 48px;
+    }
+
+    .st-conf[data-side="West"] {
+      order: -1;
+    }
+
+    .st-inline {
+      display: none;
+    }
+
+    .st-head {
+      border: 0;
+      gap: 0;
+      margin-bottom: 8px;
+      padding: 0 0 12px;
+      position: relative;
+    }
+
+    /* The two heads' rules, and the rows', are one line across the middle. */
+    .st-head::after {
+      background: var(--color-ink);
+      bottom: 0;
+      content: "";
+      height: 1px;
+      left: 0;
+      position: absolute;
+      right: 0;
+    }
+
+    .st-conf[data-side="West"] :is(.st-head, .st-row)::after {
+      right: -60px;
+    }
+
+    .st-conf[data-side="East"] .st-head {
+      justify-content: flex-end;
+    }
+
+    .st-conf[data-side="West"] .st-what {
+      left: calc(100% + 30px);
+      position: absolute;
+      top: 7px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .st-conf[data-side="East"] .st-what {
+      display: none;
+    }
+
+    .st-go {
+      grid-template-columns: 54px 150px minmax(0, 1fr) 70px;
+      height: 62px;
+    }
+
+    .st-conf[data-side="West"] .st-place {
+      font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+      font-variant-numeric: tabular-nums;
+      left: 100%;
+      position: absolute;
+      text-align: center;
+      width: 60px;
+    }
+
+    /* Read out, not shown: the number stands on the West's side already. */
+    .st-conf[data-side="East"] .st-place {
+      clip-path: inset(50%);
+      height: 1px;
+      overflow: hidden;
+      position: absolute;
+      width: 1px;
+    }
+
+    .st-conf[data-side="East"] .st-go {
+      direction: rtl;
+    }
+
+    .st-conf[data-side="East"] .st-go > * {
+      direction: ltr;
+    }
+
+    .st-conf[data-side="East"] .st-logo {
+      justify-content: flex-end;
+    }
+
+    .st-conf[data-side="East"] .st-team {
+      text-align: right;
+    }
+
+    .st-conf[data-side="East"] .st-record {
+      flex-direction: row-reverse;
+    }
+
+    .st-conf[data-side="East"] .st-value {
+      text-align: left;
+    }
+
+    .st-bar {
+      height: 40px;
+      margin-right: 16px;
+    }
+
+    .st-conf[data-side="East"] .st-bar {
+      margin: 0 0 0 16px;
+    }
+
+    /* The bars grow toward each other. */
+    .st-conf[data-side="West"] .st-bar > i {
+      margin-left: auto;
+    }
+
+    .st-foot {
+      align-items: flex-start;
+      display: flex;
+      gap: 48px;
+      justify-content: space-between;
+      margin-top: 32px;
+    }
+
+    .st-foot .v-key {
+      flex-wrap: nowrap;
+      font-size: var(--fs-note);
+      white-space: nowrap;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .st-go {
+      grid-template-columns: 62px 176px minmax(0, 1fr) 92px;
+    }
+
+    .st-logo > img {
+      height: 48px;
+      width: 48px;
+    }
+
+    .st-logo > span {
+      height: 29px !important;
+      margin: 9.5px !important;
+      width: 29px !important;
+    }
+
+    .st-team > b {
+      font-size: 20px;
+    }
+
+    .st-last > i {
+      height: 8px;
+      width: 8px;
+    }
+
+    .st-last > i[data-lost] {
+      box-shadow: inset 0 0 0 1.25px var(--color-ink);
+    }
+
+    .st-bar {
+      margin-right: 20px;
+    }
+
+    .st-conf[data-side="East"] .st-bar {
+      margin-left: 20px;
+    }
+
+    .st-value {
+      font-size: 26px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .st-bar > i {
+      transition: none;
+    }
+  }
+
+  /* ---- The same teams in figures ------------------------------------------------------------ */
+
+  .st-tables {
+    display: grid;
+    gap: 40px 48px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The same columns in both tables, so one reads down into the other. */
+  .st-table {
+    table-layout: fixed;
+  }
+
+  .st-table :is(td, tbody th) {
+    height: 46px;
+  }
+
+  .st-table thead th {
+    width: 46px;
+  }
+
+  .st-table thead th.st-num {
+    width: 28px;
+  }
+
+  .st-table thead th:nth-child(2) {
+    color: var(--color-ink);
+    font-weight: 700;
+    width: auto;
+  }
+
+  .st-table thead th:nth-child(8) {
+    width: 64px;
+  }
+
+  /* Room under the rating for "−10.2, #30". */
+  .st-table thead th:nth-child(5) {
+    width: 73px;
+  }
+
+  .st-table tr[data-cut] > * {
+    background: linear-gradient(var(--color-ink), var(--color-ink)) 0 0 / 100% 1px no-repeat;
+  }
+
+  .st-table abbr {
+    text-decoration: none;
+  }
+
+  .st-name {
+    display: inline-block;
+    font-weight: 700;
+    line-height: 1.2;
+    position: relative;
+  }
+
+  .st-name::after {
+    content: "";
+    inset: -13px -8px;
+    position: absolute;
+  }
+
+  .st-name:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  /* On a phone the record and the rest of the rating stand under the name and the number. */
+  .st-under {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+
+  .st-table .st-from-640 {
+    display: none;
+  }
+
+  @media (max-width: 379px) {
+    .st-table .st-from-380 {
+      display: none;
+    }
+
+    .st-table thead th.st-num {
+      width: 22px;
+    }
+
+    .st-table tbody td:first-child {
+      font-size: 13px;
+    }
+
+    .st-table thead th:nth-child(5) {
+      width: 70px;
+    }
+
+    .st-table thead th:nth-child(8) {
+      width: 60px;
+    }
+
+    .st-table thead th:nth-child(9) {
+      width: 42px;
+    }
+
+    .st-table :is(td, thead th):nth-child(n + 5) {
+      padding-left: 4px;
+    }
+
+    .st-name {
+      font-size: 14px;
+    }
+  }
+
+  @media (min-width: 640px) {
+    .st-under {
+      display: none;
+    }
+
+    .st-table .st-from-640 {
+      display: table-cell;
+    }
+
+    .st-table :is(td, tbody th) {
+      height: 38px;
+    }
+
+    .st-table thead th {
+      width: 9%;
+    }
+
+    .st-table thead th:is(:nth-child(3), :nth-child(8)) {
+      width: 11%;
+    }
+
+    .st-table thead th:is(:nth-child(5), :nth-child(6)) {
+      width: 10%;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .st-tables {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .st-table[data-side="West"] {
+      order: -1;
+    }
+  }
+}

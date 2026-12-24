@@ -21,6 +21,12 @@
 //     season odds by ET date from the stored snapshots, derived display data: never a
 //     model input, never scored.
 // `verify:live` checks them against their invariants. Pure: no fetch, no file access.
+//
+// One more kind of file is listed in the manifest from outside this directory, as state.json
+// and the games file are: flow/{seasonLabel}/{etDate}.json, how each finished game's score
+// moved (`FlowDay`, src/lib/season/game-flow-store.ts), display only. It is not under site/
+// because `verify:live` fails on a file there that it does not know: if the job's code were
+// ever reverted, files left there would stop every push of seals, and these are simply ignored.
 
 import { etDateOf } from "@/lib/season/dates";
 import type { LedgerRow, SealRow } from "@/lib/season/types";
@@ -66,6 +72,11 @@ export function siteTeamPlayersPath(seasonLabel: string, teamId: string): string
 
 export function siteOddsHistoryPath(seasonLabel: string): string {
   return `site/${seasonLabel}/odds-history.json`;
+}
+
+/** One ET date's changes of score (`FlowDay`), under data/live. See the note at the top. */
+export function flowDayPath(seasonLabel: string, etDate: string): string {
+  return `flow/${seasonLabel}/${etDate}.json`;
 }
 
 /** Whether a path under data/live is one of the season's model views (not ledger-derived). */

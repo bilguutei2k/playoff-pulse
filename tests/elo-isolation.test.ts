@@ -11,7 +11,7 @@ const ELO = path.join(ROOT, "src", "lib", "elo");
 /** The one module of the live job's that the scripts may use: the stored seasons' box scores and injury reports. */
 const STORED_SEASONS = path.join(ROOT, "scripts", "live", "availability-store");
 /** The view modules built on it: as unwelcome in the engines as the scale itself. */
-const RATINGS_VIEW = ["ratings", "ratings-copy", "rating-format", "past-teams"].map((name) => path.join(ROOT, "src", "lib", "view", name));
+const RATINGS_VIEW = ["ratings", "ratings-copy", "rating-format", "past-teams", "front-page", "front-copy", "front-sum", "charts/skyline"].map((name) => path.join(ROOT, "src", "lib", "view", name));
 
 function sourceFiles(directory: string): string[] {
   return readdirSync(directory).flatMap((name) => {

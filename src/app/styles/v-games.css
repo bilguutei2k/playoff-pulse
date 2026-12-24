@@ -1,0 +1,740 @@
+/*
+ * v-games.css: the day pages, /games and /games/[etDate], as drawn in v13. Class prefix: .gs-. Tokens from base.css,
+ * shared parts from v-parts.css. The v- classes are touched in one place only: on a phone a tile of the wall
+ * becomes a row, so the small matchup's own grid steps aside there.
+ */
+
+@layer components {
+  .gs-date-long {
+    display: none;
+  }
+
+  @media (min-width: 640px) {
+    .gs-date-long {
+      display: inline;
+    }
+
+    .gs-date-short {
+      display: none;
+    }
+  }
+
+  .gs-day-link {
+    color: var(--color-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    white-space: nowrap;
+  }
+
+  .gs-day-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .gs-notice {
+    margin-top: 20px;
+  }
+
+  /* ---- The game at the top ------------------------------------------------------------- */
+
+  .gs-lead {
+    margin-top: 22px;
+  }
+
+  .gs-board {
+    position: relative;
+  }
+
+  /* The same link in two places: beside the caption below 1024px, under the field from there. */
+  .gs-full-low {
+    bottom: 0;
+    font-size: 14px;
+    left: 0;
+    position: absolute;
+  }
+
+  .gs-full-wide {
+    display: none;
+  }
+
+  .gs-field {
+    margin-top: 28px;
+    position: relative;
+  }
+
+  .gs-hill {
+    margin-top: 26px;
+  }
+
+  .gs-field-words {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    left: 0;
+    padding-inline: var(--v-edge);
+    position: absolute;
+    right: 0;
+    text-align: center;
+    top: calc(50% - 9px);
+  }
+
+  /* A moment named above the field stands clear of the caption over it. */
+  @media (min-width: 640px) {
+    .gs-field:has(.v-flow-up) {
+      margin-top: 44px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .gs-lead {
+      margin-top: 30px;
+    }
+
+    .gs-full-low {
+      display: none;
+    }
+
+    .gs-full-wide {
+      display: inline-block;
+    }
+
+    .gs-field {
+      margin-top: 46px;
+    }
+
+    .gs-field:has(.v-flow-up) {
+      margin-top: 62px;
+    }
+
+    .gs-field > .gs-full-wide {
+      bottom: 0;
+      line-height: 22px;
+      position: absolute;
+      right: var(--edge);
+      z-index: 3;
+    }
+
+    .gs-field[data-overtime] {
+      padding-bottom: 28px;
+    }
+
+    .gs-hill {
+      margin-top: 40px;
+    }
+
+    .gs-hill-foot {
+      align-items: baseline;
+      display: flex;
+      gap: 24px;
+      margin-top: 10px;
+    }
+
+    .gs-hill-foot > .v-note {
+      margin-top: 0;
+    }
+
+    .gs-hill-foot > .gs-full-wide {
+      margin-left: auto;
+    }
+  }
+
+  /* ---- The wall of games ----------------------------------------------------------------- */
+
+  /*
+   * The wall goes by its own width, not the window's, so the full one and the three tiles beside
+   * the record follow the same rules: rows while three tiles would be under 200px each, then as
+   * many side by side as day-wall.ts counted for the width.
+   */
+  .gs-wall-box {
+    container: wall / inline-size;
+  }
+
+  .gs-strong {
+    font-weight: 700;
+  }
+
+  .gs-tile-draw {
+    background: var(--color-track);
+    display: block;
+    height: 48px;
+    overflow: hidden;
+  }
+
+  .gs-wall[data-bare] .gs-tile-draw {
+    background: none;
+  }
+
+  .gs-tile-under {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: var(--fs-note);
+    line-height: 18px;
+  }
+
+  .gs-tile-under > span {
+    display: block;
+  }
+
+  @media (max-width: 639px) {
+    .gs-wall-sec {
+      margin-top: 44px;
+    }
+
+    .gs-wall-sec > .v-sh {
+      margin-bottom: 6px;
+    }
+  }
+
+  .gs-wall-sec > .v-narrow {
+    margin-top: 16px;
+  }
+
+  /* One row a game, its field between the teams and the tile: the phone's drawing. */
+  @container wall (width < 650px) {
+    .gs-tile {
+      align-items: center;
+      display: grid;
+      gap: 0 14px;
+      grid-template-columns: 104px minmax(0, 1fr) 84px;
+      padding: 9px 0;
+    }
+
+    .gs-tile::before {
+      inset: 0 calc(-1 * min(var(--gutter), 18px));
+    }
+
+    .gs-tile > .v-mm {
+      display: contents;
+    }
+
+    .gs-tile > .v-mm > :first-child {
+      grid-column: 1;
+      grid-row: 1 / 3;
+      position: relative;
+    }
+
+    .gs-tile .v-mm-team {
+      font-size: 15px;
+      height: 25px;
+      padding: 0;
+    }
+
+    .gs-tile .v-mm-team > img {
+      height: 22px;
+      width: 22px;
+    }
+
+    .gs-tile .v-mm-value {
+      font-size: 18px;
+    }
+
+    .gs-tile .v-mm-record {
+      font-size: 12px;
+    }
+
+    .gs-tile :is(.v-mm-joint, .v-mm-stem) {
+      display: none;
+    }
+
+    .gs-tile-draw {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+
+    .gs-tile > .v-mm > :is(.v-tile, .v-mm-none) {
+      align-self: end;
+      grid-column: 3;
+      grid-row: 1;
+      position: relative;
+    }
+
+    .gs-tile > .v-mm > .v-tile.v-tile {
+      font-size: 15.5px;
+      height: 28px;
+    }
+
+    .gs-tile > .v-mm > .v-mm-none {
+      padding-left: 0;
+    }
+
+    .gs-tile > .v-mm-foot {
+      align-self: start;
+      flex-direction: column;
+      font-size: 12px;
+      grid-column: 3;
+      grid-row: 2;
+      line-height: 15px;
+      margin-top: 3px;
+    }
+
+    .gs-tile-under {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      margin: 6px 0 4px;
+    }
+  }
+
+  @container wall (width >= 650px) {
+    .gs-wall {
+      display: grid;
+      gap: 36px 24px;
+      grid-template-columns: repeat(var(--tablet), minmax(0, 1fr));
+      margin-top: 12px;
+    }
+
+    .gs-wall > li {
+      container: tile / inline-size;
+    }
+
+    .gs-tile-draw {
+      height: 66px;
+      margin-top: 11px;
+    }
+
+    .gs-wall[data-bare] .gs-tile-draw {
+      height: 0;
+      margin-top: 0;
+    }
+
+    .gs-tile > .v-mm-foot {
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .gs-wall[data-tall] .gs-tile-draw {
+      height: 160px;
+    }
+
+    .gs-tile-under {
+      margin-top: 3px;
+    }
+  }
+
+  @container wall (width >= 740px) {
+    .gs-wall {
+      gap: 40px 32px;
+    }
+  }
+
+  @container wall (width >= 940px) {
+    .gs-wall {
+      grid-template-columns: repeat(var(--laptop), minmax(0, 1fr));
+    }
+
+    .gs-wall[data-few]:not([data-tall]) .gs-tile-draw {
+      height: 110px;
+    }
+  }
+
+  @container wall (width >= 1152px) {
+    .gs-wall {
+      grid-template-columns: repeat(var(--wide), minmax(0, 1fr));
+    }
+  }
+
+  /* The small matchup is drawn 236px wide. Down to 196 its parts come a little closer, so a score of three figures still clears the bracket. */
+  @container tile (width < 232px) {
+    .gs-tile > .v-mm {
+      grid-template-columns: minmax(0, 1fr) 7px 7px 78px;
+    }
+
+    .gs-tile .v-mm-team {
+      font-size: 15px;
+      gap: 5px;
+      padding-right: 4px;
+    }
+
+    .gs-tile .v-mm-team > img {
+      height: 22px;
+      width: 22px;
+    }
+
+    .gs-tile .v-mm-value {
+      font-size: 18px;
+    }
+
+    .gs-tile .v-mm-record {
+      font-size: 12px;
+    }
+
+    .gs-tile > .v-mm > .v-tile.v-tile {
+      font-size: 15px;
+    }
+  }
+
+  /* ---- Moved ------------------------------------------------------------------------------- */
+
+  .gs-move {
+    align-items: center;
+    display: grid;
+    grid-template-columns: 142px minmax(0, 1fr) 48px;
+    height: 44px;
+  }
+
+  .gs-move-why {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .gs-move-now {
+    font-size: var(--fs-figure);
+    font-weight: 800;
+    text-align: right;
+  }
+
+  /* The line about the last game day ends level with the title race beside it. */
+  .gs-moves + .v-note {
+    margin-top: 9px;
+  }
+
+  @media (min-width: 640px) {
+    .gs-move {
+      grid-template-columns: 154px 206px minmax(0, 1fr) 62px;
+      height: 40px;
+    }
+
+    .gs-move-why {
+      clip-path: none;
+      color: var(--color-ink-2);
+      font-size: var(--fs-note);
+      height: auto;
+      line-height: 16px;
+      padding-right: 8px;
+      position: relative;
+      white-space: normal;
+      width: auto;
+    }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .gs-move {
+      grid-template-columns: 146px 150px minmax(0, 1fr) 54px;
+    }
+  }
+
+  /* ---- The record so far --------------------------------------------------------------------- */
+
+  .gs-count {
+    font-size: 17px;
+    line-height: 1.45;
+    margin-bottom: 20px;
+  }
+
+  .gs-count > b {
+    font-size: 60px;
+    font-weight: 800;
+    line-height: 1;
+    margin-right: 6px;
+  }
+
+  .gs-count > .v-gray {
+    display: block;
+    font-size: 15px;
+    margin-top: 6px;
+  }
+
+  /* The phone's marks are a little taller for their width, as drawn: 11.6 by 7 in rows of 9.6. */
+  .gs-marks {
+    aspect-ratio: 354 / calc(var(--rows) * 9.6 - 2.6);
+    display: block;
+    height: auto;
+    max-width: 488px;
+    width: 100%;
+  }
+
+  .gs-marks + .v-note {
+    margin-top: 14px;
+  }
+
+  @media (min-width: 640px) {
+    .gs-count {
+      font-size: 18px;
+    }
+
+    .gs-count > b {
+      font-size: 72px;
+    }
+
+    .gs-count > .v-gray {
+      display: inline-block;
+      font-size: 18px;
+      margin: 0 0 0 6px;
+      white-space: nowrap;
+    }
+
+    .gs-marks {
+      aspect-ratio: auto;
+    }
+  }
+
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .gs-count > .v-gray {
+      display: block;
+      margin: 0;
+    }
+  }
+
+  /* ---- Game by game ------------------------------------------------------------------------------ */
+
+  .gs-log {
+    font-size: var(--fs-text);
+  }
+
+  .gs-log-head {
+    display: none;
+  }
+
+  .gs-log-row {
+    border-bottom: 1px solid var(--color-line);
+    padding: 14px 0;
+  }
+
+  .gs-log-row:first-child {
+    padding-top: 0;
+  }
+
+  .gs-log-link {
+    font-weight: 700;
+    position: relative;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  .gs-log-link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .gs-log-link::after {
+    content: "";
+    inset: -10px -6px;
+    position: absolute;
+  }
+
+  .gs-log-when,
+  .gs-log-seal {
+    font-size: var(--fs-note);
+    line-height: 18px;
+  }
+
+  .gs-log-seal {
+    color: var(--color-ink-2);
+  }
+
+  .gs-log-line {
+    display: block;
+    text-wrap: balance;
+  }
+
+  .gs-log-sides {
+    margin: 2px 0 8px;
+  }
+
+  .gs-log-side {
+    align-items: center;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 44px 56px 64px;
+    min-height: 28px;
+  }
+
+  .gs-log-side > .v-num {
+    text-align: right;
+  }
+
+  .gs-log:not([data-market]) .gs-log-side {
+    grid-template-columns: minmax(0, 1fr) 44px 56px;
+  }
+
+  .gs-log-cols {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 18px;
+    text-align: right;
+  }
+
+  .gs-log-cols.gs-log-side {
+    min-height: 0;
+  }
+
+  .gs-log-cols > .gs-log-548 {
+    grid-column: 3;
+  }
+
+  .gs-log-score,
+  .gs-log-548[data-favored] {
+    font-weight: 700;
+  }
+
+  .gs-log-side[data-lost] > :is(.gs-log-team, .gs-log-score) {
+    color: var(--color-ink-2);
+    font-weight: 400;
+  }
+
+  .gs-log-market {
+    color: var(--color-ink-2);
+  }
+
+  .gs-log-out {
+    font-size: var(--fs-note);
+    line-height: 18px;
+  }
+
+  .gs-log-out abbr {
+    color: var(--color-ink-2);
+    text-decoration: none;
+  }
+
+  .gs-log-out a {
+    padding-block: 5px;
+  }
+
+  @media (max-width: 1023px) {
+    .gs-log-side > .gs-log-out {
+      grid-column: 1 / -1;
+      padding: 0 0 6px 33px;
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 1023px) {
+    .gs-log-row {
+      display: grid;
+      gap: 0 24px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .gs-log-sides {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin: 8px 0 0;
+    }
+
+    .gs-log-seal {
+      text-align: right;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .gs-log-head,
+    .gs-log-row {
+      display: grid;
+      gap: 0 32px;
+      grid-template-columns: 240px minmax(0, 1fr) 190px;
+    }
+
+    .gs-log-head {
+      color: var(--color-ink-2);
+      font-size: var(--fs-note);
+      line-height: 18px;
+      margin-bottom: 8px;
+    }
+
+    .gs-log-row {
+      border-bottom: 0;
+      border-top: 1px solid var(--color-line);
+      padding: 12px 0;
+    }
+
+    .gs-log-row:first-child {
+      padding-top: 12px;
+    }
+
+    .gs-log-when,
+    .gs-log-seal {
+      padding-top: 5px;
+    }
+
+    .gs-log-sides {
+      margin: 0;
+    }
+
+    .gs-log-cols {
+      display: none;
+    }
+
+    .gs-log-side {
+      gap: 0 12px;
+      grid-template-columns: 170px 34px 48px 56px minmax(0, 1fr);
+    }
+
+    .gs-log:not([data-market]) .gs-log-side {
+      grid-template-columns: 170px 34px 48px minmax(0, 1fr);
+    }
+
+    .gs-log-head > .gs-log-side {
+      min-height: 0;
+    }
+
+    .gs-log-head :is(.gs-log-548, .gs-log-market) {
+      font-weight: 400;
+      text-align: right;
+    }
+
+    .gs-log-side > .gs-log-out {
+      padding-left: 20px;
+    }
+
+    .gs-log-code {
+      clip-path: inset(50%);
+      height: 1px;
+      overflow: hidden;
+      position: absolute;
+      width: 1px;
+    }
+  }
+
+  /* The seal goes under the time and the place, or the names have no room. */
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .gs-log-head,
+    .gs-log-row {
+      grid-template-columns: 200px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+    }
+
+    .gs-log-row > .gs-log-sides {
+      grid-column: 2;
+      grid-row: 1 / 3;
+    }
+
+    .gs-log-row > .gs-log-seal {
+      grid-column: 1;
+      padding-top: 0;
+    }
+
+    .gs-log-head > .gs-log-seal {
+      display: none;
+    }
+  }
+
+  /* ---- How to read ------------------------------------------------------------------------------- */
+
+  .gs-defs {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 1.5;
+  }
+
+  .gs-defs > div {
+    break-inside: avoid;
+    padding-bottom: 12px;
+  }
+
+  .gs-defs dt {
+    color: var(--color-ink);
+    display: inline;
+    font-weight: 700;
+  }
+
+  .gs-defs dd {
+    display: inline;
+  }
+
+  @media (min-width: 1024px) {
+    .gs-defs[data-columns] {
+      column-gap: 48px;
+      columns: 2;
+    }
+  }
+}

@@ -1,1 +1,553 @@
-/* ticker.css: the scores ticker under the masthead. Owned by package A. */
+/*
+ * ticker.css: the strips under the masthead (.strip-*): the night's scores, the 30 teams, the
+ * week. A hairline under each: across the content column from 1024px, across the window below,
+ * where the row runs to the edges of the glass. Owned by the foundation.
+ */
+
+@layer components {
+  .strip-in {
+    /* The hairline is behind the row, so a 4px bar covers it and a scrolling row cannot clip it. */
+    box-shadow: inset 0 -1px 0 var(--color-line);
+    position: relative;
+  }
+
+  .strip-row {
+    display: flex;
+    list-style: none;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding-inline: var(--gutter);
+    scroll-padding-inline: var(--gutter);
+    scrollbar-width: none;
+  }
+
+  .strip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .strip-row > li {
+    flex: none;
+  }
+
+  .strip-row a:focus-visible {
+    /* The row clips what is outside it, so the ring sits just inside. */
+    outline-offset: -2px;
+  }
+
+  /* The bar under an item: gray under the pointer, ink under the current one. */
+  :is(.strip-game, .strip-team, .strip-day-link)::after {
+    background: var(--color-line-strong);
+    bottom: 0;
+    content: "";
+    height: 4px;
+    left: 0;
+    opacity: 0;
+    position: absolute;
+    right: 0;
+  }
+
+  :is(.strip-game, .strip-team, .strip-day-link):hover::after {
+    opacity: 1;
+  }
+
+  :is(.strip-game, .strip-team, .strip-day-link)[aria-current]::after {
+    background: var(--color-ink);
+    opacity: 1;
+  }
+
+  /* Arrows in the gutter, for a pointer over a row that does not fit. */
+  .strip-arrow {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .strip-in {
+      margin-inline: var(--edge);
+    }
+
+    .strip-row {
+      padding-inline: 0;
+      scroll-padding-inline: 0;
+    }
+
+    .strip-arrow,
+    .strip-turn {
+      --arrow: min(44px, var(--gutter));
+      align-items: center;
+      cursor: pointer;
+      display: flex;
+      height: 44px;
+      justify-content: center;
+      position: absolute;
+      top: 12px;
+      width: var(--arrow);
+      z-index: 1;
+    }
+
+    .strip-arrow:hover,
+    .strip-turn:hover {
+      background: var(--color-wash);
+    }
+
+    .strip-arrow-start,
+    .strip-turn-start {
+      left: calc(-1 * min(54px, var(--gutter)));
+    }
+
+    .strip-arrow-end,
+    .strip-turn-end {
+      right: calc(-1 * min(54px, var(--gutter)));
+    }
+  }
+
+  /* ---- The night's scores --------------------------------------------------------------- */
+
+  .strip-game,
+  .strip-day {
+    font-family: var(--font-figures), var(--font-schibsted), "Helvetica Neue", Arial, sans-serif;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    line-height: 21px;
+    white-space: nowrap;
+  }
+
+  .strip-game {
+    align-items: center;
+    column-gap: 6px;
+    display: grid;
+    grid-template-columns: 18px 31px 27px auto;
+    grid-template-rows: 21px 21px;
+    min-width: 101px;
+    padding: 10px 14px 12px 0;
+    position: relative;
+  }
+
+  .strip-game::after {
+    right: 16px;
+  }
+
+  .strip-side {
+    display: contents;
+  }
+
+  .strip-side:nth-child(1) > * {
+    grid-row: 1;
+  }
+
+  .strip-side:nth-child(2) > * {
+    grid-row: 2;
+  }
+
+  .strip-side[data-bold] {
+    font-weight: 700;
+  }
+
+  .strip-side[data-lost] {
+    color: var(--color-ink-2);
+  }
+
+  .strip-logo {
+    display: flex;
+    grid-column: 1;
+    height: 18px;
+    width: 18px;
+  }
+
+  .strip-logo > img {
+    height: 100%;
+    width: 100%;
+  }
+
+  .strip-score {
+    grid-column: 3;
+    text-align: right;
+  }
+
+  .strip-clock {
+    font-weight: 700;
+    grid-column: 4;
+    grid-row: 1 / 3;
+  }
+
+  .strip-tip {
+    grid-column: 3 / 5;
+    grid-row: 1 / 3;
+  }
+
+  .strip-day {
+    padding: 10px 18px 12px 0;
+  }
+
+  .strip-day > * {
+    display: block;
+  }
+
+  .strip-day > span {
+    color: var(--color-ink-2);
+  }
+
+  @media (max-width: 639px) {
+    .strip-not-phone {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .strip-scores {
+      gap: 0 20px;
+      justify-content: space-between;
+    }
+
+    /* Each game keeps to itself; with fewer than eight they stand together at the left. */
+    .strip-few {
+      gap: 0 44px;
+      justify-content: flex-start;
+    }
+
+    .strip-game {
+      grid-template-columns: 20px auto auto;
+      min-width: 0;
+      padding: 12px 0 14px;
+    }
+
+    .strip-game::after {
+      right: 0;
+    }
+
+    .strip-logo {
+      height: 20px;
+      width: 20px;
+    }
+
+    .strip-tip {
+      grid-column: 3;
+      padding-left: 4px;
+    }
+
+    .strip-day {
+      padding: 12px 0 14px;
+    }
+  }
+
+  /* ---- The 30 teams --------------------------------------------------------------------- */
+
+  .strip-team {
+    align-items: center;
+    color: var(--color-ink-2);
+    display: flex;
+    flex-direction: column;
+    font-size: 12px;
+    gap: 5px;
+    height: 65px;
+    justify-content: center;
+    line-height: 1;
+    position: relative;
+    width: 46px;
+  }
+
+  .strip-team:hover,
+  .strip-team[aria-current] {
+    color: var(--color-ink);
+  }
+
+  .strip-team[aria-current] {
+    font-weight: 700;
+  }
+
+  .strip-team::after {
+    left: 4px;
+    right: 4px;
+  }
+
+  .strip-team > img {
+    height: 28px;
+    width: 28px;
+  }
+
+  @media (min-width: 1024px) {
+    .strip-teams {
+      display: grid;
+      grid-template-columns: repeat(30, minmax(0, 1fr));
+      overflow: visible;
+    }
+
+    .strip-team {
+      height: 73px;
+      width: auto;
+    }
+
+    .strip-team > img {
+      height: 26px;
+      width: 26px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .strip-team > img {
+      height: 30px;
+      width: 30px;
+    }
+  }
+
+  /* ---- The week --------------------------------------------------------------------------- */
+
+  .strip-day-cell {
+    flex: 1 0 71px !important;
+  }
+
+  /* Where the seven days and both arrows only just do not fit. */
+  @media (min-width: 640px) and (max-width: 680px) {
+    .strip-day-cell {
+      flex-basis: 66px !important;
+    }
+  }
+
+  .strip-day-link {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: 14px;
+    height: 100%;
+    line-height: 18px;
+    padding: 10px 0 13px;
+    position: relative;
+    white-space: nowrap;
+  }
+
+  .strip-day-link::after {
+    right: 17px;
+  }
+
+  .strip-day-link:hover,
+  .strip-day-link[aria-current] {
+    color: var(--color-ink);
+  }
+
+  .strip-day-link[aria-current] {
+    font-weight: 700;
+  }
+
+  .strip-marks {
+    align-content: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    height: 12px;
+    margin-top: 6px;
+    width: 58px;
+  }
+
+  .strip-marks > small {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 9px;
+  }
+
+  .strip-mark {
+    background: var(--color-ink);
+    height: 5px;
+    width: 5px;
+  }
+
+  .strip-mark-lost {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--color-ink);
+  }
+
+  .strip-mark-next {
+    background: #c4c4c4;
+  }
+
+  .strip-mark-none {
+    background: none;
+    box-shadow: inset 0 0 0 1px var(--color-ink-4);
+  }
+
+  .strip-turn > a,
+  .strip-jump > a {
+    align-items: center;
+    display: flex;
+    height: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .strip-turn > a {
+    width: 44px;
+  }
+
+  .strip-turn-start > a {
+    margin-left: -14px;
+  }
+
+  .strip-jump {
+    align-items: center;
+    display: flex;
+    font-size: 14px;
+    font-weight: 700;
+    gap: 6px;
+  }
+
+  .strip-jump > a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 5px;
+  }
+
+  /* A drawing of a calendar with the browser's own date field over it, unseen. */
+  .strip-date {
+    align-items: center;
+    display: flex;
+    height: 44px;
+    justify-content: center;
+    margin-right: -13px;
+    position: relative;
+    width: 44px;
+  }
+
+  .strip-date > input {
+    background: var(--color-page);
+    border: 0;
+    color: var(--color-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 400;
+    height: 100%;
+    inset: 0;
+    opacity: 0;
+    padding: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  .strip-date > input::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    height: 100%;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    padding: 0;
+    position: absolute;
+    width: 100%;
+  }
+
+  .strip-date:has(input:focus) {
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+  }
+
+  @media (min-width: 1024px) {
+    .strip-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      overflow: visible;
+    }
+
+    .strip-turn > a {
+      margin-left: 0;
+      width: 100%;
+    }
+
+    /* As wide as what it holds, so the bar is; the press area reaches 12px past it. */
+    .strip-day-link {
+      font-size: var(--fs-text);
+      height: auto;
+      padding: 14px 0 17px;
+      width: fit-content;
+    }
+
+    .strip-day-link::before {
+      content: "";
+      inset: 0 -12px;
+      position: absolute;
+    }
+
+    .strip-day-link::after {
+      right: 0;
+    }
+
+    .strip-day-link:focus-visible {
+      outline-offset: 3px;
+    }
+
+    .strip-marks {
+      flex-wrap: nowrap;
+      height: 8px;
+      margin-top: 10px;
+      width: auto;
+    }
+
+    .strip-marks > small {
+      font-size: 13px;
+    }
+
+    .strip-mark {
+      height: 6px;
+      width: 6px;
+    }
+
+    .strip-mark-lost {
+      box-shadow: inset 0 0 0 1.25px var(--color-ink);
+    }
+
+    /* At the right end of the days' line, over the last column. */
+    .strip-jump {
+      font-size: var(--fs-note);
+      position: absolute;
+      right: 0;
+      top: 7px;
+    }
+
+    .strip-jump > a {
+      min-height: 30px;
+    }
+
+    .strip-date {
+      height: 30px;
+      justify-content: flex-end;
+      margin-right: 0;
+      width: 30px;
+    }
+
+    /* Typed from the keyboard, the date has to be seen. Not :focus-visible, which WebKit never matches on this field. */
+    .strip-date > input:focus {
+      box-shadow: 0 0 0 1px var(--color-ink);
+      font-size: 13px;
+      left: auto;
+      opacity: 1;
+      padding: 0 8px;
+      width: 132px;
+      z-index: 2;
+    }
+
+    .strip-date > input:focus::-webkit-calendar-picker-indicator {
+      opacity: 1;
+      position: static;
+      width: auto;
+    }
+  }
+
+  /* Fifteen games, the most a night has, stay inside their column. */
+  @media (min-width: 1280px) {
+    .strip-marks {
+      gap: 3px;
+    }
+
+    .strip-mark {
+      height: 7px;
+      width: 7px;
+    }
+  }
+
+  @media (min-width: 1400px) {
+    .strip-mark {
+      height: 8px;
+      width: 8px;
+    }
+
+    .strip-mark-lost {
+      box-shadow: inset 0 0 0 1.5px var(--color-ink);
+    }
+  }
+}

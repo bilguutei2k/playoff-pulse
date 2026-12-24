@@ -1,14 +1,21 @@
 import type { Metadata } from "next";
 import { SiteLink } from "@/components/layout/SiteLink";
 import { PageStamp } from "@/components/live/FreshnessGuard";
-import { InjuryReport } from "@/components/live/InjuryReport";
-import { SectionHeading } from "@/components/live/SectionHeading";
-import { getLiveState, getProjections, getTeamInjuryLists } from "@/lib/live-data/published";
-import { SEASON_TEAMS } from "@/lib/season/teams";
-import { formatDateTimePt, reportInstant } from "@/lib/utils/dates";
-import { buildInjuryReport } from "@/lib/view/injury-report";
-import { teamDisplay } from "@/lib/view/teams";
+import { InjuryArrive } from "@/components/live/InjuryArrive";
+import { InjuryList } from "@/components/live/InjuryList";
+import { ChancesLost, InjuryDaySection, InjuryOthers } from "@/components/live/InjuryReport";
 import { Ticker } from "@/components/live/Ticker";
+import { Empty, Note } from "@/components/ui/Note";
+import { PageTitle } from "@/components/ui/PageTitle";
+import { SectionHead } from "@/components/ui/SectionHead";
+import { TextLink } from "@/components/ui/TextLink";
+import { todayEtDate } from "@/lib/live-data/day-loader";
+import { getLiveState, getProjections, getSeasonGames, getTeamInjuryLists } from "@/lib/live-data/published";
+import { SEASON_TEAMS } from "@/lib/season/teams";
+import type { LiveState } from "@/lib/season/types";
+import { parseInjuriesQuery } from "@/lib/view/filters";
+import { buildInjuryPage, type InjuryPage } from "@/lib/view/injury-page";
+import { teamDisplay } from "@/lib/view/teams";
 
 export const metadata: Metadata = {
   title: "Injuries: every team's list for its next game",
@@ -17,88 +24,170 @@ export const metadata: Metadata = {
   alternates: { canonical: "/injuries" },
 };
 
-const SOURCES: Array<[string, string]> = [
-  ["NBA report", "Status and reason as printed on the NBA's injury report covering the game, with the report's time."],
-  [
-    "Box scores",
-    "The model's inference, not the report: he missed his team's recent games and is not on the report. On a team that has filed he counts 0 points, as at a seal; on a team that has not, he counts as out.",
-  ],
-  ["Earlier report", "Listed out or doubtful on the team's latest earlier report, when no report covers this game yet."],
-  [
-    "548 pts",
-    "Points of margin the model takes off his team for this game: his 548 impact weighted by his status. The model's estimate, not validated per player.",
-  ],
-];
+const TEAMS = SEASON_TEAMS.map(({ id }) => teamDisplay(id))
+  .map(({ id, code, name }) => ({ id, code, name }))
+  .sort((a, b) => a.name.localeCompare(b.name));
 
-export default async function InjuriesPage() {
-  const [lists, projections, stamp] = await Promise.all([getTeamInjuryLists(), getProjections(), getLiveState()]);
-  const view = lists ? buildInjuryReport({ lists, projections }) : null;
-  const teams = SEASON_TEAMS.map((team) => teamDisplay(team.id))
-    .map((team) => ({ id: team.id, code: team.code, name: team.name, shortName: team.shortName }))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const latest = view?.latestReportAt ? formatDateTimePt(reportInstant(view.latestReportAt)) : null;
+/** The time of this response: a game past its tip is no longer a next game. */
+const renderTime = () => new Date().toISOString();
+
+export default async function InjuriesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [lists, projections, state, seasonGames, params] = await Promise.all([
+    getTeamInjuryLists(),
+    getProjections(),
+    getLiveState(),
+    getSeasonGames(),
+    searchParams,
+  ]);
+  const today = todayEtDate();
+  const view = lists ? buildInjuryPage({ lists, projections, state, seasonGames, nowIso: renderTime(), today }) : null;
+  const query = parseInjuriesQuery(new URLSearchParams(Object.entries(params).flatMap(([key, value]) => (typeof value === "string" ? [[key, value]] : []))).toString(), TEAMS);
 
   return (
     <>
       <Ticker />
-      <PageStamp generatedAt={stamp.generatedAt} />
-    <main className="pp-container pb-4 pt-7 sm:pt-11">
-      <SectionHeading
-        as="h1"
-        kicker="Injury lists"
-        title="Injuries"
-        dek={
-          <span className="block max-w-[64ch]">
-            Every team&apos;s injury list for its next game, game by game for the next two days with games, then
-            every other team.{" "}
-            {latest ? <>The newest NBA report in use is from {latest}. </> : null}
-            Lists update about every ten minutes.
-          </span>
-        }
-      />
-
-      <div className="mt-8">
-        {view ? (
-          view.slates.length === 0 && view.others.length === 0 ? (
-            <p className="notice-quiet">No team has a game scheduled, so there are no injury lists.</p>
-          ) : (
-            <InjuryReport
-              view={view}
-              teams={teams}
-              caveat={
-                <>
-                  These lists are projections, not sealed forecasts: a game&apos;s seals count the report in use when
-                  they are made. The model does not foresee new injuries, shift minutes to teammates or model
-                  matchups. The injury reports are the NBA&apos;s public documents, read unofficially.{" "}
-                  <SiteLink href="/how-it-works#injuries" className="pp-link">How injuries work</SiteLink>
-                </>
-              }
-              definitions={
-                <dl className="grid gap-x-10 gap-y-3 text-13 leading-5 text-ink-2 md:grid-cols-2">
-                  {SOURCES.map(([term, definition]) => (
-                    <div key={term} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-3 border-t border-line pt-3">
-                      <dt className="font-semibold text-ink">{term}</dt>
-                      <dd>{definition}</dd>
-                    </div>
-                  ))}
-                </dl>
-              }
-            />
-          )
-        ) : (
-          <div>
-            <p className="notice-quiet">
-              The injury lists are not published yet. They appear here once 548 publishes them. Each game
-              page still lists the players its sealed forecast counts.
-            </p>
-            <p className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-14">
-              <SiteLink className="pp-link" href="/">Today&apos;s games</SiteLink>
-              <SiteLink className="pp-link" href="/odds#absences-title">Who the model counts as out</SiteLink>
-            </p>
+      <PageStamp generatedAt={state.generatedAt} />
+      <main className="pp-container">
+        <PageTitle title="Injuries" note="The points every team is missing in its next games. Each block is a player, by 548's own estimate." />
+        {view === null ? (
+          <div className="inj-days">
+            <Empty title="The injury lists are not published yet." action={<Ways />}>
+              They appear here once 548 publishes them. Each game page still lists the players its sealed forecast counts.
+            </Empty>
           </div>
+        ) : view.days.length === 0 ? (
+          <div className="inj-days">
+            <Empty title="No team has a game scheduled, so there are no injury lists." action={<Ways />} />
+          </div>
+        ) : (
+          <Report view={view} state={state} today={today} query={query} />
         )}
+      </main>
+    </>
+  );
+}
+
+function Ways() {
+  return (
+    <span className="inj-ways">
+      <TextLink href="/games">Today&apos;s games</TextLink>
+      <TextLink href="/odds#absences-title">Who the model counts as out</TextLink>
+    </span>
+  );
+}
+
+function Report({
+  view,
+  state,
+  today,
+  query,
+}: {
+  view: InjuryPage;
+  state: LiveState;
+  today: string;
+  query: ReturnType<typeof parseInjuriesQuery>;
+}) {
+  const games = view.days.flatMap((day) => day.games);
+  // A link about one team opens its next game here; otherwise the first row is open, to show what a row holds.
+  const asked = query.team === "all" ? null : (games.find((game) => [game.away.teamId, game.home.teamId].includes(query.team))?.gameId ?? null);
+  const other = asked ? null : (view.others.find((row) => row.side.teamId === query.team) ?? null);
+  const open = asked ?? (other ? null : games[0]?.gameId) ?? null;
+  const last = view.days.length - 1;
+  return (
+    <>
+      {asked ? <InjuryArrive key={query.team} row={`game-${asked}`} /> : other ? <InjuryArrive key={query.team} row={`game-${other.gameId}-${query.team}`} /> : null}
+      <div className="inj-days">
+        {view.days.map((day, index) => (
+          <InjuryDaySection
+            key={day.etDate}
+            day={day}
+            scale={view.scale}
+            open={open}
+            withKey={index === 0}
+            href={day.etDate === today ? "/games" : `/games/${day.etDate}`}
+          >
+            {index === last && view.others.length === 0 ? <EveryPlayer count={view.players.length} /> : null}
+          </InjuryDaySection>
+        ))}
+        <InjuryOthers others={view.others} scale={view.scale} open={other?.side.teamId ?? null} />
+        {view.others.length > 0 ? (
+          <p className="inj-more">
+            <EveryPlayer count={view.players.length} />
+          </p>
+        ) : null}
       </div>
-    </main>
+
+      <div className={view.chances ? "v-sec v-duo" : "v-sec"}>
+        {view.chances ? (
+          <section aria-labelledby="chances">
+            <SectionHead id="chances" title="Chance lost to injuries" />
+            <ChancesLost rows={view.chances} />
+            <Note>
+              Healthy is the same projection with nobody missing on either side: the same ratings, home court and rest,
+              without the injury points. Of each game&apos;s two sides, the one its absences cost more. Projections are never scored.
+            </Note>
+          </section>
+        ) : null}
+        <section aria-labelledby="counts">
+          <SectionHead id="counts" title="What counts" />
+          <WhatCounts table={state.injury?.statusTable ?? null} />
+        </section>
+      </div>
+
+      <section aria-labelledby="every-player" className="v-sec">
+        <SectionHead id="every-player" title="Every player listed" note="Each team's list for its next game" />
+        <InjuryList players={view.players} lists={view.teams} teams={TEAMS} initial={query} />
+        <Note>
+          The season odds count a player out for a number of further games read from a table fitted on past seasons, a rough
+          average and never a reported return date. A player 548 does not expect back this season says so instead, on a short list
+          kept by hand from public news. A list changes once 548 has read a newer report.
+        </Note>
+      </section>
+    </>
+  );
+}
+
+function EveryPlayer({ count }: { count: number }) {
+  return <a href="#every-player">{`All ${count} players, by team and status`}</a>;
+}
+
+/** What puts a player on this page, and how much of him counts: the weights the forecasts themselves use. */
+function WhatCounts({ table }: { table: NonNullable<LiveState["injury"]>["statusTable"] | null }) {
+  const share = (value: number) => `${Math.round(value * 100)}%`;
+  const rows: Array<{ term: string; certain: boolean; text: string }> = [
+    { term: "Out", certain: true, text: "On the NBA report. Counts in full." },
+    {
+      term: "Questionable",
+      certain: false,
+      text: table
+        ? `Counts ${share(table.Q)}, how often players with that tag have sat. Doubtful counts ${share(table.D)}, probable and available ${share(table.P)}.`
+        : "Counts in part, by how often players with that tag have sat. So do doubtful, probable and available.",
+    },
+    { term: "Last report", certain: true, text: "Out on the report before. This game has none yet, or his team has not filed." },
+    {
+      term: "Missed last game",
+      certain: false,
+      text: "On no report, but the box score shows he did not play. Once his team has filed without him, he counts 0.",
+    },
+  ];
+  return (
+    <>
+      <dl className="inj-counts">
+        {rows.map((row) => (
+          <div key={row.term}>
+            <dt>
+              <i aria-hidden className={row.certain ? "inj-mark" : "inj-mark inj-mark-open"} />
+              {row.term}
+            </dt>
+            <dd>{row.text}</dd>
+          </div>
+        ))}
+      </dl>
+      <Note>
+        Points are the model&apos;s estimate, not validated player by player. It does not foresee new injuries, shift minutes to
+        teammates or model matchups. These are projections: a sealed forecast counts the report in use when it was made. NBA reports are public and
+        read unofficially. <SiteLink href="/how-it-works/method#injuries">How injuries work</SiteLink>
+      </Note>
     </>
   );
 }

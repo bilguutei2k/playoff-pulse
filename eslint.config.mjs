@@ -5,6 +5,7 @@ const eslintConfig = [
   {
     ignores: [
       "**/.next/**",
+      "**/.next-*/**",
       ".vercel/**",
       "design-reference/claude-export/**",
       // Nested checkouts, agent scratch space and drafts are not this tree's code.

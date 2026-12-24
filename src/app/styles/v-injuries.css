@@ -1,0 +1,1019 @@
+/*
+ * v-injuries.css: /injuries, as drawn in v13. Class prefix: .inj-. Tokens from base.css,
+ * shared parts from v-parts.css; nothing here restyles a v- class outside this page's own boxes.
+ *
+ * The bars. --span is the scale's whole points (inline, on .inj-chart), --p a block's points,
+ * --pt one point's length. Everything is a share of the bar's own width, so the same markup is
+ * right at any width, and a name prints only where its block holds it.
+ */
+
+@layer components {
+  .inj-days {
+    margin-top: 30px;
+  }
+
+  .inj-day + .inj-day {
+    margin-top: 44px;
+  }
+
+  .inj-day .v-sh {
+    margin-bottom: 8px;
+  }
+
+  /* The key stands beside the day; the note has its own line under both. */
+  .inj-day .v-sh-note {
+    flex: 1 0 100%;
+    order: 3;
+  }
+
+  .inj-chart {
+    position: relative;
+  }
+
+  /* ---- A game's row -------------------------------------------------------------------- */
+
+  /* A row a link opens stands a little below the top: an open list can be taller than the screen. */
+  .inj-games > li {
+    scroll-margin-top: 96px;
+  }
+
+  .inj-games .v-open[open] {
+    background: none;
+  }
+
+  .inj-games .v-open > summary {
+    gap: 18px;
+    min-height: 0;
+    padding: 9px var(--shade);
+  }
+
+  /* See-through, so the scale's lines run on under a shaded row. */
+  .inj-games .v-open > summary:hover,
+  .inj-games .v-open[open] > summary {
+    background: color-mix(in srgb, var(--color-ink) 4.3%, transparent);
+  }
+
+  .inj-row {
+    align-items: center;
+    column-gap: 7px;
+    display: grid;
+    flex: 1;
+    grid-template: "al ac ab at" 28px "hl hc hb ht" 28px / 24px 38px minmax(0, 1fr) 30px;
+    min-width: 0;
+  }
+
+  .inj-al { grid-area: al; }
+  .inj-ac { grid-area: ac; }
+  .inj-at { grid-area: at; }
+  .inj-hl { grid-area: hl; }
+  .inj-hc { grid-area: hc; }
+  .inj-ht { grid-area: ht; }
+
+  .inj-row > .inj-bar { grid-area: hb; }
+  .inj-row > .inj-bar-facing { grid-area: ab; }
+
+  .inj-logo {
+    display: flex;
+    justify-content: center;
+  }
+
+  .inj-code,
+  .inj-total {
+    font-weight: 800;
+  }
+
+  .inj-total {
+    text-align: right;
+  }
+
+  .inj-time {
+    color: var(--color-ink-2);
+    display: none;
+    font-size: var(--fs-note);
+    grid-area: tm;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* ---- Blocks --------------------------------------------------------------------------- */
+
+  .inj-bar {
+    --bar: 22px;
+    --line: 1.5px;
+    --pt: calc(100% / var(--span));
+    display: flex;
+    height: var(--bar);
+    min-width: 0;
+  }
+
+  .inj-block {
+    background: var(--c);
+    color: var(--k);
+    flex: none;
+    margin-right: 2px;
+    position: relative;
+    width: max(3px, calc(var(--p) * var(--pt) - 2px));
+  }
+
+  .inj-open {
+    background: var(--color-page);
+    box-shadow: inset 0 0 0 var(--line) var(--c);
+    color: var(--color-ink);
+    min-width: calc(2 * var(--line) + 2px);
+  }
+
+  /* Two hollow blocks in a row share the line between them, so a tail of small ones does not turn into stripes. */
+  .inj-joined {
+    margin-right: calc(-1 * var(--line));
+    width: calc(var(--p) * var(--pt) + var(--line));
+  }
+
+  /* As wide as its block when the name and 8px fit in it, else 0. */
+  .inj-name {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: var(--bar);
+    max-width: clamp(0px, calc((100% - var(--w) - 8px) * 9999), 100%);
+    overflow: hidden;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .inj-block:hover {
+      outline: 2px solid var(--color-ink);
+      outline-offset: 1px;
+      z-index: 2;
+    }
+
+    .inj-block:hover::after {
+      background: var(--color-ink);
+      bottom: calc(100% + 5px);
+      color: #ffffff;
+      content: attr(data-tip);
+      font-size: 13px;
+      font-weight: 700;
+      left: 50%;
+      line-height: 18px;
+      padding: 5px 10px;
+      pointer-events: none;
+      position: absolute;
+      transform: translateX(-50%);
+      white-space: nowrap;
+      z-index: 4;
+    }
+
+    /* Toward the middle, so a tip at a bar's end stays on the page. */
+    .inj-outer:hover::after {
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+  }
+
+  .inj-axis {
+    display: none;
+  }
+
+  /* ---- What a row opens ------------------------------------------------------------------- */
+
+  .inj-games .v-open-panel {
+    background: var(--color-wash);
+    padding: 6px 18px 22px;
+    position: relative;
+  }
+
+  .inj-side {
+    container-type: inline-size;
+  }
+
+  .inj-side > h3 {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 14px 0 4px;
+  }
+
+  .inj-side > h3 > .tl-strong {
+    font-weight: 800;
+  }
+
+  .inj-flag {
+    font-weight: 400;
+    margin-left: 12px;
+  }
+
+  .inj-side-note {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 1.4;
+    margin-top: 8px;
+    max-width: 560px;
+    text-wrap: pretty;
+  }
+
+  .inj-mark {
+    background: var(--c, var(--color-ink));
+    display: inline-block;
+    flex: none;
+    height: 10px;
+    width: 10px;
+  }
+
+  .inj-mark-open {
+    background: var(--color-page);
+    box-shadow: inset 0 0 0 2px var(--c, var(--color-ink));
+  }
+
+  /* Narrow: the name and his points on one line, then why on the next, the same for everyone. */
+  .inj-list > li {
+    column-gap: 0;
+    display: grid;
+    font-size: 14px;
+    grid-template: "mark name points" auto ". why why" auto / 25px minmax(0, 1fr) auto;
+    line-height: 1.3;
+    padding: 5px 0;
+  }
+
+  .inj-list .inj-mark {
+    align-self: center;
+    grid-area: mark;
+  }
+
+  .inj-player {
+    font-weight: 700;
+  }
+
+  .inj-list .inj-player {
+    grid-area: name;
+    justify-self: start;
+  }
+
+  .inj-points {
+    grid-area: points;
+    text-align: right;
+  }
+
+  .inj-detail {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    grid-area: why;
+  }
+
+  .inj-reason::before {
+    content: "· ";
+  }
+
+  .inj-back {
+    color: var(--color-ink);
+    display: block;
+    font-size: var(--fs-note);
+    line-height: 1.2;
+  }
+
+  .inj-status:not(.v-gray) {
+    color: var(--color-ink);
+  }
+
+  /* Wide: one line each, columns as wide as this team's longest name and status. */
+  @container (min-width: 620px) {
+    .inj-list {
+      display: grid;
+      grid-template-columns: 22px minmax(162px, max-content) minmax(126px, max-content) minmax(0, 1fr) minmax(40px, max-content);
+    }
+
+    .inj-list > li {
+      align-items: center;
+      font-size: inherit;
+      grid-column: 1 / -1;
+      grid-template: none / subgrid;
+      min-height: 34px;
+      padding: 3px 0;
+    }
+
+    .inj-list .inj-mark,
+    .inj-list .inj-player,
+    .inj-list .inj-points {
+      grid-area: auto;
+    }
+
+    .inj-list .inj-mark {
+      height: 12px;
+      width: 12px;
+    }
+
+    .inj-list .inj-player {
+      margin-right: 12px;
+      white-space: nowrap;
+    }
+
+    .inj-detail {
+      display: contents;
+      font-size: inherit;
+    }
+
+    .inj-status {
+      margin-right: 12px;
+      white-space: nowrap;
+    }
+
+    .inj-reason {
+      padding-right: 6px;
+    }
+
+    .inj-reason::before {
+      content: none;
+    }
+  }
+
+  .inj-foot {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .inj-foot > .v-link {
+    justify-self: start;
+    white-space: normal;
+  }
+
+  .inj-foot > .v-gray {
+    font-size: var(--fs-note);
+    line-height: 1.4;
+  }
+
+  /* A line under the bars, in the space before the next section. */
+  .inj-more {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 1.4;
+    margin-top: 14px;
+    text-wrap: pretty;
+  }
+
+  .inj-days > :last-child .inj-more,
+  .inj-days > .inj-more:last-child {
+    margin-bottom: -32px;
+  }
+
+  :is(.inj-more, .inj-count) :is(a, button) {
+    color: var(--color-ink);
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+
+  :is(.inj-more, .inj-count) :is(a, button):hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* ---- Teams that play on neither day ------------------------------------------------------ */
+
+  .inj-row-one {
+    grid-template: 28px / 24px 38px 62px minmax(0, 1fr) 30px;
+  }
+
+  .inj-row-one > .inj-bar {
+    grid-area: auto;
+  }
+
+  .inj-when {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+
+  /* ---- Chance lost to injuries --------------------------------------------------------------- */
+
+  /* One grid for the whole list: a long team name narrows every bar alike, so they stay comparable. */
+  .inj-lost-head,
+  .inj-lost {
+    display: grid;
+    grid-template-columns: 39px minmax(95px, max-content) minmax(0, 1fr) 52px 60px;
+  }
+
+  .inj-lost > li,
+  .inj-lost > li > a {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .inj-lost-head,
+  .inj-lost > li > a {
+    align-items: center;
+  }
+
+  .inj-lost-head {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    height: 24px;
+    margin-top: -8px;
+  }
+
+  .inj-lost-head > :first-child {
+    grid-column: 1 / 3;
+  }
+
+  .inj-lost-head > .inj-lost-healthy {
+    grid-column: 4;
+  }
+
+  .inj-lost > li > a {
+    grid-template-rows: 20px 16px;
+    padding: 5px 0;
+  }
+
+  /* The phone's list is the drawing's eight. */
+  .inj-lost > li:nth-child(n + 9) {
+    display: none;
+  }
+
+  .inj-lost > li > a > * {
+    grid-row: 1 / 3;
+  }
+
+  .inj-lost > li > a > .inj-lost-team {
+    align-self: end;
+    grid-area: 1 / 2;
+    line-height: 20px;
+  }
+
+  .inj-lost > li > a > .inj-lost-game {
+    align-self: start;
+    grid-area: 2 / 2;
+  }
+
+  .inj-lost-logo {
+    display: flex;
+  }
+
+  .inj-lost-logo img {
+    height: 28px;
+    width: 28px;
+  }
+
+  .inj-lost-game {
+    color: var(--color-ink-2);
+    font-size: 12px;
+    line-height: 16px;
+    white-space: nowrap;
+  }
+
+  .inj-lost-long {
+    display: none;
+  }
+
+  .inj-lost-bar {
+    background: var(--color-track);
+    height: 22px;
+    margin-left: 10px;
+  }
+
+  .inj-lost-bar > i {
+    background: var(--c);
+    inset: 0 auto 0 0;
+    position: absolute;
+    width: var(--now);
+  }
+
+  .inj-lost-bar > i + i {
+    background: var(--color-page);
+    box-shadow: inset 0 0 0 1.5px var(--c);
+    left: calc(var(--now) + 2px);
+    width: calc(var(--gap) - 2px);
+  }
+
+  .inj-lost-healthy,
+  .inj-lost-now {
+    text-align: right;
+  }
+
+  .inj-lost .inj-lost-healthy {
+    color: var(--color-ink-2);
+  }
+
+  .inj-lost .inj-lost-now {
+    font-size: 17px;
+    font-weight: 800;
+  }
+
+  /* ---- What counts ---------------------------------------------------------------------------- */
+
+  .inj-counts {
+    font-size: 14px;
+  }
+
+  .inj-counts > div {
+    display: grid;
+    grid-template-columns: 154px minmax(0, 1fr);
+    padding: 8px 0;
+  }
+
+  .inj-counts dt {
+    align-items: baseline;
+    display: flex;
+    font-weight: 700;
+    gap: 10px;
+  }
+
+  .inj-counts dd {
+    color: var(--color-ink-2);
+    text-wrap: pretty;
+  }
+
+  .inj-counts + .v-note {
+    margin-top: 18px;
+  }
+
+  .inj-ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 26px;
+  }
+
+  /* ---- Every player listed ----------------------------------------------------------------------- */
+
+  .inj-filters {
+    display: grid;
+    gap: 6px 40px;
+  }
+
+  /* The tabs take two rows here, and both start at the same edge. */
+  .inj-filters .v-tab {
+    text-align: left;
+  }
+
+  .inj-pick > select {
+    appearance: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='9' viewBox='0 0 13 9'%3E%3Cpath d='M1.5 1.5l5 5 5-5' fill='none' stroke='%23111' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 2px center;
+    border: 0;
+    border-bottom: 1px solid var(--color-ink);
+    border-radius: 0;
+    color: var(--color-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    height: 44px;
+    padding: 0 24px 0 0;
+    width: 100%;
+  }
+
+  .inj-count {
+    color: var(--color-ink-2);
+    font-size: var(--fs-note);
+    line-height: 1.4;
+    margin-top: 14px;
+    text-wrap: pretty;
+  }
+
+  .inj-count + .inj-count {
+    margin-top: 4px;
+  }
+
+  /* A fingertip's height for a link in small type. */
+  :is(.inj-more, .inj-count) :is(a, button) {
+    position: relative;
+  }
+
+  :is(.inj-more, .inj-count) :is(a, button)::after {
+    content: "";
+    inset: -12px -8px;
+    position: absolute;
+  }
+
+  .inj-table {
+    margin-top: 14px;
+  }
+
+  .inj-table tbody :is(th, td) {
+    height: auto;
+    padding-block: 7px;
+    vertical-align: top;
+  }
+
+  .inj-table tbody th {
+    line-height: 1.3;
+    white-space: normal;
+  }
+
+  .inj-under {
+    color: var(--color-ink-2);
+    display: block;
+    font-size: var(--fs-note);
+  }
+
+  .inj-table .inj-wide {
+    display: none;
+  }
+
+  .inj-none {
+    font-size: var(--fs-lead);
+    margin-top: 24px;
+  }
+
+  .inj-all {
+    margin-top: 18px;
+  }
+
+  /* A fingertip's height on a name that stands alone. */
+  :is(.inj-list, .inj-table) a.inj-player {
+    position: relative;
+  }
+
+  :is(.inj-list, .inj-table) a.inj-player::after {
+    content: "";
+    inset: -7px -6px;
+    position: absolute;
+  }
+
+  /* ---- The smallest phones: the chart's bar and the terms' words get the room ------------------------- */
+
+  @media (max-width: 359px) {
+    .inj-lost-head,
+    .inj-lost {
+      grid-template-columns: 34px minmax(78px, max-content) minmax(0, 1fr) 46px 58px;
+    }
+
+    .inj-counts > div {
+      display: block;
+    }
+
+    .inj-counts dd {
+      padding-left: 20px;
+    }
+  }
+
+  /* ---- 640: the same arrangement with more room ----------------------------------------------------- */
+
+  @media (min-width: 640px) {
+    .inj-days {
+      margin-top: 40px;
+    }
+
+    .inj-day + .inj-day {
+      margin-top: 54px;
+    }
+
+    .inj-games .v-open > summary {
+      gap: 22px;
+      padding: 10px 16px;
+    }
+
+    .inj-row {
+      column-gap: 10px;
+      grid-template: "al ac ab at" 32px "hl hc hb ht" 32px / 28px 42px minmax(0, 1fr) 38px;
+    }
+
+    .inj-row-one {
+      grid-template: 32px / 28px 42px 90px minmax(0, 1fr) 38px;
+    }
+
+    .inj-logo img {
+      height: 28px;
+      width: 28px;
+    }
+
+    .inj-code,
+    .inj-total {
+      font-size: 17px;
+    }
+
+    .inj-when {
+      font-size: var(--fs-note);
+    }
+
+    .inj-bar {
+      --bar: 26px;
+      --line: 2px;
+    }
+
+    .inj-name {
+      font-size: 13px;
+    }
+
+    .inj-games .v-open-panel {
+      padding: 10px 16px 24px;
+    }
+
+    .inj-foot {
+      align-items: baseline;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px 20px;
+      margin-top: 20px;
+    }
+
+    .inj-foot > .v-gray {
+      font-size: var(--fs-text);
+    }
+
+    .inj-lost > li:nth-child(n + 9) {
+      display: grid;
+    }
+
+    .inj-lost-head,
+    .inj-lost {
+      grid-template-columns: 41px minmax(125px, max-content) minmax(0, 1fr) 62px 74px;
+    }
+
+    .inj-lost-head,
+    .inj-lost-game {
+      font-size: var(--fs-note);
+    }
+
+    .inj-lost-logo img {
+      height: 30px;
+      width: 30px;
+    }
+
+    .inj-lost-bar {
+      margin-left: 20px;
+    }
+
+    .inj-lost-bar > i + i {
+      box-shadow: inset 0 0 0 2px var(--c);
+    }
+
+    .inj-lost .inj-lost-now {
+      font-size: 20px;
+    }
+
+    .inj-counts {
+      font-size: var(--fs-text);
+    }
+
+    .inj-counts > div {
+      grid-template-columns: 170px minmax(0, 1fr);
+    }
+
+    .inj-counts dt {
+      gap: 12px;
+    }
+
+    .inj-counts .inj-mark {
+      height: 12px;
+      width: 12px;
+    }
+
+    .inj-pick {
+      width: 280px;
+    }
+  }
+
+  /* ---- 1024: the two sides face each other over one scale --------------------------------------------- */
+
+  @media (min-width: 1024px) {
+    .inj-days {
+      margin-top: 52px;
+    }
+
+    .inj-day + .inj-day {
+      margin-top: 64px;
+    }
+
+    .inj-day .v-sh {
+      margin-bottom: 0;
+    }
+
+    .inj-day .v-sh-note {
+      flex: 0 1 auto;
+      order: 0;
+    }
+
+    .inj-day .v-sh-note:not(.v-sh-beside) {
+      margin-right: auto;
+    }
+
+    .inj-chart {
+      --middle: 368px;
+      --plus: 22px; /* the plus stands past the longest bar */
+      padding-top: 38px;
+    }
+
+    .inj-games .v-open > summary {
+      padding: 0 16px;
+      position: relative;
+    }
+
+    .inj-games .v-open > summary > .v-plus {
+      position: absolute;
+      right: 16px;
+      top: 15px;
+    }
+
+    .inj-row {
+      column-gap: 0;
+      grid-template: "ab at al ac tm hc hl ht hb" 42px / minmax(0, 1fr) 52px 32px 69px 62px 69px 32px 52px minmax(0, 1fr);
+    }
+
+    .inj-logo img {
+      height: 32px;
+      width: 32px;
+    }
+
+    .inj-code {
+      justify-content: center;
+    }
+
+    .inj-total {
+      font-size: var(--fs-figure);
+      text-align: center;
+    }
+
+    .inj-time {
+      display: block;
+    }
+
+    .inj-bar {
+      --bar: 28px;
+      --pt: calc((100% - var(--plus)) / var(--span));
+    }
+
+    .inj-bar-facing {
+      flex-direction: row-reverse;
+    }
+
+    .inj-bar-facing > .inj-block {
+      margin-left: 2px;
+      margin-right: 0;
+    }
+
+    .inj-bar-facing > .inj-joined {
+      margin-left: calc(-1 * var(--line));
+    }
+
+    .inj-bar-facing > .inj-outer:hover::after {
+      left: 0;
+      right: auto;
+    }
+
+    .inj-axis {
+      display: block;
+      inset: 0;
+      pointer-events: none;
+      position: absolute;
+    }
+
+    .inj-axis > span {
+      --half: calc((100% - var(--middle)) / 2);
+      --at: calc(var(--half) - var(--v) * (var(--half) - var(--plus)) / var(--span));
+    }
+
+    .inj-axis i {
+      background: var(--color-track);
+      bottom: 0;
+      left: var(--at);
+      position: absolute;
+      top: 34px;
+      width: 1px;
+    }
+
+    .inj-axis em {
+      color: var(--color-ink-2);
+      font-size: var(--fs-note);
+      font-style: normal;
+      left: var(--at);
+      line-height: 18px;
+      position: absolute;
+      top: 10px;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+
+    .inj-axis em + i,
+    .inj-axis i + em ~ em {
+      left: auto;
+      right: var(--at);
+    }
+
+    .inj-axis i + em ~ em {
+      transform: translateX(50%);
+    }
+
+    .inj-games .v-open-panel {
+      padding: 18px 16px 26px;
+    }
+
+    .inj-sides {
+      display: grid;
+      gap: 0 48px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .inj-side > h3 {
+      margin: 0 0 6px;
+    }
+
+    .inj-foot-time {
+      display: none;
+    }
+
+    .inj-others {
+      align-items: start;
+      display: grid;
+      gap: 0 48px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      padding-top: 10px;
+    }
+
+    .inj-row-one {
+      grid-template: 42px / 32px 60px 104px minmax(0, 1fr) 52px;
+      padding-right: 27px;
+    }
+
+    .inj-row-one > .inj-bar {
+      --pt: calc(100% / var(--span));
+    }
+
+    .inj-row-one > .inj-code {
+      margin-left: 11px;
+      justify-content: start;
+    }
+
+    .inj-row-one > .inj-total {
+      text-align: right;
+    }
+
+    .inj-others .inj-foot-time {
+      display: inline;
+    }
+
+    .inj-counts + .v-note {
+      margin-top: 22px;
+    }
+
+    .inj-filters {
+      align-items: end;
+      grid-template-columns: 240px minmax(0, 1fr);
+    }
+
+    .inj-pick {
+      width: auto;
+    }
+
+    .inj-table .inj-wide {
+      display: table-cell;
+    }
+
+    .inj-under {
+      display: none;
+    }
+
+    .inj-table tbody :is(th, td) {
+      height: 42px;
+      padding-block: 6px;
+      vertical-align: middle;
+    }
+
+    .inj-table td.inj-wide:not(:last-child) {
+      padding-right: 14px;
+    }
+
+    .inj-table .inj-why {
+      line-height: 1.25;
+      white-space: normal;
+    }
+  }
+
+  /* ---- 1280: a game's words get a column of their own ---------------------------------------------------- */
+
+  @media (min-width: 1280px) {
+    .inj-lost-head,
+    .inj-lost {
+      grid-template-columns: 41px 115px 178px minmax(0, 1fr) 62px 74px;
+    }
+
+    .inj-lost-head {
+      height: 26px;
+    }
+
+    .inj-lost-head > .inj-lost-healthy {
+      grid-column: 5;
+    }
+
+    .inj-lost > li > a {
+      grid-template-rows: 44px;
+      padding: 0;
+    }
+
+    .inj-lost > li > a > :is(*, .inj-lost-team, .inj-lost-game) {
+      align-self: center;
+      grid-area: auto;
+    }
+
+    .inj-lost-long {
+      display: inline;
+    }
+
+    .inj-lost-short {
+      display: none;
+    }
+
+    .inj-lost-bar {
+      margin-left: 0;
+    }
+  }
+}
